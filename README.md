@@ -1,0 +1,46 @@
+# dep2
+
+An offline dependency viewer: a single, self-contained `dep2.html` that opens from the file
+system and shows a left-to-right graph of your entities and their dependencies. Terms follow
+[`GLOSSARY.md`](GLOSSARY.md); architecture decisions live in [`docs/adr/`](docs/adr/).
+
+## Development
+
+Requires Node 24+ and pnpm (the version is pinned in `package.json`).
+
+| Command                                                | What it does                                                                   |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `pnpm install`                                         | Install dependencies.                                                          |
+| `pnpm dev`                                             | Start the Vite dev server with hot reload (no CSP in dev).                     |
+| `pnpm build`                                           | Build `dist/dep2.html`. Fails unless the output is one self-contained file.    |
+| `pnpm test`                                            | Run the Vitest unit tests (the domain interface and the layout interface).     |
+| `pnpm e2e`                                             | Run Playwright against the built `dist/dep2.html` over `file://`. Build first. |
+| `pnpm lint`                                            | ESLint (including the architecture boundaries) and a Prettier check.           |
+| `pnpm typecheck`                                       | Type-check all projects, including the DOM-free domain core.                   |
+| `pnpm format`                                          | Format everything with Prettier.                                               |
+| `pnpm exec playwright install chromium firefox webkit` | One-off: install the three browser engines the e2e tests use.                  |
+
+CI (`.github/workflows/ci.yml`) runs lint, type-check, Vitest, the build and Playwright on every
+push and pull request.
+
+### Module layout (ADR 0002)
+
+- `src/domain/`: the pure domain core. No React, DOM or Cytoscape (enforced by ESLint and by
+  `tsconfig.domain.json`, which has no DOM types). Entry point `src/domain/index.ts`.
+- `src/graph/`: the graph adapter, the only importer of Cytoscape. `GraphCanvas`, the
+  `useCytoscape` hook, `GraphController` (via `GraphProvider`/`useGraphController`), the async
+  `layout(graph) → Promise<positions>` interface, and the test-only handle.
+- `src/store/`: the Zustand store (`useAppStore`) with document, view and preferences slices.
+- `src/features/`: one folder per feature (top bar, editor, settings, …). Features drive the
+  graph only through `GraphController` and the store.
+- `src/platform/`: browser integration such as storage and the injected document.
+- `src/app/`: the shell that composes features.
+- `src/components/ui/`: shadcn components, added with `pnpm dlx shadcn@latest add <name>`.
+
+### End-to-end tests
+
+Specs live in `e2e/` and use the `app` fixture from `e2e/support/fixtures.ts`:
+`app.open()` loads the built file and waits for the first layout, `app.graph()` returns a
+snapshot of nodes, edges and the viewport through the graph adapter's test-only handle
+(`window.__dep2`, only exposed when the test sets `window.__DEP2_TEST__`), and
+`app.networkRequests` / `app.errors` collect network requests and console errors.
