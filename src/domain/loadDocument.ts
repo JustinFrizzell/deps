@@ -1,9 +1,57 @@
-import type { Document, Graph, LoadResult } from './types'
+import { parse, printParseErrorCode, type ParseError } from 'jsonc-parser'
+import type { Diagnostic, Document, Graph, LoadResult } from './types'
 
-// Happy path only: validation and diagnostics arrive with the document validation ticket.
+const EMPTY_GRAPH: Graph = { entities: [], dependencies: [] }
+
+// Syntax only: the Document rules arrive with the document validation ticket.
 export function loadDocument(text: string): LoadResult {
-  const document = JSON.parse(text) as Document
+  const errors: ParseError[] = []
+  const document = parse(text, errors, {
+    disallowComments: true,
+    allowTrailingComma: false,
+    allowEmptyContent: false,
+  }) as Document
+  if (errors.length > 0) {
+    return {
+      document: null,
+      graph: EMPTY_GRAPH,
+      diagnostics: firstPerOffset(errors).map(syntaxDiagnostic),
+    }
+  }
   return { document, graph: buildGraph(document), diagnostics: [] }
+}
+
+const SYNTAX_MESSAGES: Partial<Record<string, string>> = {
+  InvalidSymbol: 'Unexpected character',
+  InvalidNumberFormat: 'Invalid number',
+  PropertyNameExpected: 'Expected a property name in double quotes',
+  ValueExpected: 'Expected a value',
+  ColonExpected: 'Expected a colon',
+  CommaExpected: 'Expected a comma',
+  CloseBraceExpected: 'Expected a closing brace',
+  CloseBracketExpected: 'Expected a closing bracket',
+  EndOfFileExpected: 'Expected the end of the document',
+  InvalidCommentToken: 'Comments are not allowed in JSON',
+  UnexpectedEndOfComment: 'Comments are not allowed in JSON',
+  UnexpectedEndOfString: 'Unterminated string',
+  UnexpectedEndOfNumber: 'Incomplete number',
+  InvalidUnicode: 'Invalid unicode escape',
+  InvalidEscapeCharacter: 'Invalid escape character',
+  InvalidCharacter: 'Invalid character in string',
+}
+
+/** The parser reports follow-on errors at the same position; keep only the first. */
+function firstPerOffset(errors: ParseError[]): ParseError[] {
+  return errors.filter((error, i) => i === 0 || errors[i - 1]!.offset !== error.offset)
+}
+
+function syntaxDiagnostic({ error, offset, length }: ParseError): Diagnostic {
+  const code = printParseErrorCode(error)
+  return {
+    severity: 'error',
+    message: `JSON syntax: ${SYNTAX_MESSAGES[code] ?? code}`,
+    range: { offset, length },
+  }
 }
 
 function buildGraph(document: Document): Graph {

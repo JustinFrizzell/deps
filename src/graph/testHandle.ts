@@ -45,7 +45,7 @@ export interface GraphSnapshot {
 export interface Dep2TestHandle {
   snapshot(): GraphSnapshot
   /**
-   * Replaces the applied document with `text`, as Apply does, without going through the editor.
+   * Applies `text` through the store, as the editor's Apply does, without driving the dialog.
    * Resolves once the new graph is drawn.
    */
   apply(text: string): Promise<void>

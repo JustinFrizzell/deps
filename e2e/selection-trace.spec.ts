@@ -1,4 +1,5 @@
 import type { App } from './support/fixtures'
+import { editor } from './support/editor'
 import { expect, test } from './support/fixtures'
 
 const DOCUMENT = {
@@ -187,10 +188,20 @@ test('after Apply the selection and trace are kept if the entity still exists', 
   await clickEntity(app, 'stg.a')
   await toggle(app, 'Downstream').click()
 
+  const edit = editor(app.page)
+  // Esc closes the dialog without clearing the selection.
+  await edit.open()
+  await app.page.keyboard.press('Escape')
+  await expect(edit.dialog).toBeHidden()
+  await expect.poll(() => selected(app)).toEqual(['stg.a'])
+
   const extended = {
     entities: [...DOCUMENT.entities, { name: 'mart.extra', dependencies: ['stg.a'] }],
   }
-  await app.apply(JSON.stringify(extended))
+  await edit.open()
+  await edit.replaceText(JSON.stringify(extended))
+  await edit.apply.click()
+  await expect(edit.dialog).toBeHidden()
 
   await expect.poll(() => selected(app)).toEqual(['stg.a'])
   await expect(toggle(app, 'Downstream')).toBeChecked()
@@ -207,7 +218,10 @@ test('after Apply the selection is cleared if the entity is gone', async ({ app 
   const entities = DOCUMENT.entities
     .filter((e) => e.name !== 'stg.a')
     .map((e) => ({ ...e, dependencies: e.dependencies.filter((d) => d !== 'stg.a') }))
-  await app.apply(JSON.stringify({ entities }))
+  const edit = editor(app.page)
+  await edit.open()
+  await edit.replaceText(JSON.stringify({ entities }))
+  await edit.apply.click()
 
   await expect.poll(() => selected(app)).toEqual([])
   await expect(toggle(app, 'Upstream')).toBeDisabled()

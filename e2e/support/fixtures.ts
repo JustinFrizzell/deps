@@ -8,7 +8,7 @@ export interface App {
   open(): Promise<void>
   /** Reads graph state through the graph adapter's test-only handle. */
   graph(): Promise<GraphSnapshot>
-  /** Applies a document through the test handle (bypassing the editor) and waits for the layout. */
+  /** Applies a document through the test handle (not the editor dialog) and waits for the layout. */
   apply(text: string): Promise<void>
   /** Every request the page made, other than file:, data: and blob: URLs. */
   networkRequests: string[]

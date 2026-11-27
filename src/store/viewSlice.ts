@@ -12,6 +12,8 @@ export interface ViewSlice {
   searchQuery: string
   hoveredId: string | null
   card: { locked: boolean; visible: boolean }
+  editorOpen: boolean
+  setEditorOpen(open: boolean): void
   /** Selects an entity, keeping the current trace mode. */
   select(id: string): void
   /** Clears the selection and turns the trace off. */
@@ -26,6 +28,8 @@ export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) 
   searchQuery: '',
   hoveredId: null,
   card: { locked: false, visible: false },
+  editorOpen: false,
+  setEditorOpen: (open) => set({ editorOpen: open }),
   select: (selectedId) => set({ selectedId }),
   clearSelection: () => set({ selectedId: null, traceMode: null }),
   setTraceMode: (traceMode) => set((state) => (state.selectedId === null ? {} : { traceMode })),

@@ -1,4 +1,3 @@
-import { loadDocument } from '@/domain'
 import { useAppStore } from '@/store'
 import type { Core } from './cytoscape'
 import type { GraphSnapshot } from './testHandle'
@@ -37,7 +36,9 @@ export function installTestHandle(cy: Core, isReady: () => boolean): () => void 
       pan: { ...cy.pan() },
     }),
     apply: async (text) => {
-      useAppStore.setState({ appliedText: text, ...loadDocument(text) })
+      const { editDraft, applyDraft } = useAppStore.getState()
+      editDraft(text)
+      if (!applyDraft()) throw new Error('The document has Validation errors')
       while (!isReady()) await new Promise((resolve) => setTimeout(resolve, 10))
     },
   }
