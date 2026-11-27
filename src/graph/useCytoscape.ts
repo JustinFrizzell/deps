@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import type { Graph } from '@/domain'
 import { selectResolvedTheme, useAppStore } from '@/store'
 import { useRegisterGraphController } from './controller'
@@ -38,14 +39,17 @@ function fitView(cy: Core, animate: boolean) {
 export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const graph = useAppStore((s) => s.graph)
   const theme = useAppStore(selectResolvedTheme)
+  const nodeSize = useAppStore((s) => s.settings.nodeSize)
+  const fileExtensions = useAppStore(useShallow((s) => s.settings.fileExtensions))
   const selectedId = useAppStore((s) => s.selectedId)
   const traceMode = useAppStore((s) => s.traceMode)
   const registerController = useRegisterGraphController()
   const [cy, setCy] = useState<Core | null>(null)
   const layoutPositions = useRef<Positions>({})
-  /** The graph whose elements are currently drawn; it lags the store while laying out. */
-  const [drawn, setDrawn] = useState<Graph | null>(null)
-  const drawnRef = useRef<Graph | null>(null)
+  /** The graph whose elements are currently drawn; a new object on every rebuild. */
+  const [drawn, setDrawn] = useState<{ graph: Graph } | null>(null)
+  const drawnGraph = useRef<Graph | null>(null)
+  const layingOut = useRef(false)
 
   // Mount: Cytoscape measures labels, so wait for the inlined fonts first.
   useEffect(() => {
@@ -103,7 +107,7 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     })
     const uninstallTestHandle = installTestHandle(
       cy,
-      () => drawnRef.current === useAppStore.getState().graph,
+      () => !layingOut.current && drawnGraph.current === useAppStore.getState().graph,
     )
     const { select, clearSelection } = useAppStore.getState()
     cy.on('tap', 'node', (event) => select(event.target.id() as string))
@@ -129,12 +133,15 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     })
   }, [cy, theme])
 
-  // Rebuild: replace the elements, lay out, then fit.
+  // Rebuild: replace the elements, lay out, then fit. Also on settings that change node size.
   useEffect(() => {
     if (!cy) return
     let cancelled = false
+    layingOut.current = true
     const tokens = readThemeTokens()
-    const nodes = graph.entities.map((entity) => nodeData(entity.name, tokens))
+    const nodes = graph.entities.map((entity) =>
+      nodeData(entity.name, tokens, { nodeSize, fileExtensions }),
+    )
     void layout({
       nodes,
       edges: graph.dependencies.map((d) => ({ source: d.upstream, target: d.downstream })),
@@ -146,17 +153,18 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
         cy.add(toElements(graph, nodes, structuredClone(positions)))
       })
       fitView(cy, false)
-      drawnRef.current = graph
-      setDrawn(graph)
+      drawnGraph.current = graph
+      layingOut.current = false
+      setDrawn({ graph })
     })
     return () => {
       cancelled = true
     }
-  }, [cy, graph])
+  }, [cy, graph, nodeSize, fileExtensions])
 
   // Highlight: classes only, so the viewport never moves.
   useEffect(() => {
     if (!cy || !drawn) return
-    applyHighlight(cy, highlightFor(drawn, selectedId, traceMode))
+    applyHighlight(cy, highlightFor(drawn.graph, selectedId, traceMode))
   }, [cy, drawn, selectedId, traceMode])
 }

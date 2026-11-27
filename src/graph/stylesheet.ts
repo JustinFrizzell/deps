@@ -24,7 +24,7 @@ export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
         label: 'data(label)',
         color: tokens.foreground,
         'font-family': FONT_FAMILY,
-        'font-size': NODE_STYLE.fontSize,
+        'font-size': 'data(fontSize)',
         'font-weight': 600,
         'line-height': NODE_STYLE.lineHeight,
         'text-wrap': 'wrap',

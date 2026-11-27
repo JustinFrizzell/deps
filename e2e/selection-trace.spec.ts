@@ -229,3 +229,30 @@ test('after Apply the selection is cleared if the entity is gone', async ({ app 
     .poll(async () => (await unfaded(app)).nodes)
     .toHaveLength(DOCUMENT.entities.length - 1)
 })
+
+test('a node size change keeps the selection and trace', async ({ app }) => {
+  await open(app)
+  await clickEntity(app, 'stg.a')
+  await toggle(app, 'Upstream').click()
+  const before = await app.graph()
+
+  await app.page.getByRole('button', { name: 'Settings' }).click()
+  const settings = app.page.getByRole('dialog', { name: 'Settings' })
+  await settings.getByRole('radio', { name: 'Large' }).click()
+  await expect
+    .poll(async () => {
+      const after = await app.graph()
+      const width = (g: typeof after) =>
+        g.nodes.find((n) => n.id === 'stg.a')!.renderedWidth / g.zoom
+      return after.ready && width(after) > width(before) + 5
+    })
+    .toBe(true)
+  // Esc closes the Settings panel without clearing the selection.
+  await app.page.keyboard.press('Escape')
+  await expect(settings).toBeHidden()
+
+  await expect.poll(() => selected(app)).toEqual(['stg.a'])
+  await expect
+    .poll(() => unfaded(app))
+    .toEqual({ nodes: ['raw.a', 'stg.a'], edges: ['raw.a->stg.a'] })
+})

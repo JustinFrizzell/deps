@@ -1,4 +1,5 @@
 import { parse, printParseErrorCode, type ParseError } from 'jsonc-parser'
+import { resolveSettings, settingsDiagnostics } from './settings'
 import type { Diagnostic, Document, Graph, LoadResult } from './types'
 
 const EMPTY_GRAPH: Graph = { entities: [], dependencies: [] }
@@ -15,10 +16,17 @@ export function loadDocument(text: string): LoadResult {
     return {
       document: null,
       graph: EMPTY_GRAPH,
+      settings: resolveSettings(undefined).settings,
       diagnostics: firstPerOffset(errors).map(syntaxDiagnostic),
     }
   }
-  return { document, graph: buildGraph(document), diagnostics: [] }
+  const { settings, warnings } = resolveSettings(document.settings)
+  return {
+    document,
+    graph: buildGraph(document),
+    settings,
+    diagnostics: settingsDiagnostics(text, warnings),
+  }
 }
 
 const SYNTAX_MESSAGES: Partial<Record<string, string>> = {
