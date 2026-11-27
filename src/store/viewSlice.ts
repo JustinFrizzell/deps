@@ -27,6 +27,7 @@ export interface ViewSlice {
   setCardLocked(locked: boolean): void
   /** Hides the detail card and unlocks it until the next hover. */
   closeCard(): void
+  setSearchQuery(query: string): void
 }
 
 export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) => ({
@@ -46,4 +47,5 @@ export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) 
     ),
   setCardLocked: (locked) => set((state) => ({ card: { ...state.card, locked } })),
   closeCard: () => set({ card: { locked: false, visible: false } }),
+  setSearchQuery: (searchQuery) => set({ searchQuery }),
 })

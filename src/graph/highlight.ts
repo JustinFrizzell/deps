@@ -1,4 +1,4 @@
-import { trace, type Dependency, type Graph, type TraceMode } from '@/domain'
+import { matchEntities, trace, type Dependency, type Graph, type TraceMode } from '@/domain'
 import type { Core } from './cytoscape'
 import { edgeId } from './elements'
 
@@ -15,7 +15,13 @@ export function highlightFor(
   graph: Graph,
   selectedId: string | null,
   traceMode: TraceMode | null,
+  searchQuery: string,
 ): Highlight {
+  // While a query is present, search highlighting overrides any trace.
+  if (searchQuery.trim() !== '') {
+    const entities = new Set(matchEntities(graph, searchQuery))
+    return { selectedId, emphasis: { entities, dependencies: [] }, traced: [] }
+  }
   if (selectedId === null || traceMode === null) {
     return { selectedId, emphasis: null, traced: [] }
   }

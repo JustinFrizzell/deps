@@ -34,7 +34,7 @@ function fitView(cy: Core, animate: boolean) {
 /**
  * Owns the single Cytoscape instance. Separate effects keep each kind of change cheap:
  * rebuild + layout on Apply (graph), restyle on theme or settings, and highlight classes on
- * selection or trace (and, later, search).
+ * selection, trace or search.
  */
 export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const graph = useAppStore((s) => s.graph)
@@ -43,6 +43,7 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const fileExtensions = useAppStore(useShallow((s) => s.settings.fileExtensions))
   const selectedId = useAppStore((s) => s.selectedId)
   const traceMode = useAppStore((s) => s.traceMode)
+  const searchQuery = useAppStore((s) => s.searchQuery)
   const registerController = useRegisterGraphController()
   const [cy, setCy] = useState<Core | null>(null)
   const layoutPositions = useRef<Positions>({})
@@ -167,6 +168,6 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   // Highlight: classes only, so the viewport never moves.
   useEffect(() => {
     if (!cy || !drawn) return
-    applyHighlight(cy, highlightFor(drawn.graph, selectedId, traceMode))
-  }, [cy, drawn, selectedId, traceMode])
+    applyHighlight(cy, highlightFor(drawn.graph, selectedId, traceMode, searchQuery))
+  }, [cy, drawn, selectedId, traceMode, searchQuery])
 }

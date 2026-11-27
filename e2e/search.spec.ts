@@ -1,0 +1,160 @@
+import type { App } from './support/fixtures'
+import { expect, test } from './support/fixtures'
+
+const DOCUMENT = {
+  entities: [
+    { name: 'raw.orders', dependencies: [] },
+    { name: 'raw.customers', dependencies: [] },
+    { name: 'stg.orders', dependencies: ['raw.orders'] },
+    { name: 'stg.customers', dependencies: ['raw.customers'] },
+    { name: 'mart.order_summary', dependencies: ['stg.orders', 'stg.customers'] },
+  ],
+}
+
+const searchBox = (app: App) => app.page.getByRole('searchbox', { name: 'Search entities' })
+const results = (app: App) => app.page.getByRole('list', { name: 'Search results' })
+
+async function open(app: App, document: unknown = DOCUMENT) {
+  await app.open()
+  await app.apply(JSON.stringify(document))
+}
+
+async function unfadedNodes(app: App) {
+  const { nodes } = await app.graph()
+  return nodes
+    .filter((n) => !n.classes.includes('faded'))
+    .map((n) => n.id)
+    .sort()
+}
+
+async function selected(app: App) {
+  return (await app.graph()).nodes.filter((n) => n.classes.includes('selected')).map((n) => n.id)
+}
+
+test('matches are highlighted and the rest faded until the search is cleared', async ({ app }) => {
+  await open(app)
+
+  await searchBox(app).fill('ORDER')
+
+  await expect
+    .poll(() => unfadedNodes(app))
+    .toEqual(['mart.order_summary', 'raw.orders', 'stg.orders'])
+  const { edges } = await app.graph()
+  expect(edges.every((e) => e.classes.includes('faded'))).toBe(true)
+
+  await searchBox(app).fill('')
+  await expect.poll(() => unfadedNodes(app)).toHaveLength(DOCUMENT.entities.length)
+})
+
+test('search highlighting overrides trace fading while a query is present', async ({ app }) => {
+  await open(app)
+  const node = (await app.graph()).nodes.find((n) => n.id === 'raw.orders')!
+  await app.page.mouse.click(node.renderedPosition.x, node.renderedPosition.y)
+  await app.page
+    .getByRole('toolbar', { name: 'Canvas controls' })
+    .getByRole('radio', { name: 'Downstream' })
+    .click()
+  await expect
+    .poll(() => unfadedNodes(app))
+    .toEqual(['mart.order_summary', 'raw.orders', 'stg.orders'])
+
+  await searchBox(app).fill('customers')
+  await expect.poll(() => unfadedNodes(app)).toEqual(['raw.customers', 'stg.customers'])
+  const { edges } = await app.graph()
+  expect(edges.some((e) => e.classes.includes('traced'))).toBe(false)
+
+  await searchBox(app).fill('')
+  await expect
+    .poll(() => unfadedNodes(app))
+    .toEqual(['mart.order_summary', 'raw.orders', 'stg.orders'])
+})
+
+test('the dropdown lists each match with its Display name and Namespace', async ({ app }) => {
+  await open(app)
+
+  await searchBox(app).fill('customers')
+
+  await expect(app.page.getByText('2 matches')).toBeVisible()
+  await expect(results(app).getByRole('listitem')).toHaveText([
+    /^customers\s*raw$/,
+    /^customers\s*stg$/,
+  ])
+  await expect(results(app).getByRole('button', { name: 'stg.customers' })).toBeVisible()
+
+  await searchBox(app).fill('nothing like this')
+  await expect(app.page.getByText('0 matches')).toBeVisible()
+  await expect(results(app)).toBeHidden()
+})
+
+test('clicking a result selects and centres it', async ({ app }) => {
+  await open(app)
+  // Pan by dragging empty canvas, so the target is well away from the centre.
+  const { height } = app.page.viewportSize()!
+  await app.page.mouse.move(10, height - 10)
+  await app.page.mouse.down()
+  await app.page.mouse.move(200, height - 150, { steps: 5 })
+  await app.page.mouse.up()
+
+  await searchBox(app).fill('summary')
+  await results(app).getByRole('button', { name: 'mart.order_summary' }).click()
+
+  await expect.poll(() => selected(app)).toEqual(['mart.order_summary'])
+  await expect(results(app)).toBeHidden()
+  await expectCentred(app, 'mart.order_summary')
+})
+
+test('a long result list is not capped and scrolls to the last match', async ({ app }) => {
+  const count = 600
+  const entities = Array.from({ length: count }, (_, i) => ({
+    name: `ns.table_${String(i).padStart(4, '0')}`,
+    dependencies: [],
+  }))
+  await open(app, { entities })
+
+  await searchBox(app).fill('table_')
+
+  await expect(app.page.getByText(`${count} matches`)).toBeVisible()
+  const last = `ns.table_${String(count - 1).padStart(4, '0')}`
+  await results(app).evaluate((list) => (list.scrollTop = list.scrollHeight))
+  await results(app).getByRole('button', { name: last }).click()
+  await expect.poll(() => selected(app)).toEqual([last])
+  await expectCentred(app, last)
+})
+
+test('Enter picks the first match', async ({ app }) => {
+  await open(app)
+
+  await searchBox(app).fill('stg.')
+  await searchBox(app).press('Enter')
+
+  await expect.poll(() => selected(app)).toEqual(['stg.orders'])
+  await expectCentred(app, 'stg.orders')
+  await expect(results(app)).toBeHidden()
+})
+
+test('Esc clears the search but keeps the selection', async ({ app }) => {
+  await open(app)
+  await searchBox(app).fill('stg.')
+  await searchBox(app).press('Enter')
+  await expect.poll(() => selected(app)).toEqual(['stg.orders'])
+
+  await searchBox(app).focus()
+  await searchBox(app).press('Escape')
+
+  await expect(searchBox(app)).toHaveValue('')
+  await expect.poll(() => unfadedNodes(app)).toHaveLength(DOCUMENT.entities.length)
+  expect(await selected(app)).toEqual(['stg.orders'])
+})
+
+async function expectCentred(app: App, id: string) {
+  const viewport = app.page.viewportSize()!
+  await expect
+    .poll(async () => {
+      const node = (await app.graph()).nodes.find((n) => n.id === id)!
+      return (
+        Math.abs(node.renderedPosition.x - viewport.width / 2) < 2 &&
+        Math.abs(node.renderedPosition.y - viewport.height / 2) < 2
+      )
+    })
+    .toBe(true)
+}

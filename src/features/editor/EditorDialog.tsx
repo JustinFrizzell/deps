@@ -1,4 +1,5 @@
 import { Braces } from 'lucide-react'
+import { useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -11,7 +12,7 @@ import {
 import { hasErrors } from '@/domain'
 import { useAppStore } from '@/store'
 import { DiagnosticList } from './DiagnosticList'
-import { JsonEditor } from './JsonEditor'
+import { JsonEditor, type JsonEditorHandle } from './JsonEditor'
 
 /** The top bar's Edit data button and the modal editor it opens. */
 export function EditDataButton() {
@@ -37,6 +38,8 @@ function EditorDialog() {
   const setEditorOpen = useAppStore((s) => s.setEditorOpen)
   const draftText = useAppStore((s) => s.draftText)
   const draftDiagnostics = useAppStore((s) => s.draftDiagnostics)
+  const draftOmittedDiagnostics = useAppStore((s) => s.draftOmittedDiagnostics)
+  const jsonEditor = useRef<JsonEditorHandle>(null)
   const editDraft = useAppStore((s) => s.editDraft)
   const applyDraft = useAppStore((s) => s.applyDraft)
   const discardDraft = useAppStore((s) => s.discardDraft)
@@ -60,11 +63,18 @@ function EditorDialog() {
         </DialogHeader>
         <JsonEditor
           aria-label="Document JSON"
+          ref={jsonEditor}
           value={draftText}
           onChange={editDraft}
+          diagnostics={draftDiagnostics}
           className="min-h-0 flex-1 overflow-hidden rounded-lg border"
         />
-        <DiagnosticList diagnostics={draftDiagnostics} />
+        <DiagnosticList
+          text={draftText}
+          diagnostics={draftDiagnostics}
+          omitted={draftOmittedDiagnostics}
+          onSelect={(diagnostic) => jsonEditor.current?.moveCursor(diagnostic.range.offset)}
+        />
         <DialogFooter>
           <Button variant="outline" onClick={cancel}>
             Cancel

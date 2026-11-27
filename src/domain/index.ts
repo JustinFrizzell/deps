@@ -1,10 +1,11 @@
 // The domain core: pure TypeScript, no React, DOM or Cytoscape (ADR 0002, enforced by ESLint).
-export { loadDocument } from './loadDocument'
+export { loadDocument, MAX_DIAGNOSTICS } from './loadDocument'
 export { hasErrors } from './hasErrors'
 export { DEFAULT_DOCUMENT_TEXT } from './defaultDocument'
 export { DEFAULT_FILE_EXTENSIONS, displayName, type NameParts } from './displayName'
 export { trace, type TraceMode, type TraceResult } from './trace'
 export { entityDetails, type EntityDetails } from './entityDetails'
+export { matchEntities } from './search'
 export type * from './types'
 export {
   DEFAULT_SETTINGS,
