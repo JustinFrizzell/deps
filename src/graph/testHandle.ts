@@ -1,0 +1,47 @@
+// Test-only handle for reading graph state from Playwright. Exposed as `window.__dep2` only when
+// `window.__DEP2_TEST__` is set before the app loads (see e2e/support/fixtures.ts).
+// Keep this file free of runtime imports: e2e code imports its types.
+
+export interface Point {
+  x: number
+  y: number
+}
+
+export interface NodeSnapshot {
+  id: string
+  label: string
+  classes: string[]
+  /** Model position. */
+  position: Point
+  /** Position in page pixels (the canvas fills the page). */
+  renderedPosition: Point
+  renderedWidth: number
+  renderedHeight: number
+}
+
+export interface EdgeSnapshot {
+  id: string
+  source: string
+  target: string
+  classes: string[]
+}
+
+export interface GraphSnapshot {
+  /** True once the current graph has been laid out and drawn. */
+  ready: boolean
+  nodes: NodeSnapshot[]
+  edges: EdgeSnapshot[]
+  zoom: number
+  pan: Point
+}
+
+export interface Dep2TestHandle {
+  snapshot(): GraphSnapshot
+}
+
+declare global {
+  interface Window {
+    __DEP2_TEST__?: boolean
+    __dep2?: Dep2TestHandle
+  }
+}
