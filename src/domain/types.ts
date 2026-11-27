@@ -46,5 +46,8 @@ export interface LoadResult {
   /** The parsed Document, or null when the text has Validation errors. */
   document: Document | null
   graph: Graph
+  /** At most MAX_DIAGNOSTICS diagnostics, errors first, each group in text order. */
   diagnostics: Diagnostic[]
+  /** How many more diagnostics there were beyond the cap. */
+  omittedDiagnostics: number
 }

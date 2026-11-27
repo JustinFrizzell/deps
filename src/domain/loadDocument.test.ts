@@ -84,3 +84,189 @@ describe('loadDocument with invalid JSON syntax', () => {
     expect(loadDocument('').diagnostics).toEqual([expect.objectContaining({ severity: 'error' })])
   })
 })
+
+/** The range of the only occurrence of `snippet` in `text`. */
+function rangeOf(text: string, snippet: string) {
+  const offset = text.indexOf(snippet)
+  if (offset === -1 || text.indexOf(snippet, offset + 1) !== -1)
+    throw new Error(`ambiguous ${snippet}`)
+  return { offset, length: snippet.length }
+}
+
+function errorsIn(text: string) {
+  return loadDocument(text).diagnostics
+}
+
+describe('loadDocument document rules', () => {
+  it('requires the root to be an object, underlining the whole value', () => {
+    const result = loadDocument('[1, 2]')
+
+    expect(result.document).toBeNull()
+    expect(result.graph).toEqual({ entities: [], dependencies: [] })
+    expect(result.diagnostics).toEqual([
+      {
+        severity: 'error',
+        message: 'The document must be a JSON object',
+        range: { offset: 0, length: 6 },
+      },
+    ])
+  })
+
+  it('requires an entities property, pointing at the opening brace of the root', () => {
+    expect(errorsIn(' {"entitys": []}')).toEqual([
+      {
+        severity: 'error',
+        message: 'The document needs an "entities" array',
+        range: { offset: 1, length: 1 },
+      },
+    ])
+  })
+
+  it('requires entities to be an array, underlining its value', () => {
+    const text = '{"entities": {"name": "a"}}'
+    expect(errorsIn(text)).toEqual([
+      {
+        severity: 'error',
+        message: '"entities" must be an array',
+        range: rangeOf(text, '{"name": "a"}'),
+      },
+    ])
+  })
+
+  it('requires each entity to be an object, underlining it', () => {
+    const text = '{"entities": [{"name": "a", "dependencies": []}, "b"]}'
+    expect(errorsIn(text)).toEqual([
+      { severity: 'error', message: 'An entity must be an object', range: rangeOf(text, '"b"') },
+    ])
+  })
+
+  it('requires an entity name, pointing at the opening brace of the entity', () => {
+    const text = '{"entities": [{"dependencies": []}]}'
+    expect(errorsIn(text)).toEqual([
+      {
+        severity: 'error',
+        message: 'An entity needs a "name"',
+        range: { offset: text.indexOf('{"d'), length: 1 },
+      },
+    ])
+  })
+
+  it.each([
+    ['not a string', '42', 'An entity name must be a string'],
+    ['empty', '""', 'An entity name must not be empty'],
+    ['padded at the start', '" a"', 'The entity name " a" has leading or trailing whitespace'],
+    ['padded at the end', '"a\\t"', 'The entity name "a\\t" has leading or trailing whitespace'],
+  ])('rejects a name that is %s, underlining the name', (_, name, message) => {
+    const text = `{"entities": [{"name": ${name}, "dependencies": []}]}`
+    expect(errorsIn(text)).toEqual([{ severity: 'error', message, range: rangeOf(text, name) }])
+  })
+
+  it('rejects a whitespace-only name as padded', () => {
+    expect(errorsIn('{"entities": [{"name": "  ", "dependencies": []}]}')).toEqual([
+      expect.objectContaining({ message: expect.stringContaining('whitespace') }),
+    ])
+  })
+
+  it('rejects every repeat of a name, case-sensitively, underlining the repeats', () => {
+    const text = JSON.stringify({
+      entities: [
+        { name: 'a', dependencies: [] },
+        { name: 'A', dependencies: [] },
+        { name: 'a', dependencies: ['x'] },
+        { name: 'a', dependencies: ['y'] },
+      ],
+    })
+    const repeats = [...text.matchAll(/"name":"a"/g)].slice(1).map((m) => m.index + 7)
+
+    expect(errorsIn(text)).toEqual(
+      repeats.map((offset) => ({
+        severity: 'error',
+        message: 'Duplicate entity name "a"',
+        range: { offset, length: 3 },
+      })),
+    )
+  })
+
+  it('requires a dependencies array, pointing at the opening brace of the entity', () => {
+    const text = '{"entities": [{"name": "a"}]}'
+    expect(errorsIn(text)).toEqual([
+      {
+        severity: 'error',
+        message: 'The entity "a" needs a "dependencies" array',
+        range: { offset: text.indexOf('{"name'), length: 1 },
+      },
+    ])
+  })
+
+  it('requires dependencies to be an array, underlining its value', () => {
+    const text = '{"entities": [{"name": "a", "dependencies": "b"}]}'
+    expect(errorsIn(text)).toEqual([
+      {
+        severity: 'error',
+        message: '"dependencies" must be an array',
+        range: rangeOf(text, '"b"'),
+      },
+    ])
+  })
+
+  it('requires every dependency to be a string, underlining each other value', () => {
+    const text = '{"entities": [{"name": "a", "dependencies": ["b", 7, null]}]}'
+    expect(errorsIn(text)).toEqual([
+      { severity: 'error', message: 'A dependency must be a string', range: rangeOf(text, '7') },
+      { severity: 'error', message: 'A dependency must be a string', range: rangeOf(text, 'null') },
+    ])
+  })
+
+  it('requires a description, when present, to be a string, underlining its value', () => {
+    const text = '{"entities": [{"name": "a", "dependencies": [], "description": ["x"]}]}'
+    expect(errorsIn(text)).toEqual([
+      {
+        severity: 'error',
+        message: '"description" must be a string',
+        range: rangeOf(text, '["x"]'),
+      },
+    ])
+  })
+
+  it('reports every problem in the document, in text order', () => {
+    const text = '{"entities": [{"name": ""}, 3, {"name": "b", "dependencies": [1]}]}'
+    expect(errorsIn(text).map((d) => d.range.offset)).toEqual([
+      text.indexOf('{"name": ""'),
+      rangeOf(text, '""').offset,
+      rangeOf(text, '3').offset,
+      rangeOf(text, '1').offset,
+    ])
+  })
+
+  it('allows and keeps extra properties on the root and on entities', () => {
+    const doc = {
+      title: 'Mine',
+      entities: [{ name: 'a', dependencies: [], owner: { team: 'data' }, tags: ['x'] }],
+    }
+
+    const result = loadDocument(JSON.stringify(doc))
+
+    expect(result.diagnostics).toEqual([])
+    expect(result.document).toEqual(doc)
+  })
+})
+
+describe('loadDocument diagnostic cap', () => {
+  it('lists the first 100 diagnostics in text order and counts the rest', () => {
+    const entities = Array.from({ length: 130 }, (_, i) => ({ name: `e${i}`, dependencies: [i] }))
+    const text = JSON.stringify({ entities })
+
+    const result = loadDocument(text)
+
+    expect(result.diagnostics).toHaveLength(100)
+    expect(result.diagnostics[99]!.range).toEqual({
+      offset: rangeOf(text, '"dependencies":[99]').offset + '"dependencies":['.length,
+      length: 2,
+    })
+    expect(result.omittedDiagnostics).toBe(30)
+  })
+
+  it('counts nothing omitted when under the cap', () => {
+    expect(loadDocument(DEFAULT_DOCUMENT_TEXT).omittedDiagnostics).toBe(0)
+  })
+})
