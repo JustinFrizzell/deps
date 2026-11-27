@@ -105,11 +105,9 @@ function buildGraph(document: Document): Graph {
   return {
     entities: [
       ...document.entities.map(({ name, description }) =>
-        description === undefined
-          ? { name, undocumented: false }
-          : { name, description, undocumented: false },
+        description === undefined ? { name } : { name, description },
       ),
-      ...[...undocumented].map((name) => ({ name, undocumented: true })),
+      ...[...undocumented].map((name) => ({ name, undocumented: true as const })),
     ],
     dependencies: document.entities.flatMap((entity) =>
       entity.dependencies.map((upstream) => ({ upstream, downstream: entity.name })),

@@ -321,8 +321,8 @@ describe('loadDocument Undocumented entities', () => {
 
     expect(diagnostics).toEqual([])
     expect(graph.entities).toEqual([
-      { name: 'mart.orders', undocumented: false },
-      { name: 'mart.customers', undocumented: false },
+      { name: 'mart.orders' },
+      { name: 'mart.customers' },
       { name: 'raw.orders', undocumented: true },
       { name: 'raw.customers', undocumented: true },
     ])

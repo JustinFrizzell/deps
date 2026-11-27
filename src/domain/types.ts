@@ -19,8 +19,8 @@ export interface Document {
 export interface GraphEntity {
   name: string
   description?: string
-  /** True for an Undocumented entity: named only as a dependency, with no entry in `entities`. */
-  undocumented: boolean
+  /** Set on an Undocumented entity: named only as a dependency, with no entry in `entities`. */
+  undocumented?: true
 }
 
 /** A directed link from an upstream entity to the entity that depends on it. */
