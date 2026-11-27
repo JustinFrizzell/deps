@@ -8,6 +8,8 @@ export interface App {
   open(): Promise<void>
   /** Reads graph state through the graph adapter's test-only handle. */
   graph(): Promise<GraphSnapshot>
+  /** Applies a document through the test handle (bypassing the editor) and waits for the layout. */
+  apply(text: string): Promise<void>
   /** Every request the page made, other than file:, data: and blob: URLs. */
   networkRequests: string[]
   /** Console errors and uncaught exceptions, including CSP violations. */
@@ -36,6 +38,7 @@ export const test = base.extend<{ app: App }>({
       networkRequests,
       errors,
       graph,
+      apply: (text) => page.evaluate((t) => window.__dep2!.apply(t), text),
       async open() {
         await page.goto(ARTIFACT_URL)
         await page.waitForFunction(() => window.__dep2?.snapshot().ready === true)

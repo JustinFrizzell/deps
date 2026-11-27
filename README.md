@@ -61,5 +61,6 @@ push and pull request.
 Specs live in `e2e/` and use the `app` fixture from `e2e/support/fixtures.ts`:
 `app.open()` loads the built file and waits for the first layout, `app.graph()` returns a
 snapshot of nodes, edges and the viewport through the graph adapter's test-only handle
-(`window.__dep2`, only exposed when the test sets `window.__DEP2_TEST__`), and
-`app.networkRequests` / `app.errors` collect network requests and console errors.
+(`window.__dep2`, only exposed when the test sets `window.__DEP2_TEST__`),
+`app.apply(text)` applies a document through the same handle (bypassing the editor) and
+waits for the layout, and `app.networkRequests` / `app.errors` collect network requests and console errors.

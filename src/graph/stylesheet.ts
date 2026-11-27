@@ -50,5 +50,31 @@ export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
         'target-arrow-color': tokens.edge,
       },
     },
+    {
+      selector: 'node.faded',
+      style: {
+        'background-color': tokens.fadedFill,
+        'background-image-opacity': 0.15,
+        'border-color': tokens.fadedText,
+        color: tokens.fadedText,
+      },
+    },
+    {
+      selector: 'node.selected',
+      style: {
+        'outline-width': 2,
+        'outline-color': tokens.ring,
+        'outline-offset': 3,
+        'outline-opacity': 1,
+      },
+    },
+    {
+      selector: 'edge.faded',
+      style: { 'line-color': tokens.fadedEdge, 'target-arrow-color': tokens.fadedEdge },
+    },
+    {
+      selector: 'edge.traced',
+      style: { width: 2, 'line-color': tokens.ring, 'target-arrow-color': tokens.ring },
+    },
   ] as StylesheetJson
 }

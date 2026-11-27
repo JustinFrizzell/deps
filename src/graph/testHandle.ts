@@ -19,6 +19,9 @@ export interface NodeSnapshot {
   renderedHeight: number
   /** Resolved style colours, as Cytoscape reports them (rgb). */
   colours: { background: string; border: string; text: string }
+  /** Width of the selection ring, in model pixels; 0 when there is none. */
+  outlineWidth: number
+  opacity: number
 }
 
 export interface EdgeSnapshot {
@@ -26,6 +29,8 @@ export interface EdgeSnapshot {
   source: string
   target: string
   classes: string[]
+  width: number
+  lineColour: string
 }
 
 export interface GraphSnapshot {
@@ -39,6 +44,11 @@ export interface GraphSnapshot {
 
 export interface Dep2TestHandle {
   snapshot(): GraphSnapshot
+  /**
+   * Replaces the applied document with `text`, as Apply does, without going through the editor.
+   * Resolves once the new graph is drawn.
+   */
+  apply(text: string): Promise<void>
 }
 
 declare global {

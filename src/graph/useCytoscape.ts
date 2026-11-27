@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import type { Graph } from '@/domain'
 import { selectResolvedTheme, useAppStore } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
 import { nodeAppearance, nodeData, toElements } from './elements'
+import { applyHighlight, highlightFor } from './highlight'
 import { installTestHandle } from './installTestHandle'
 import { layout, type Positions } from './layout'
 import { buildStylesheet } from './stylesheet'
@@ -30,16 +32,20 @@ function fitView(cy: Core, animate: boolean) {
 
 /**
  * Owns the single Cytoscape instance. Separate effects keep each kind of change cheap:
- * rebuild + layout on Apply (graph), restyle on theme or settings, and (later tickets)
- * highlight classes on selection, trace or search.
+ * rebuild + layout on Apply (graph), restyle on theme or settings, and highlight classes on
+ * selection or trace (and, later, search).
  */
 export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const graph = useAppStore((s) => s.graph)
   const theme = useAppStore(selectResolvedTheme)
+  const selectedId = useAppStore((s) => s.selectedId)
+  const traceMode = useAppStore((s) => s.traceMode)
   const registerController = useRegisterGraphController()
   const [cy, setCy] = useState<Core | null>(null)
   const layoutPositions = useRef<Positions>({})
-  const ready = useRef(false)
+  /** The graph whose elements are currently drawn; it lags the store while laying out. */
+  const [drawn, setDrawn] = useState<Graph | null>(null)
+  const drawnRef = useRef<Graph | null>(null)
 
   // Mount: Cytoscape measures labels, so wait for the inlined fonts first.
   useEffect(() => {
@@ -95,8 +101,17 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
         fitView(cy, true)
       },
     })
-    const uninstallTestHandle = installTestHandle(cy, () => ready.current)
+    const uninstallTestHandle = installTestHandle(
+      cy,
+      () => drawnRef.current === useAppStore.getState().graph,
+    )
+    const { select, clearSelection } = useAppStore.getState()
+    cy.on('tap', 'node', (event) => select(event.target.id() as string))
+    cy.on('tap', (event) => {
+      if (event.target === cy) clearSelection()
+    })
     return () => {
+      cy.removeListener('tap')
       unregisterController()
       uninstallTestHandle()
     }
@@ -118,7 +133,6 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     if (!cy) return
     let cancelled = false
-    ready.current = false
     const tokens = readThemeTokens()
     const nodes = graph.entities.map((entity) => nodeData(entity.name, tokens))
     void layout({
@@ -132,10 +146,17 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
         cy.add(toElements(graph, nodes, structuredClone(positions)))
       })
       fitView(cy, false)
-      ready.current = true
+      drawnRef.current = graph
+      setDrawn(graph)
     })
     return () => {
       cancelled = true
     }
   }, [cy, graph])
+
+  // Highlight: classes only, so the viewport never moves.
+  useEffect(() => {
+    if (!cy || !drawn) return
+    applyHighlight(cy, highlightFor(drawn, selectedId, traceMode))
+  }, [cy, drawn, selectedId, traceMode])
 }
