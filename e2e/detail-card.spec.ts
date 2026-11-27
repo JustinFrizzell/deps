@@ -110,3 +110,19 @@ test('clicking a "Depends on" or "Used by" link selects and centres that entity'
   await expect.poll(() => selected(app)).toEqual(['mart.x'])
   await expect.poll(() => centred('mart.x')).toBe(true)
 })
+
+test('the card shows the colour from the first matching Colour rule', async ({ app }) => {
+  await app.open()
+  await app.apply(
+    JSON.stringify({
+      entities: [
+        { name: 'silver.orders', dependencies: [] },
+        { name: 'gold.sales', dependencies: ['silver.orders'] },
+      ],
+    }),
+  )
+  await hover(app, 'gold.sales')
+  await expect(card(app)).toContainText('Gold')
+  await hover(app, 'silver.orders')
+  await expect(card(app)).toContainText('Silver')
+})
