@@ -107,7 +107,9 @@ push and pull request.
   `tsconfig.domain.json`, which has no DOM types). Entry point `src/domain/index.ts`.
 - `src/graph/`: the graph adapter, the only importer of Cytoscape. `GraphCanvas`, the
   `useCytoscape` hook, `GraphController` (via `GraphProvider`/`useGraphController`), the async
-  `layout(graph) → Promise<positions>` interface, and the test-only handle.
+  `layout(graph) → Promise<positions>` interface, and the test-only handle. Layout uses dagre's
+  `network-simplex` ranker up to 500 entities (Undocumented entities included) and `tight-tree`
+  above that, with a "Laying out…" overlay.
 - `src/store/`: the Zustand store (`useAppStore`) with document, view and preferences slices.
 - `src/features/`: one folder per feature (top bar, editor, settings, …). Features drive the
   graph only through `GraphController` and the store.
@@ -123,3 +125,4 @@ snapshot of nodes, edges and the viewport through the graph adapter's test-only 
 (`window.__dep2`, only exposed when the test sets `window.__DEP2_TEST__`),
 `app.apply(text)` applies a document through the same handle (bypassing the editor) and
 waits for the layout, and `app.networkRequests` / `app.errors` collect network requests and console errors.
+`e2e/support/largeDocument.ts` generates a deterministic large document for layout budget tests.

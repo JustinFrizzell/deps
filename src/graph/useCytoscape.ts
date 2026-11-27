@@ -7,13 +7,27 @@ import { cytoscape, type Core } from './cytoscape'
 import { nodeAppearance, nodeData, toElements } from './elements'
 import { applyHighlight, highlightFor } from './highlight'
 import { installTestHandle } from './installTestHandle'
-import { layout, type Positions } from './layout'
+import { isLargeLayout, layout, type Positions } from './layout'
 import { buildStylesheet } from './stylesheet'
 import { readThemeTokens } from './themeTokens'
 
 const FIT_PADDING = 80
 /** Small graphs fit at no more than this zoom, so cards stay at a readable size. */
 const MAX_FIT_ZOOM = 1.25
+
+/** Resolves once the browser has painted, so an overlay shows before the main thread blocks. */
+function afterNextPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    // rAF never fires in a hidden tab, so fall back to a timeout.
+    const fallback = setTimeout(resolve, 200)
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        clearTimeout(fallback)
+        resolve()
+      }, 0),
+    )
+  })
+}
 
 function fitView(cy: Core, animate: boolean) {
   const box = cy.elements().boundingBox()
@@ -34,7 +48,7 @@ function fitView(cy: Core, animate: boolean) {
 /**
  * Owns the single Cytoscape instance. Separate effects keep each kind of change cheap:
  * rebuild + layout on Apply (graph), restyle on theme or settings, and highlight classes on
- * selection, trace or search.
+ * selection, trace or search. Returns whether a large layout is pending, for the overlay.
  */
 export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const graph = useAppStore((s) => s.graph)
@@ -48,8 +62,12 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const registerController = useRegisterGraphController()
   const [cy, setCy] = useState<Core | null>(null)
   const layoutPositions = useRef<Positions>({})
-  /** The graph whose elements are currently drawn; a new object on every rebuild. */
-  const [drawn, setDrawn] = useState<{ graph: Graph } | null>(null)
+  /** What is currently drawn and laid out; a new object on every rebuild. */
+  const [drawn, setDrawn] = useState<{
+    graph: Graph
+    nodeSize: typeof nodeSize
+    fileExtensions: typeof fileExtensions
+  } | null>(null)
   const drawnGraph = useRef<Graph | null>(null)
   const layingOut = useRef(false)
 
@@ -148,10 +166,11 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     const nodes = graph.entities.map((entity) =>
       nodeData(entity.name, tokens, { nodeSize, fileExtensions, colourRules }),
     )
-    void layout({
-      nodes,
-      edges: graph.dependencies.map((d) => ({ source: d.upstream, target: d.downstream })),
-    }).then((positions) => {
+    const edges = graph.dependencies.map((d) => ({ source: d.upstream, target: d.downstream }))
+    const painted = isLargeLayout(nodes.length) ? afterNextPaint() : Promise.resolve()
+    void painted.then(async () => {
+      if (cancelled) return
+      const positions = await layout({ nodes, edges })
       if (cancelled) return
       layoutPositions.current = positions
       cy.batch(() => {
@@ -161,7 +180,7 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
       fitView(cy, false)
       drawnGraph.current = graph
       layingOut.current = false
-      setDrawn({ graph })
+      setDrawn({ graph, nodeSize, fileExtensions })
     })
     return () => {
       cancelled = true
@@ -173,4 +192,8 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     if (!cy || !drawn) return
     applyHighlight(cy, highlightFor(drawn.graph, selectedId, traceMode, searchQuery))
   }, [cy, drawn, selectedId, traceMode, searchQuery])
+
+  const layoutPending =
+    drawn?.graph !== graph || drawn.nodeSize !== nodeSize || drawn.fileExtensions !== fileExtensions
+  return { layingOut: layoutPending && isLargeLayout(graph.entities.length) }
 }

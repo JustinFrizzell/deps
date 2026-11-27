@@ -16,6 +16,22 @@ export interface LayoutInput {
   edges: LayoutEdge[]
 }
 
+/**
+ * Above this many entities (Undocumented entities included) dagre's `network-simplex` ranker
+ * takes 10+ seconds, so `tight-tree` is used instead and a progress overlay is shown (#11).
+ */
+export const LARGE_LAYOUT_THRESHOLD = 500
+
+export type Ranker = 'network-simplex' | 'tight-tree'
+
+export function isLargeLayout(entityCount: number): boolean {
+  return entityCount > LARGE_LAYOUT_THRESHOLD
+}
+
+export function rankerFor(entityCount: number): Ranker {
+  return isLargeLayout(entityCount) ? 'tight-tree' : 'network-simplex'
+}
+
 /** Node centres in model coordinates, keyed by node id. */
 export type Positions = Record<string, { x: number; y: number }>
 
@@ -41,6 +57,7 @@ export function layout(input: LayoutInput): Promise<Positions> {
   cy.layout({
     name: 'dagre',
     rankDir: 'LR',
+    ranker: rankerFor(input.nodes.length),
     nodeSep: 24,
     rankSep: 80,
     animate: false,
