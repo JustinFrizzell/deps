@@ -16,10 +16,12 @@ export function installTestHandle(cy: Core, isReady: () => boolean): () => void 
         renderedPosition: { ...node.renderedPosition() },
         renderedWidth: node.renderedOuterWidth(),
         renderedHeight: node.renderedOuterHeight(),
+        colour: node.data('colour') as string | null,
         colours: {
           background: node.style('background-color') as string,
           border: node.style('border-color') as string,
           text: node.style('color') as string,
+          stripe: node.data('stripeColour') as string,
         },
         outlineWidth: parseFloat(node.style('outline-width') as string),
         opacity: parseFloat(node.style('opacity') as string),

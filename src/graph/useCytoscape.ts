@@ -34,15 +34,17 @@ function fitView(cy: Core, animate: boolean) {
 /**
  * Owns the single Cytoscape instance. Separate effects keep each kind of change cheap:
  * rebuild + layout on Apply (graph), restyle on theme or settings, and highlight classes on
- * selection or trace (and, later, search).
+ * selection, trace or search.
  */
 export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const graph = useAppStore((s) => s.graph)
   const theme = useAppStore(selectResolvedTheme)
   const nodeSize = useAppStore((s) => s.settings.nodeSize)
   const fileExtensions = useAppStore(useShallow((s) => s.settings.fileExtensions))
+  const colourRules = useAppStore((s) => s.settings.colourRules)
   const selectedId = useAppStore((s) => s.selectedId)
   const traceMode = useAppStore((s) => s.traceMode)
+  const searchQuery = useAppStore((s) => s.searchQuery)
   const registerController = useRegisterGraphController()
   const [cy, setCy] = useState<Core | null>(null)
   const layoutPositions = useRef<Positions>({})
@@ -121,17 +123,17 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     }
   }, [cy, registerController])
 
-  // Restyle: theme tokens feed the stylesheet and theme-dependent node data. No layout.
+  // Restyle: theme tokens and Colour rules feed the stylesheet and node appearance. No layout.
   useEffect(() => {
     if (!cy) return
     const tokens = readThemeTokens()
     cy.style(buildStylesheet(tokens))
     cy.batch(() => {
       cy.nodes().forEach((node) => {
-        node.data(nodeAppearance(tokens))
+        node.data(nodeAppearance(node.id(), tokens, colourRules))
       })
     })
-  }, [cy, theme])
+  }, [cy, theme, colourRules])
 
   // Rebuild: replace the elements, lay out, then fit. Also on settings that change node size.
   useEffect(() => {
@@ -139,8 +141,10 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     let cancelled = false
     layingOut.current = true
     const tokens = readThemeTokens()
+    // Colour rules only restyle, so read them here rather than re-laying out when they change.
+    const { colourRules } = useAppStore.getState().settings
     const nodes = graph.entities.map((entity) =>
-      nodeData(entity.name, tokens, { nodeSize, fileExtensions }),
+      nodeData(entity.name, tokens, { nodeSize, fileExtensions, colourRules }),
     )
     void layout({
       nodes,
@@ -165,6 +169,6 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   // Highlight: classes only, so the viewport never moves.
   useEffect(() => {
     if (!cy || !drawn) return
-    applyHighlight(cy, highlightFor(drawn.graph, selectedId, traceMode))
-  }, [cy, drawn, selectedId, traceMode])
+    applyHighlight(cy, highlightFor(drawn.graph, selectedId, traceMode, searchQuery))
+  }, [cy, drawn, selectedId, traceMode, searchQuery])
 }
