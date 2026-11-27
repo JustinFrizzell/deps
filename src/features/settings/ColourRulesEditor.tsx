@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import { ColourSwatch } from '@/components/palette'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

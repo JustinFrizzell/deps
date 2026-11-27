@@ -35,7 +35,7 @@ _Avoid_: missing entity, unknown dependency
 
 **Validation error**: A problem with the document that blocks applying it.
 
-**Warning**: A likely mistake in the document, shown to the user but not blocking applying it. For example, a dependency that matches a documented entity apart from letter case.
+**Warning**: A likely mistake in the document, shown to the user but not blocking applying it. For example, a dependency that matches a documented entity apart from letter case, or the same dependency listed twice by one entity.
 
 **Selected entity**: The entity the user last clicked. Trace modes act on it.
 

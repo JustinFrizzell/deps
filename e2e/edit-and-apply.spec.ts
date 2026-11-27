@@ -45,7 +45,7 @@ test('editing a dependency and applying draws the new edge and fits the graph', 
   await expect
     .poll(async () => {
       const { ready, edges } = await app.graph()
-      return ready ? edges.map((e) => e.id).sort() : null
+      return ready ? edges.map((e) => `${e.source}->${e.target}`).sort() : null
     })
     .toEqual(['raw.orders->staging.orders', 'staging.orders->mart.orders'])
   const centre = await graphCentre(app)
@@ -99,11 +99,33 @@ test('invalid JSON syntax is shown as an error and disables Apply until fixed', 
 
   await edit.replaceText('{ "entities": [ }')
 
-  await expect(edit.errors).toContainText('JSON syntax')
+  await expect(edit.problems).toContainText('JSON syntax')
   await expect(edit.apply).toBeDisabled()
 
   await edit.replaceText(WITH_STAGING)
 
-  await expect(edit.errors).toBeHidden()
+  await expect(edit.problems).toBeHidden()
   await expect(edit.apply).toBeEnabled()
+})
+
+test('every dependency is drawn once, even with a repeat or names containing "->"', async ({
+  app,
+}) => {
+  await app.open()
+  await app.apply(
+    JSON.stringify({
+      entities: [
+        { name: 'c', dependencies: [] },
+        { name: 'c->a', dependencies: [] },
+        { name: 'a->b', dependencies: ['c', 'c'] },
+        { name: 'b', dependencies: ['c->a'] },
+      ],
+    }),
+  )
+
+  const { edges } = await app.graph()
+  expect(edges.map((e) => [e.source, e.target]).sort()).toEqual([
+    ['c', 'a->b'],
+    ['c->a', 'b'],
+  ])
 })

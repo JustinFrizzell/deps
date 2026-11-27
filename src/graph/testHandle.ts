@@ -29,6 +29,7 @@ export interface NodeSnapshot {
 }
 
 export interface EdgeSnapshot {
+  /** Opaque; identify edges by `source` and `target`. */
   id: string
   source: string
   target: string

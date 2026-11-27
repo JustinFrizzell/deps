@@ -8,7 +8,8 @@ export function editor(page: Page) {
     dialog,
     apply: dialog.getByRole('button', { name: 'Apply' }),
     cancel: dialog.getByRole('button', { name: 'Cancel' }),
-    errors: dialog.getByRole('list', { name: 'Validation errors' }),
+    /** Validation errors and Warnings. */
+    problems: dialog.getByRole('list', { name: 'Problems' }),
     /** The line number of the line holding the cursor. */
     cursorLine: () => dialog.locator('.cm-lineNumbers .cm-activeLineGutter'),
     async open() {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { shallow } from 'zustand/shallow'
 import { useShallow } from 'zustand/react/shallow'
-import type { Graph } from '@/domain'
+import type { Graph, NodeSize } from '@/domain'
 import { selectResolvedTheme, useAppStore } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
@@ -29,6 +30,24 @@ function afterNextPaint(): Promise<void> {
   })
 }
 
+/** The inputs to a rebuild and layout. */
+interface LayoutKey {
+  graph: Graph
+  nodeSize: NodeSize
+  fileExtensions: readonly string[]
+}
+
+const isDrawn = (drawn: LayoutKey | null, wanted: LayoutKey) =>
+  drawn !== null &&
+  drawn.graph === wanted.graph &&
+  drawn.nodeSize === wanted.nodeSize &&
+  shallow(drawn.fileExtensions, wanted.fileExtensions)
+
+const wantedLayout = (): LayoutKey => {
+  const { graph, settings } = useAppStore.getState()
+  return { graph, nodeSize: settings.nodeSize, fileExtensions: settings.fileExtensions }
+}
+
 function fitView(cy: Core, animate: boolean) {
   const box = cy.elements().boundingBox()
   if (cy.elements().empty() || box.w === 0) return
@@ -48,7 +67,7 @@ function fitView(cy: Core, animate: boolean) {
 /**
  * Owns the single Cytoscape instance. Separate effects keep each kind of change cheap:
  * rebuild + layout on Apply (graph), restyle on theme or settings, and highlight classes on
- * selection, trace or search. Returns whether a large layout is pending, for the overlay.
+ * selection, trace or search. Returns whether a large layout is pending, for the Laying out overlay.
  */
 export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const graph = useAppStore((s) => s.graph)
@@ -63,13 +82,9 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const [cy, setCy] = useState<Core | null>(null)
   const layoutPositions = useRef<Positions>({})
   /** What is currently drawn and laid out; a new object on every rebuild. */
-  const [drawn, setDrawn] = useState<{
-    graph: Graph
-    nodeSize: typeof nodeSize
-    fileExtensions: typeof fileExtensions
-  } | null>(null)
-  const drawnGraph = useRef<Graph | null>(null)
-  const layingOut = useRef(false)
+  const [drawn, setDrawn] = useState<LayoutKey | null>(null)
+  // The same, for the test handle's readiness check, which outlives renders.
+  const drawnNow = useRef<LayoutKey | null>(null)
 
   // Mount: Cytoscape measures labels, so wait for the inlined fonts first.
   useEffect(() => {
@@ -125,9 +140,8 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
         fitView(cy, true)
       },
     })
-    const uninstallTestHandle = installTestHandle(
-      cy,
-      () => !layingOut.current && drawnGraph.current === useAppStore.getState().graph,
+    const uninstallTestHandle = installTestHandle(cy, () =>
+      isDrawn(drawnNow.current, wantedLayout()),
     )
     const { select, clearSelection, hover } = useAppStore.getState()
     cy.on('tap', 'node', (event) => select(event.target.id() as string))
@@ -159,7 +173,6 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     if (!cy) return
     let cancelled = false
-    layingOut.current = true
     const tokens = readThemeTokens()
     // Colour rules only restyle, so read them here rather than re-laying out when they change.
     const { colourRules } = useAppStore.getState().settings
@@ -178,9 +191,8 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
         cy.add(toElements(graph, nodes, structuredClone(positions)))
       })
       fitView(cy, false)
-      drawnGraph.current = graph
-      layingOut.current = false
-      setDrawn({ graph, nodeSize, fileExtensions })
+      drawnNow.current = { graph, nodeSize, fileExtensions }
+      setDrawn(drawnNow.current)
     })
     return () => {
       cancelled = true
@@ -193,7 +205,6 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     applyHighlight(cy, highlightFor(drawn.graph, selectedId, traceMode, searchQuery))
   }, [cy, drawn, selectedId, traceMode, searchQuery])
 
-  const layoutPending =
-    drawn?.graph !== graph || drawn.nodeSize !== nodeSize || drawn.fileExtensions !== fileExtensions
-  return { layingOut: layoutPending && isLargeLayout(graph.entities.length) }
+  const layoutPending = !isDrawn(drawn, { graph, nodeSize, fileExtensions })
+  return { largeLayoutPending: layoutPending && isLargeLayout(graph.entities.length) }
 }

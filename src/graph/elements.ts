@@ -13,7 +13,7 @@ import type { ThemeTokens } from './themeTokens'
 
 export const FONT_FAMILY = 'Geist Variable, sans-serif'
 
-const NODE = { lineHeight: 1.35, stripe: 5 }
+export const NODE = { lineHeight: 1.35, stripe: 5 }
 
 const SIZES: Record<NodeSize, { fontSize: number; paddingX: number; paddingY: number }> = {
   small: { fontSize: 10, paddingX: 10, paddingY: 7 },
@@ -91,7 +91,9 @@ export function nodeData(
   }
 }
 
-export const edgeId = (upstream: string, downstream: string) => `${upstream}->${downstream}`
+/** Unambiguous for any names, including ones that contain `->`. */
+export const edgeId = (upstream: string, downstream: string) =>
+  JSON.stringify([upstream, downstream])
 
 export function toElements(
   graph: Graph,
@@ -112,5 +114,3 @@ export function toElements(
     })),
   ]
 }
-
-export const NODE_STYLE = NODE

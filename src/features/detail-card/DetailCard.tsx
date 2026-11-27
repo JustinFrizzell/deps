@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { ColourBadge } from '@/components/palette'
 import { Button } from '@/components/ui/button'
 import { colourFor, displayName, entityDetails } from '@/domain'
-import { useGraphController } from '@/graph'
+import { useFocusEntity } from '@/features/selection'
 import { useAppStore } from '@/store'
 
 function Section({ label, children }: { label: string; children: ReactNode }) {
@@ -26,8 +26,7 @@ function EntityLinks({
   names: string[]
   fileExtensions: readonly string[]
 }) {
-  const graph = useGraphController()
-  const select = useAppStore((s) => s.select)
+  const focusEntity = useFocusEntity()
   return (
     <Section label={label}>
       {names.length === 0 ? (
@@ -40,10 +39,7 @@ function EntityLinks({
                 type="button"
                 aria-label={name}
                 title={name}
-                onClick={() => {
-                  select(name)
-                  graph.centre(name)
-                }}
+                onClick={() => focusEntity(name)}
                 className="max-w-full truncate rounded-md border px-1.5 py-0.5 text-xs outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {displayName(name, fileExtensions).displayName}

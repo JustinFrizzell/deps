@@ -36,6 +36,7 @@ export interface DocumentSlice {
   /**
    * Applies changed Settings live, writing them into the applied text (and so the editor) as
    * overrides only. The graph object is kept, so the view restyles or re-lays out but doesn't rebuild.
+   * Does nothing while the applied document has Validation errors.
    */
   updateSettings(changes: Partial<Settings>): void
   /** Discards the Local edits, returning to the Original document. */
@@ -43,8 +44,8 @@ export interface DocumentSlice {
 }
 
 /** The applied text and everything derived from it, with the draft reset to match. */
-function appliedState(text: string) {
-  const { document, graph, settings, diagnostics, omittedDiagnostics } = loadDocument(text)
+function appliedState(text: string, loaded = loadDocument(text)) {
+  const { document, graph, settings, diagnostics, omittedDiagnostics } = loaded
   return {
     appliedText: text,
     document,
@@ -81,18 +82,9 @@ export const createDocumentSlice: StateCreator<AppState, [], [], DocumentSlice> 
   },
   applyDraft: () => {
     const text = get().draftText
-    const result = loadDocument(text)
-    if (hasErrors(result.diagnostics)) return false
-    set({
-      appliedText: text,
-      document: result.document,
-      graph: result.graph,
-      settings: result.settings,
-      diagnostics: result.diagnostics,
-      omittedDiagnostics: result.omittedDiagnostics,
-      draftDiagnostics: result.diagnostics,
-      draftOmittedDiagnostics: result.omittedDiagnostics,
-    })
+    const loaded = loadDocument(text)
+    if (hasErrors(loaded.diagnostics)) return false
+    set(appliedState(text, loaded))
     return true
   },
   discardDraft: () => {
@@ -104,23 +96,12 @@ export const createDocumentSlice: StateCreator<AppState, [], [], DocumentSlice> 
     })
   },
   updateSettings: (changes) => {
-    const text = patchSettingsText(get().appliedText, changes)
-    const { document, settings, diagnostics, omittedDiagnostics } = loadDocument(text)
-    set({
-      appliedText: text,
-      document,
-      settings,
-      diagnostics,
-      omittedDiagnostics,
-      draftText: text,
-      draftDiagnostics: diagnostics,
-      draftOmittedDiagnostics: omittedDiagnostics,
-    })
+    const { appliedText, diagnostics, graph } = get()
+    // Patching text with errors would save it as Local edits; the Settings panel is disabled then.
+    if (hasErrors(diagnostics)) return
+    set({ ...appliedState(patchSettingsText(appliedText, changes)), graph })
   },
-  resetToOriginal: () => {
-    const state = appliedState(get().originalText)
-    set({ ...state, editorOpen: hasErrors(state.diagnostics) })
-  },
+  resetToOriginal: () => set(appliedState(get().originalText)),
 })
 
 /** Whether the applied text differs from the Original document. */

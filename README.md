@@ -63,7 +63,8 @@ saved for all files.
 
 The Settings button in the top bar changes how the graph looks. Changes apply live and are
 written into the Document's `settings` object as overrides of the defaults only, so you can also
-edit them in the JSON editor:
+edit them in the JSON editor. Settings are disabled while the applied document has Validation
+errors:
 
 | Key              | Value                                                                     | Default                       |
 | ---------------- | ------------------------------------------------------------------------- | ----------------------------- |

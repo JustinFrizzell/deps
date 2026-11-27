@@ -110,7 +110,7 @@ function buildGraph(document: Document): Graph {
       ...[...undocumented].map((name) => ({ name, undocumented: true as const })),
     ],
     dependencies: document.entities.flatMap((entity) =>
-      entity.dependencies.map((upstream) => ({ upstream, downstream: entity.name })),
+      [...new Set(entity.dependencies)].map((upstream) => ({ upstream, downstream: entity.name })),
     ),
   }
 }

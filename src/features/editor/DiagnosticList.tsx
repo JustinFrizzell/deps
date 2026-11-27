@@ -1,6 +1,7 @@
 import { CircleAlert, TriangleAlert } from 'lucide-react'
 import { useMemo } from 'react'
-import type { Diagnostic } from '@/domain'
+import { hasErrors, type Diagnostic } from '@/domain'
+import { cn } from '@/lib/utils'
 
 export interface DiagnosticListProps {
   /** The text the diagnostics refer to, for showing line and column. */
@@ -14,10 +15,14 @@ export interface DiagnosticListProps {
 export function DiagnosticList({ text, diagnostics, omitted, onSelect }: DiagnosticListProps) {
   const lineStarts = useMemo(() => findLineStarts(text), [text])
   if (diagnostics.length === 0) return null
+  const errors = hasErrors(diagnostics)
   return (
     <ul
-      aria-label="Validation errors"
-      className="max-h-32 space-y-0.5 overflow-auto rounded-lg border border-destructive/40 bg-destructive/5 p-1 text-xs"
+      aria-label="Problems"
+      className={cn(
+        'max-h-32 space-y-0.5 overflow-auto rounded-lg border p-1 text-xs',
+        errors ? 'border-destructive/40 bg-destructive/5' : 'bg-muted/40',
+      )}
     >
       {diagnostics.map((diagnostic, i) => {
         const { line, column } = position(lineStarts, diagnostic.range.offset)
@@ -26,10 +31,12 @@ export function DiagnosticList({ text, diagnostics, omitted, onSelect }: Diagnos
             <button
               type="button"
               onClick={() => onSelect(diagnostic)}
-              className={
-                'flex w-full items-start gap-1.5 rounded-md px-1 py-0.5 text-left hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ' +
-                (diagnostic.severity === 'error' ? 'text-destructive' : 'text-muted-foreground')
-              }
+              className={cn(
+                'flex w-full items-start gap-1.5 rounded-md px-1 py-0.5 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                diagnostic.severity === 'error'
+                  ? 'text-destructive hover:bg-destructive/10'
+                  : 'text-muted-foreground hover:bg-muted',
+              )}
             >
               {diagnostic.severity === 'error' ? (
                 <CircleAlert className="mt-px size-3.5 shrink-0" aria-label="Error" />

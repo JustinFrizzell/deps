@@ -3,14 +3,14 @@ import { useCytoscape } from './useCytoscape'
 
 export function GraphCanvas() {
   const container = useRef<HTMLDivElement>(null)
-  const { layingOut } = useCytoscape(container)
+  const { largeLayoutPending } = useCytoscape(container)
   return (
     <>
       <div
         ref={container}
         className="absolute inset-0 h-full w-full [background-image:radial-gradient(var(--color-border)_1px,transparent_1px)] [background-size:22px_22px]"
       />
-      {layingOut && (
+      {largeLayoutPending && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div
             role="status"

@@ -68,7 +68,7 @@ test('a bad settings value is a Warning that does not block Apply', async ({ app
     JSON.stringify({ entities: [{ name: 'a', dependencies: [] }], settings: { nodeSize: 'huge' } }),
   )
 
-  await expect(edit.errors).toContainText('nodeSize')
+  await expect(edit.problems).toContainText('nodeSize')
   await expect(edit.apply).toBeEnabled()
   await edit.apply.click()
   await expect(edit.dialog).toBeHidden()

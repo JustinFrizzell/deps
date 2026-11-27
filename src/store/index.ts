@@ -13,8 +13,15 @@ export const useAppStore = create<AppState>()((...args) => ({
   ...createPreferencesSlice(...args),
 }))
 
-// An invalid opening document (an invalid injection) opens the editor showing its errors.
-if (hasErrors(useAppStore.getState().diagnostics)) useAppStore.setState({ editorOpen: true })
+// An applied document with errors (an invalid injection, on open or after Reset to original)
+// opens the editor showing them.
+const openEditorOnErrors = ({ diagnostics, setEditorOpen }: AppState) => {
+  if (hasErrors(diagnostics)) setEditorOpen(true)
+}
+openEditorOnErrors(useAppStore.getState())
+useAppStore.subscribe((state, previous) => {
+  if (state.diagnostics !== previous.diagnostics) openEditorOnErrors(state)
+})
 
 // Keep the applied text as this Original document's Local edits, or drop them once it matches.
 useAppStore.subscribe((state, previous) => {

@@ -8,7 +8,7 @@ export interface ThemeTokens {
   mutedForeground: string
   border: string
   edge: string
-  /** The selection ring and traced edges. */
+  /** The selection ring, traced edges and search match borders. */
   ring: string
   /** Each Palette colour's variant for the current theme. */
   palette: Record<PaletteColour, string>

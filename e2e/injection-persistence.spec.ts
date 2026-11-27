@@ -127,10 +127,33 @@ test('an invalid injected document opens the editor with its errors and an empty
 
   const edit = editor(app.page)
   await expect(edit.dialog).toBeVisible()
-  await expect(edit.errors).toContainText('whitespace')
+  await expect(edit.problems).toContainText('whitespace')
   await expect(edit.apply).toBeDisabled()
   expect(await edit.text()).toBe(invalid)
   expect((await app.graph()).nodes).toEqual([])
+})
+
+test('Settings are disabled while the applied document has errors, leaving its text alone', async ({
+  app,
+}, info) => {
+  const invalid = '{ "entities": [ { "name": " padded ", "dependencies": [] } ] }'
+  await app.open(injectedArtifact(info, 'invalid.html', invalid))
+  const { page } = app
+  const edit = editor(page)
+  await edit.cancel.click()
+  await expect(edit.dialog).toBeHidden()
+
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await expect(settings).toContainText('Fix the Validation errors')
+  await expect(settings.getByRole('radio', { name: 'Large' })).toBeDisabled()
+  await expect(settings.getByRole('switch', { name: 'Gold enabled' })).toBeDisabled()
+  await expect(settings.getByRole('textbox', { name: 'Gold match text' })).toBeDisabled()
+
+  await page.keyboard.press('Escape')
+  await edit.open()
+  expect(await edit.text()).toBe(invalid)
+  await expect(localEdits(page)).toHaveCount(0)
 })
 
 test.describe('when the browser blocks storage', () => {

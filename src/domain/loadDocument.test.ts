@@ -367,6 +367,42 @@ describe('loadDocument case-mismatch Warnings', () => {
   })
 })
 
+describe('loadDocument repeated dependencies', () => {
+  it('warns on each repeat of a dependency in one entity and draws the dependency once', () => {
+    const text = [
+      '{ "entities": [',
+      '  { "name": "raw.orders", "dependencies": [] },',
+      '  { "name": "mart.orders", "dependencies": ["raw.orders", "raw.orders"] }',
+      '] }',
+    ].join('\n')
+
+    const result = loadDocument(text)
+
+    const repeat = text.lastIndexOf('"raw.orders"')
+    expect(result.document).not.toBeNull()
+    expect(result.diagnostics).toEqual([
+      {
+        severity: 'warning',
+        message: '"mart.orders" already depends on "raw.orders"',
+        range: { offset: repeat, length: '"raw.orders"'.length },
+      },
+    ])
+    expect(result.graph.dependencies).toEqual([
+      { upstream: 'raw.orders', downstream: 'mart.orders' },
+    ])
+  })
+
+  it('does not report a repeated undocumented dependency as a cycle or a second entity', () => {
+    const text = JSON.stringify({ entities: [{ name: 'a', dependencies: ['x', 'x'] }] })
+
+    const result = loadDocument(text)
+
+    expect(result.diagnostics.map((d) => d.severity)).toEqual(['warning'])
+    expect(result.graph.entities).toEqual([{ name: 'a' }, { name: 'x', undocumented: true }])
+    expect(result.graph.dependencies).toEqual([{ upstream: 'x', downstream: 'a' }])
+  })
+})
+
 describe('loadDocument cycles', () => {
   it('reports a cycle as a Validation error with an example path, blocking the Document', () => {
     const text = [

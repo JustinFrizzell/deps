@@ -6,7 +6,11 @@ import type { Diagnostic, Document, TextRange } from './types'
  * Document's jsonc-parser tree, used to give each diagnostic the range of a dependency.
  */
 export function checkDependencies(root: Node, document: Document): Diagnostic[] {
-  return [...cycles(root, document), ...caseMismatches(root, document)]
+  return [
+    ...cycles(root, document),
+    ...repeatedDependencies(root, document),
+    ...caseMismatches(root, document),
+  ].sort((a, b) => a.range.offset - b.range.offset)
 }
 
 /** Paths with more entities than this are shortened in the message, keeping both ends. */
@@ -76,6 +80,26 @@ function describePath(names: string[]): string {
     names = [...names.slice(0, half), '…', ...names.slice(-half)]
   }
   return names.join(' → ')
+}
+
+/** Warns about an entity listing the same dependency more than once; the graph draws it once. */
+function repeatedDependencies(root: Node, document: Document): Diagnostic[] {
+  const diagnostics: Diagnostic[] = []
+  document.entities.forEach((entity, i) => {
+    const seen = new Set<string>()
+    entity.dependencies.forEach((dependency, j) => {
+      if (!seen.has(dependency)) {
+        seen.add(dependency)
+        return
+      }
+      diagnostics.push({
+        severity: 'warning',
+        message: `${JSON.stringify(entity.name)} already depends on ${JSON.stringify(dependency)}`,
+        range: dependencyRange(root, i, j),
+      })
+    })
+  })
+  return diagnostics
 }
 
 /** Warns about dependencies that miss a documented name only by letter case: likely typos. */

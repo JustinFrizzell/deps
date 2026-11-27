@@ -33,17 +33,25 @@ async function selected(app: App) {
 
 test('matches are highlighted and the rest faded until the search is cleared', async ({ app }) => {
   await open(app)
+  const border = async (id: string) =>
+    (await app.graph()).nodes.find((n) => n.id === id)!.colours.border
+  const plainBorder = await border('raw.orders')
 
   await searchBox(app).fill('ORDER')
 
   await expect
     .poll(() => unfadedNodes(app))
     .toEqual(['mart.order_summary', 'raw.orders', 'stg.orders'])
-  const { edges } = await app.graph()
+  const { edges, nodes } = await app.graph()
   expect(edges.every((e) => e.classes.includes('faded'))).toBe(true)
+  // Matches get a ring-coloured border, distinct from the selection's outline.
+  const match = nodes.find((n) => n.id === 'raw.orders')!
+  expect(match.colours.border).not.toEqual(plainBorder)
+  expect(match.outlineWidth).toBe(0)
 
   await searchBox(app).fill('')
   await expect.poll(() => unfadedNodes(app)).toHaveLength(DOCUMENT.entities.length)
+  expect(await border('raw.orders')).toEqual(plainBorder)
 })
 
 test('search highlighting overrides trace fading while a query is present', async ({ app }) => {

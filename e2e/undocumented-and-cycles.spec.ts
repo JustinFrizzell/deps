@@ -43,6 +43,6 @@ test('a cycle is a Validation error with its path, and blocks Apply', async ({ a
     }),
   )
 
-  await expect(edit.errors).toContainText('Dependencies form a cycle: a → b → a')
+  await expect(edit.problems).toContainText('Dependencies form a cycle: a → b → a')
   await expect(edit.apply).toBeDisabled()
 })

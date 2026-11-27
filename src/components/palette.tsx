@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 import type { PaletteColour } from '@/domain'
 import { PALETTE_LABELS } from '@/lib/palette'
 

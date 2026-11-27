@@ -46,7 +46,7 @@ async function unfaded(app: App) {
       .sort(),
     edges: edges
       .filter((e) => !e.classes.includes('faded'))
-      .map((e) => e.id)
+      .map((e) => `${e.source}->${e.target}`)
       .sort(),
   }
 }
@@ -118,7 +118,7 @@ test('a trace fades everything else and highlights its edges, without moving the
     .toEqual({ nodes: ['raw.a', 'stg.a'], edges: ['raw.a->stg.a'] })
 
   const traced = await app.graph()
-  const edge = (id: string) => traced.edges.find((e) => e.id === id)!
+  const edge = (key: string) => traced.edges.find((e) => `${e.source}->${e.target}` === key)!
   expect(edge('raw.a->stg.a').classes).toContain('traced')
   expect(edge('raw.a->stg.a').width).toBeGreaterThan(edge('stg.a->mart.x').width)
   expect(edge('raw.a->stg.a').lineColour).not.toEqual(edge('stg.b->mart.x').lineColour)

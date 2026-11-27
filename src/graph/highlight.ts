@@ -9,7 +9,11 @@ export interface Highlight {
   emphasis: { entities: ReadonlySet<string>; dependencies: readonly Dependency[] } | null
   /** Dependencies drawn wider in the ring colour. */
   traced: readonly Dependency[]
+  /** Search matches, bordered in the ring colour. */
+  matched: ReadonlySet<string>
 }
+
+const NONE: ReadonlySet<string> = new Set()
 
 export function highlightFor(
   graph: Graph,
@@ -20,18 +24,18 @@ export function highlightFor(
   // While a query is present, search highlighting overrides any trace.
   if (searchQuery.trim() !== '') {
     const entities = new Set(matchEntities(graph, searchQuery))
-    return { selectedId, emphasis: { entities, dependencies: [] }, traced: [] }
+    return { selectedId, emphasis: { entities, dependencies: [] }, traced: [], matched: entities }
   }
   if (selectedId === null || traceMode === null) {
-    return { selectedId, emphasis: null, traced: [] }
+    return { selectedId, emphasis: null, traced: [], matched: NONE }
   }
   const result = trace(graph, selectedId, traceMode)
-  return { selectedId, emphasis: result, traced: result.dependencies }
+  return { selectedId, emphasis: result, traced: result.dependencies, matched: NONE }
 }
 
-const CLASSES = 'selected faded traced'
+const CLASSES = 'selected faded traced matched'
 
-export function applyHighlight(cy: Core, { selectedId, emphasis, traced }: Highlight) {
+export function applyHighlight(cy: Core, { selectedId, emphasis, traced, matched }: Highlight) {
   cy.batch(() => {
     cy.elements().removeClass(CLASSES)
     if (emphasis) {
@@ -44,6 +48,7 @@ export function applyHighlight(cy: Core, { selectedId, emphasis, traced }: Highl
         .addClass('faded')
     }
     for (const d of traced) cy.$id(edgeId(d.upstream, d.downstream)).addClass('traced')
+    for (const id of matched) cy.$id(id).addClass('matched')
     if (selectedId !== null) cy.$id(selectedId).addClass('selected')
   })
 }
