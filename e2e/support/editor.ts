@@ -9,6 +9,8 @@ export function editor(page: Page) {
     apply: dialog.getByRole('button', { name: 'Apply' }),
     cancel: dialog.getByRole('button', { name: 'Cancel' }),
     errors: dialog.getByRole('list', { name: 'Validation errors' }),
+    /** The line number of the line holding the cursor. */
+    cursorLine: () => dialog.locator('.cm-lineNumbers .cm-activeLineGutter'),
     async open() {
       await page.getByRole('button', { name: 'Edit data' }).click()
       await expect(dialog).toBeVisible()

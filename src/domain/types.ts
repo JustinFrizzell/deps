@@ -50,5 +50,8 @@ export interface LoadResult {
   graph: Graph
   /** The effective Settings: the defaults when the text has Validation errors. */
   settings: Settings
+  /** At most MAX_DIAGNOSTICS diagnostics, errors first, each group in text order. */
   diagnostics: Diagnostic[]
+  /** How many more diagnostics there were beyond the cap. */
+  omittedDiagnostics: number
 }
