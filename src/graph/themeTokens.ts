@@ -6,7 +6,12 @@ export interface ThemeTokens {
   mutedForeground: string
   border: string
   edge: string
+  /** The selection ring and traced edges. */
   ring: string
+  /** Solid muted colours for faded entities and edges; fading never uses opacity. */
+  fadedFill: string
+  fadedText: string
+  fadedEdge: string
 }
 
 let context: CanvasRenderingContext2D | null = null
@@ -35,6 +40,9 @@ export function readThemeTokens(root: Element = document.documentElement): Theme
     mutedForeground: toRgb(token('muted-foreground'), background),
     border: toRgb(token('border'), background),
     edge: toRgb(token('muted-foreground'), background, 0.6),
-    ring: toRgb(token('ring'), background),
+    ring: toRgb(token('graph-ring'), background),
+    fadedFill: toRgb(token('muted'), background, 0.4),
+    fadedText: toRgb(token('foreground'), background, 0.18),
+    fadedEdge: toRgb(token('foreground'), background, 0.08),
   }
 }

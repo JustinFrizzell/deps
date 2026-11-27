@@ -14,6 +14,20 @@ system and shows a left-to-right graph of your entities and their dependencies. 
    embedded in the file as `<meta name="dep2-version" content="…">`, so it stays visible after a
    Document is injected into the file. Include it when you report an issue.
 
+## Settings
+
+The Settings button in the top bar changes how the graph looks. Changes apply live and are
+written into the Document's `settings` object as overrides of the defaults only, so you can also
+edit them in the JSON editor:
+
+| Key              | Value                                                                     | Default                       |
+| ---------------- | ------------------------------------------------------------------------- | ----------------------------- |
+| `nodeSize`       | `"small"`, `"medium"` or `"large"`                                        | `"medium"`                    |
+| `fileExtensions` | Suffixes that don't split a Display name, e.g. `[".csv"]` (replaces list) | `.xlsx .csv .json …` (17)     |
+| `colourRules`    | Six `{ "colour", "match", "enabled" }` rules, one per Palette colour      | bronze, silver, gold matching |
+
+A bad value is reported as a Warning and the default is used instead. Unknown keys are kept.
+
 ## Releasing
 
 Releases use semver tags. Set `version` in `package.json`, commit, then push a matching tag
@@ -61,5 +75,6 @@ push and pull request.
 Specs live in `e2e/` and use the `app` fixture from `e2e/support/fixtures.ts`:
 `app.open()` loads the built file and waits for the first layout, `app.graph()` returns a
 snapshot of nodes, edges and the viewport through the graph adapter's test-only handle
-(`window.__dep2`, only exposed when the test sets `window.__DEP2_TEST__`), and
-`app.networkRequests` / `app.errors` collect network requests and console errors.
+(`window.__dep2`, only exposed when the test sets `window.__DEP2_TEST__`),
+`app.apply(text)` applies a document through the same handle (bypassing the editor) and
+waits for the layout, and `app.networkRequests` / `app.errors` collect network requests and console errors.

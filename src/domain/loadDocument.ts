@@ -1,5 +1,6 @@
 import { getNodeValue, parseTree, printParseErrorCode, type ParseError } from 'jsonc-parser'
 import { hasErrors } from './hasErrors'
+import { resolveSettings, settingsDiagnostics } from './settings'
 import type { Diagnostic, Document, Graph, LoadResult } from './types'
 import { validateDocument } from './validateDocument'
 
@@ -9,7 +10,7 @@ const EMPTY_GRAPH: Graph = { entities: [], dependencies: [] }
 export const MAX_DIAGNOSTICS = 100
 
 export function loadDocument(text: string): LoadResult {
-  const { document, graph, diagnostics } = check(text)
+  const { document, graph, settings, diagnostics } = check(text)
   // Errors go first so that capping never hides the fact that Apply is blocked.
   const ordered = [
     ...diagnostics.filter((d) => d.severity === 'error'),
@@ -18,6 +19,7 @@ export function loadDocument(text: string): LoadResult {
   return {
     document,
     graph,
+    settings,
     diagnostics: ordered.slice(0, MAX_DIAGNOSTICS),
     omittedDiagnostics: Math.max(0, ordered.length - MAX_DIAGNOSTICS),
   }
@@ -34,13 +36,27 @@ function check(text: string): Omit<LoadResult, 'omittedDiagnostics'> {
     return {
       document: null,
       graph: EMPTY_GRAPH,
+      settings: resolveSettings(undefined).settings,
       diagnostics: firstPerOffset(errors).map(syntaxDiagnostic),
     }
   }
   const diagnostics = validateDocument(root)
-  if (hasErrors(diagnostics)) return { document: null, graph: EMPTY_GRAPH, diagnostics }
+  if (hasErrors(diagnostics)) {
+    return {
+      document: null,
+      graph: EMPTY_GRAPH,
+      settings: resolveSettings(undefined).settings,
+      diagnostics,
+    }
+  }
   const document = getNodeValue(root) as Document
-  return { document, graph: buildGraph(document), diagnostics }
+  const { settings, warnings } = resolveSettings(document.settings)
+  return {
+    document,
+    graph: buildGraph(document),
+    settings,
+    diagnostics: [...diagnostics, ...settingsDiagnostics(text, warnings)],
+  }
 }
 
 const SYNTAX_MESSAGES: Partial<Record<string, string>> = {

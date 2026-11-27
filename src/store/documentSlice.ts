@@ -3,9 +3,11 @@ import {
   DEFAULT_DOCUMENT_TEXT,
   hasErrors,
   loadDocument,
+  patchSettingsText,
   type Diagnostic,
   type Document,
   type Graph,
+  type Settings,
 } from '@/domain'
 import type { AppState } from './index'
 
@@ -16,6 +18,8 @@ export interface DocumentSlice {
   appliedText: string
   document: Document | null
   graph: Graph
+  /** The applied document's effective Settings. */
+  settings: Settings
   diagnostics: Diagnostic[]
   omittedDiagnostics: number
   /** The editor's text. Edits have no effect on the graph until applied. */
@@ -28,15 +32,22 @@ export interface DocumentSlice {
   applyDraft(): boolean
   /** Discards unapplied edits, resetting the draft to the applied text. */
   discardDraft(): void
+  /**
+   * Applies changed Settings live, writing them into the applied text (and so the editor) as
+   * overrides only. The graph object is kept, so the view restyles or re-lays out but doesn't rebuild.
+   */
+  updateSettings(changes: Partial<Settings>): void
 }
 
 export const createDocumentSlice: StateCreator<AppState, [], [], DocumentSlice> = (set, get) => {
-  const { document, graph, diagnostics, omittedDiagnostics } = loadDocument(DEFAULT_DOCUMENT_TEXT)
+  const { document, graph, settings, diagnostics, omittedDiagnostics } =
+    loadDocument(DEFAULT_DOCUMENT_TEXT)
   return {
     originalText: DEFAULT_DOCUMENT_TEXT,
     appliedText: DEFAULT_DOCUMENT_TEXT,
     document,
     graph,
+    settings,
     diagnostics,
     omittedDiagnostics,
     draftText: DEFAULT_DOCUMENT_TEXT,
@@ -58,6 +69,7 @@ export const createDocumentSlice: StateCreator<AppState, [], [], DocumentSlice> 
         appliedText: text,
         document: result.document,
         graph: result.graph,
+        settings: result.settings,
         diagnostics: result.diagnostics,
         omittedDiagnostics: result.omittedDiagnostics,
         draftDiagnostics: result.diagnostics,
@@ -69,6 +81,20 @@ export const createDocumentSlice: StateCreator<AppState, [], [], DocumentSlice> 
       const { appliedText, diagnostics, omittedDiagnostics } = get()
       set({
         draftText: appliedText,
+        draftDiagnostics: diagnostics,
+        draftOmittedDiagnostics: omittedDiagnostics,
+      })
+    },
+    updateSettings: (changes) => {
+      const text = patchSettingsText(get().appliedText, changes)
+      const { document, settings, diagnostics, omittedDiagnostics } = loadDocument(text)
+      set({
+        appliedText: text,
+        document,
+        settings,
+        diagnostics,
+        omittedDiagnostics,
+        draftText: text,
         draftDiagnostics: diagnostics,
         draftOmittedDiagnostics: omittedDiagnostics,
       })

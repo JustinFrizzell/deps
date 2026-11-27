@@ -270,3 +270,40 @@ describe('loadDocument diagnostic cap', () => {
     expect(loadDocument(DEFAULT_DOCUMENT_TEXT).omittedDiagnostics).toBe(0)
   })
 })
+
+describe('loadDocument settings', () => {
+  it('returns the effective Settings', () => {
+    const text = JSON.stringify({ entities: [], settings: { nodeSize: 'small' } })
+
+    expect(loadDocument(text).settings).toMatchObject({
+      nodeSize: 'small',
+      colourRules: expect.any(Array),
+    })
+  })
+
+  it('reports a bad settings value as a Warning on that value, and applies the default', () => {
+    const text = '{ "entities": [], "settings": { "nodeSize": "huge" } }'
+
+    const result = loadDocument(text)
+
+    expect(result.settings.nodeSize).toBe('medium')
+    expect(result.diagnostics).toEqual([
+      {
+        severity: 'warning',
+        message: expect.stringContaining('nodeSize'),
+        range: { offset: text.indexOf('"huge"'), length: '"huge"'.length },
+      },
+    ])
+  })
+
+  it('reports a settings value that is not an object as a Warning on it', () => {
+    const text = '{ "entities": [], "settings": 3 }'
+
+    expect(loadDocument(text).diagnostics).toEqual([
+      expect.objectContaining({
+        severity: 'warning',
+        range: { offset: text.indexOf('3'), length: 1 },
+      }),
+    ])
+  })
+})
