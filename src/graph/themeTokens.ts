@@ -1,3 +1,5 @@
+import { PALETTE_COLOURS, type PaletteColour } from '@/domain'
+
 /** Theme colours resolved to rgb(), because Cytoscape can't parse oklch() or var(). */
 export interface ThemeTokens {
   background: string
@@ -8,6 +10,8 @@ export interface ThemeTokens {
   edge: string
   /** The selection ring and traced edges. */
   ring: string
+  /** Each Palette colour's variant for the current theme. */
+  palette: Record<PaletteColour, string>
   /** The muted fill of Undocumented entities. */
   undocumentedFill: string
   /** Solid muted colours for faded entities and edges; fading never uses opacity. */
@@ -42,6 +46,9 @@ export function readThemeTokens(root: Element = document.documentElement): Theme
     mutedForeground: toRgb(token('muted-foreground'), background),
     border: toRgb(token('border'), background),
     edge: toRgb(token('muted-foreground'), background, 0.6),
+    palette: Object.fromEntries(
+      PALETTE_COLOURS.map((colour) => [colour, toRgb(token(`palette-${colour}`), background)]),
+    ) as Record<PaletteColour, string>,
     ring: toRgb(token('graph-ring'), background),
     undocumentedFill: toRgb(token('graph-undocumented'), background),
     fadedFill: toRgb(token('muted'), background, 0.4),

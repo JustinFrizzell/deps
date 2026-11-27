@@ -41,6 +41,7 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const theme = useAppStore(selectResolvedTheme)
   const nodeSize = useAppStore((s) => s.settings.nodeSize)
   const fileExtensions = useAppStore(useShallow((s) => s.settings.fileExtensions))
+  const colourRules = useAppStore((s) => s.settings.colourRules)
   const selectedId = useAppStore((s) => s.selectedId)
   const traceMode = useAppStore((s) => s.traceMode)
   const searchQuery = useAppStore((s) => s.searchQuery)
@@ -110,29 +111,31 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
       cy,
       () => !layingOut.current && drawnGraph.current === useAppStore.getState().graph,
     )
-    const { select, clearSelection } = useAppStore.getState()
+    const { select, clearSelection, hover } = useAppStore.getState()
     cy.on('tap', 'node', (event) => select(event.target.id() as string))
+    cy.on('mouseover', 'node', (event) => hover(event.target.id() as string))
     cy.on('tap', (event) => {
       if (event.target === cy) clearSelection()
     })
     return () => {
       cy.removeListener('tap')
+      cy.removeListener('mouseover')
       unregisterController()
       uninstallTestHandle()
     }
   }, [cy, registerController])
 
-  // Restyle: theme tokens feed the stylesheet and theme-dependent node data. No layout.
+  // Restyle: theme tokens and Colour rules feed the stylesheet and node appearance. No layout.
   useEffect(() => {
     if (!cy) return
     const tokens = readThemeTokens()
     cy.style(buildStylesheet(tokens))
     cy.batch(() => {
       cy.nodes().forEach((node) => {
-        node.data(nodeAppearance(tokens))
+        node.data(nodeAppearance(node.id(), tokens, colourRules))
       })
     })
-  }, [cy, theme])
+  }, [cy, theme, colourRules])
 
   // Rebuild: replace the elements, lay out, then fit. Also on settings that change node size.
   useEffect(() => {
@@ -140,8 +143,10 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     let cancelled = false
     layingOut.current = true
     const tokens = readThemeTokens()
+    // Colour rules only restyle, so read them here rather than re-laying out when they change.
+    const { colourRules } = useAppStore.getState().settings
     const nodes = graph.entities.map((entity) =>
-      nodeData(entity.name, tokens, { nodeSize, fileExtensions }),
+      nodeData(entity.name, tokens, { nodeSize, fileExtensions, colourRules }),
     )
     void layout({
       nodes,

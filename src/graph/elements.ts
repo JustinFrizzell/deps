@@ -1,4 +1,12 @@
-import { DEFAULT_SETTINGS, displayName, type Graph, type NodeSize } from '@/domain'
+import {
+  colourFor,
+  DEFAULT_SETTINGS,
+  displayName,
+  type ColourRule,
+  type Graph,
+  type NodeSize,
+  type PaletteColour,
+} from '@/domain'
 import type { ElementDefinition } from './cytoscape'
 import type { Positions } from './layout'
 import type { ThemeTokens } from './themeTokens'
@@ -19,6 +27,10 @@ export interface NodeData {
   width: number
   height: number
   fontSize: number
+  /** The Palette colour from the first matching Colour rule, or null. */
+  colour: PaletteColour | null
+  /** The stripe's colour as rgb(), for the test handle. */
+  stripeColour: string
   /** SVG data URI for the card's left colour stripe. */
   stripe: string
 }
@@ -36,9 +48,18 @@ function stripe(colour: string) {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
 
-/** Per-node data that depends on the theme; refreshed on restyle without re-laying out. */
-export function nodeAppearance(tokens: ThemeTokens): Pick<NodeData, 'stripe'> {
-  return { stripe: stripe(tokens.border) }
+/**
+ * Per-node data that depends on the theme or Colour rules; refreshed on restyle without
+ * re-laying out.
+ */
+export function nodeAppearance(
+  name: string,
+  tokens: ThemeTokens,
+  colourRules: readonly ColourRule[],
+): Pick<NodeData, 'colour' | 'stripeColour' | 'stripe'> {
+  const colour = colourFor(name, colourRules)
+  const stripeColour = colour ? tokens.palette[colour] : tokens.border
+  return { colour, stripeColour, stripe: stripe(stripeColour) }
 }
 
 /** Settings that change a node's label or size, and so need a fresh layout. */
@@ -50,7 +71,11 @@ export interface LayoutSettings {
 export function nodeData(
   name: string,
   tokens: ThemeTokens,
-  { nodeSize, fileExtensions }: LayoutSettings = DEFAULT_SETTINGS,
+  {
+    nodeSize,
+    fileExtensions,
+    colourRules,
+  }: LayoutSettings & { colourRules: readonly ColourRule[] } = DEFAULT_SETTINGS,
 ): NodeData {
   const size = SIZES[nodeSize]
   const parts = displayName(name, fileExtensions)
@@ -62,7 +87,7 @@ export function nodeData(
     width: Math.ceil(width + size.paddingX * 2 + NODE.stripe),
     height: Math.ceil(lines.length * size.fontSize * NODE.lineHeight + size.paddingY * 2),
     fontSize: size.fontSize,
-    ...nodeAppearance(tokens),
+    ...nodeAppearance(name, tokens, colourRules),
   }
 }
 

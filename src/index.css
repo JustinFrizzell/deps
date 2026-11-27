@@ -81,6 +81,12 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --palette-bronze: #b36b30;
+  --palette-silver: #7d8a99;
+  --palette-gold: #c79a12;
+  --palette-blue: #2f6fe0;
+  --palette-purple: #7c4ddb;
+  --palette-teal: #0f9488;
   /* The graph's selection ring and traced edges. */
   --graph-ring: oklch(0.546 0.245 262.881);
   --graph-undocumented: oklch(0.967 0.001 286.375);
@@ -118,6 +124,12 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --palette-bronze: #d9884a;
+  --palette-silver: #a9b5c2;
+  --palette-gold: #e8bd3a;
+  --palette-blue: #5b93f5;
+  --palette-purple: #a07cf0;
+  --palette-teal: #2cc4b5;
   --graph-ring: oklch(0.707 0.165 254.624);
   --graph-undocumented: oklch(0.18 0.002 286);
 }
