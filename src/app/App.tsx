@@ -1,3 +1,4 @@
+import { CanvasControls } from '@/features/canvas-controls'
 import { TopBar } from '@/features/top-bar'
 import { GraphCanvas, GraphProvider } from '@/graph'
 
@@ -9,6 +10,7 @@ export function App() {
           <GraphCanvas />
         </main>
         <TopBar />
+        <CanvasControls />
       </div>
     </GraphProvider>
   )
