@@ -1,4 +1,5 @@
 import { CanvasControls } from '@/features/canvas-controls'
+import { DetailCard } from '@/features/detail-card'
 import { useClearSelectionOnEscape } from '@/features/selection'
 import { useApplyTheme } from '@/features/theme'
 import { TopBar } from '@/features/top-bar'
@@ -15,6 +16,7 @@ export function App() {
         </main>
         <TopBar />
         <CanvasControls />
+        <DetailCard />
       </div>
     </GraphProvider>
   )
