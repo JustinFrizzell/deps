@@ -111,13 +111,15 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
       cy,
       () => !layingOut.current && drawnGraph.current === useAppStore.getState().graph,
     )
-    const { select, clearSelection } = useAppStore.getState()
+    const { select, clearSelection, hover } = useAppStore.getState()
     cy.on('tap', 'node', (event) => select(event.target.id() as string))
+    cy.on('mouseover', 'node', (event) => hover(event.target.id() as string))
     cy.on('tap', (event) => {
       if (event.target === cy) clearSelection()
     })
     return () => {
       cy.removeListener('tap')
+      cy.removeListener('mouseover')
       unregisterController()
       uninstallTestHandle()
     }
