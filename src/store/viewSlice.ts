@@ -20,6 +20,7 @@ export interface ViewSlice {
   clearSelection(): void
   /** Turns a trace mode on (replacing any other) or off with null. Ignored with no selection. */
   setTraceMode(mode: TraceMode | null): void
+  setSearchQuery(query: string): void
 }
 
 export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) => ({
@@ -33,4 +34,5 @@ export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) 
   select: (selectedId) => set({ selectedId }),
   clearSelection: () => set({ selectedId: null, traceMode: null }),
   setTraceMode: (traceMode) => set((state) => (state.selectedId === null ? {} : { traceMode })),
+  setSearchQuery: (searchQuery) => set({ searchQuery }),
 })
