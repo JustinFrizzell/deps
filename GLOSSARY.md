@@ -1,0 +1,42 @@
+# Glossary
+
+**Document**: The JSON the viewer displays: a root object with a required `entities` array, an optional `settings` object, and any other properties.
+
+**Entity**: One item in the document's `entities` array, drawn as a node. Has a unique, case-sensitive, non-empty `name` with no leading or trailing whitespace, a `dependencies` array, an optional `description`, and any other properties.
+
+**Dependency**: A directed link from an upstream entity to the entity that depends on it. Drawn left to right. Dependencies must not form a cycle. A dependency may name an entity the document doesn't list; that entity is an undocumented entity.
+
+**Undocumented entity**: An entity named only in some entity's `dependencies`, with no entry in the document's `entities` array. It appears in the graph but has no description or properties of its own.
+_Avoid_: missing entity, unknown dependency
+
+**Upstream**: The entities a given entity depends on, directly or transitively.
+
+**Downstream**: The entities that depend on a given entity, directly or transitively.
+
+**Connected**: An entity's upstream and downstream entities together.
+
+**Display name**: The part of an entity's name after the last `.`. A known file extension (for example `.xlsx`) does not count as that `.`.
+
+**Namespace**: The part of an entity's name before the last `.` used for its display name.
+
+**Palette colour**: One of the six named colours an entity can be highlighted with: bronze, silver, gold, blue, purple and teal.
+
+**Colour rule**: A palette colour's match text, together with whether the rule is enabled and its place in the priority order. Each palette colour has exactly one rule. An entity matches when its full name contains the text, ignoring case. Blank or disabled rules match nothing. When several rules match, the first in priority order wins.
+
+**Settings**: The user's display preferences, such as colour rules and node size. Stored in the document's `settings` object, which only holds overrides of the defaults. The light/dark theme is not one of them; it is a preference of the browser.
+
+**Applying**: Committing edited document JSON so the graph shows it. Edits have no effect until they are applied.
+
+**Injection**: Embedding a document into the viewer's `.html` file so it opens with that document already loaded.
+
+**Original document**: The injected document, or the default document if nothing was injected. Reset to original returns to it, discarding local edits.
+
+**Local edits**: Applied changes to the original document, kept in the browser so they survive a reload.
+
+**Validation error**: A problem with the document that blocks applying it.
+
+**Warning**: A likely mistake in the document, shown to the user but not blocking applying it. For example, a dependency that matches a documented entity apart from letter case.
+
+**Selected entity**: The entity the user last clicked. Trace modes act on it.
+
+**Trace mode**: One of upstream, downstream or connected. When on, it emphasises the selected entity together with its upstream entities, its downstream entities, or both, all the way through the graph. At most one trace mode is on at a time.
