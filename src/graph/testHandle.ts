@@ -17,6 +17,8 @@ export interface NodeSnapshot {
   renderedPosition: Point
   renderedWidth: number
   renderedHeight: number
+  /** Resolved style colours, as Cytoscape reports them (rgb). */
+  colours: { background: string; border: string; text: string }
 }
 
 export interface EdgeSnapshot {
