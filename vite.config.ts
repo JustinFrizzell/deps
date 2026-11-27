@@ -7,6 +7,10 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 
 const OUTPUT_FILE = 'dep2.html'
 
+const { version } = JSON.parse(
+  fs.readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8'),
+) as { version: string }
+
 const CSP = [
   "default-src 'none'",
   "script-src 'unsafe-inline'",
@@ -29,6 +33,14 @@ const csp = (): Plugin => ({
       '<head>',
       `<head>\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
     ),
+})
+
+// The manifest version, read at runtime by the logo tooltip. A meta tag survives Document injection.
+const versionMeta = (): Plugin => ({
+  name: 'dep2:version-meta',
+  transformIndexHtml: () => [
+    { tag: 'meta', attrs: { name: 'dep2-version', content: version }, injectTo: 'head-prepend' },
+  ],
 })
 
 // Renames the artifact and fails the build unless it is one self-contained file (ADR 0001).
@@ -60,6 +72,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     csp(),
+    versionMeta(),
     viteSingleFile({ removeViteModuleLoader: true }),
     singleFileArtifact(),
   ],

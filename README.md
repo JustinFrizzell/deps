@@ -4,6 +4,25 @@ An offline dependency viewer: a single, self-contained `dep2.html` that opens fr
 system and shows a left-to-right graph of your entities and their dependencies. Terms follow
 [`GLOSSARY.md`](GLOSSARY.md); architecture decisions live in [`docs/adr/`](docs/adr/).
 
+## Download and use
+
+1. Open the [Releases page](https://github.com/JustinFrizzell/dep2/releases) and download
+   `dep2.html` from the latest release's assets.
+2. Open the file in any modern browser (double-click it, or drag it into a browser window). It
+   works fully offline from the file system: no server, install or network access is needed.
+3. Hover over the logo in the top bar to see which version you have. The version is also
+   embedded in the file as `<meta name="dep2-version" content="…">`, so it stays visible after a
+   Document is injected into the file. Include it when you report an issue.
+
+## Releasing
+
+Releases use semver tags. Set `version` in `package.json`, commit, then push a matching tag
+(for example `git tag v1.0.0 && git push origin v1.0.0`; pre-release tags such as `v1.1.0-rc.1`
+are published as pre-releases). The release workflow (`.github/workflows/release.yml`) checks that
+the tag matches `package.json`, runs lint, type-check, Vitest, the build and Playwright, and then
+attaches `dist/dep2.html` to a new GitHub Release. The build embeds the `package.json` version as
+the `dep2-version` meta tag, which the logo tooltip reads.
+
 ## Development
 
 Requires Node 24+ and pnpm (the version is pinned in `package.json`).
