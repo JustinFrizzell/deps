@@ -1,8 +1,9 @@
 import { Pin, X } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { ColourBadge } from '@/components/palette'
 import { Button } from '@/components/ui/button'
-import { displayName, entityDetails } from '@/domain'
+import { colourFor, displayName, entityDetails } from '@/domain'
 import { useGraphController } from '@/graph'
 import { useAppStore } from '@/store'
 
@@ -62,6 +63,7 @@ export function DetailCard() {
   const document = useAppStore((s) => s.document)
   const graph = useAppStore((s) => s.graph)
   const fileExtensions = useAppStore(useShallow((s) => s.settings.fileExtensions))
+  const colourRules = useAppStore((s) => s.settings.colourRules)
   const setCardLocked = useAppStore((s) => s.setCardLocked)
   const closeCard = useAppStore((s) => s.closeCard)
   const details = useMemo(
@@ -69,6 +71,7 @@ export function DetailCard() {
     [document, graph, hoveredId, fileExtensions],
   )
   if (!visible || !details) return null
+  const colour = colourFor(details.name, colourRules)
 
   return (
     <aside
@@ -100,8 +103,8 @@ export function DetailCard() {
           <X aria-hidden />
         </Button>
       </div>
-      {/* Colour rules (#24): add the entity's palette colour swatch to this row. */}
       <div className="flex flex-wrap gap-1.5 text-xs">
+        {colour && <ColourBadge colour={colour} />}
         {details.undocumented && (
           <span className="rounded-md bg-muted px-1.5 py-0.5 italic">Undocumented</span>
         )}
