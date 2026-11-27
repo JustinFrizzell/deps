@@ -73,8 +73,14 @@ export function toElements(
   nodes: NodeData[],
   positions: Positions,
 ): ElementDefinition[] {
+  const undocumented = new Set(graph.entities.filter((e) => e.undocumented).map((e) => e.name))
   return [
-    ...nodes.map((data) => ({ group: 'nodes' as const, data, position: positions[data.id] })),
+    ...nodes.map((data) => ({
+      group: 'nodes' as const,
+      data,
+      position: positions[data.id],
+      classes: undocumented.has(data.id) ? ['undocumented'] : [],
+    })),
     ...graph.dependencies.map(({ upstream, downstream }) => ({
       group: 'edges' as const,
       data: { id: edgeId(upstream, downstream), source: upstream, target: downstream },

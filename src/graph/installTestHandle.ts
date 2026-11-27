@@ -21,6 +21,8 @@ export function installTestHandle(cy: Core, isReady: () => boolean): () => void 
           border: node.style('border-color') as string,
           text: node.style('color') as string,
         },
+        borderStyle: node.style('border-style') as string,
+        fontStyle: node.style('font-style') as string,
         outlineWidth: parseFloat(node.style('outline-width') as string),
         opacity: parseFloat(node.style('opacity') as string),
       })),

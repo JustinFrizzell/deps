@@ -4,7 +4,7 @@ import { trace, type Graph } from './index'
 function graphOf(edges: [string, string][]): Graph {
   const names = [...new Set(edges.flat())]
   return {
-    entities: names.map((name) => ({ name })),
+    entities: names.map((name) => ({ name, undocumented: false })),
     dependencies: edges.map(([upstream, downstream]) => ({ upstream, downstream })),
   }
 }

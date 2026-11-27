@@ -307,3 +307,127 @@ describe('loadDocument settings', () => {
     ])
   })
 })
+
+describe('loadDocument Undocumented entities', () => {
+  it('adds an Undocumented entity for each dependency name with no matching entity, once', () => {
+    const text = JSON.stringify({
+      entities: [
+        { name: 'mart.orders', dependencies: ['raw.orders', 'raw.customers'] },
+        { name: 'mart.customers', dependencies: ['raw.customers'] },
+      ],
+    })
+
+    const { graph, diagnostics } = loadDocument(text)
+
+    expect(diagnostics).toEqual([])
+    expect(graph.entities).toEqual([
+      { name: 'mart.orders', undocumented: false },
+      { name: 'mart.customers', undocumented: false },
+      { name: 'raw.orders', undocumented: true },
+      { name: 'raw.customers', undocumented: true },
+    ])
+    expect(graph.dependencies).toContainEqual({
+      upstream: 'raw.customers',
+      downstream: 'mart.customers',
+    })
+  })
+})
+
+describe('loadDocument case-mismatch Warnings', () => {
+  it('warns, without blocking, when a dependency matches a documented name apart from letter case', () => {
+    const text = [
+      '{ "entities": [',
+      '  { "name": "raw.orders", "dependencies": [] },',
+      '  { "name": "mart.orders", "dependencies": ["Raw.Orders"] }',
+      '] }',
+    ].join('\n')
+
+    const result = loadDocument(text)
+
+    expect(result.document).not.toBeNull()
+    expect(result.diagnostics).toEqual([
+      {
+        severity: 'warning',
+        message: '"Raw.Orders" is not a documented entity. Did you mean "raw.orders"?',
+        range: { offset: text.indexOf('"Raw.Orders"'), length: '"Raw.Orders"'.length },
+      },
+    ])
+    expect(result.graph.entities).toContainEqual({ name: 'Raw.Orders', undocumented: true })
+  })
+
+  it('does not warn when the dependency matches exactly', () => {
+    const text = JSON.stringify({
+      entities: [
+        { name: 'a', dependencies: [] },
+        { name: 'A', dependencies: ['a'] },
+      ],
+    })
+
+    expect(loadDocument(text).diagnostics).toEqual([])
+  })
+})
+
+describe('loadDocument cycles', () => {
+  it('reports a cycle as a Validation error with an example path, blocking the Document', () => {
+    const text = [
+      '{ "entities": [',
+      '  { "name": "a", "dependencies": ["c"] },',
+      '  { "name": "b", "dependencies": ["a"] },',
+      '  { "name": "c", "dependencies": ["b"] },',
+      '  { "name": "d", "dependencies": ["c"] }',
+      '] }',
+    ].join('\n')
+
+    const result = loadDocument(text)
+
+    expect(result.document).toBeNull()
+    expect(result.graph).toEqual({ entities: [], dependencies: [] })
+    expect(result.diagnostics).toEqual([
+      {
+        severity: 'error',
+        message: 'Dependencies form a cycle: a → b → c → a',
+        range: { offset: text.indexOf('"c"'), length: 3 },
+      },
+    ])
+  })
+
+  it('reports a self-dependency as a cycle', () => {
+    const text = '{ "entities": [{ "name": "a", "dependencies": ["a"] }] }'
+
+    expect(loadDocument(text).diagnostics).toEqual([
+      {
+        severity: 'error',
+        message: 'Dependencies form a cycle: a → a',
+        range: { offset: text.lastIndexOf('"a"'), length: 3 },
+      },
+    ])
+  })
+
+  it('reports each separate cycle', () => {
+    const text = JSON.stringify({
+      entities: [
+        { name: 'a', dependencies: ['b'] },
+        { name: 'b', dependencies: ['a'] },
+        { name: 'x', dependencies: ['x'] },
+        { name: 'y', dependencies: ['a', 'undocumented'] },
+      ],
+    })
+
+    expect(loadDocument(text).diagnostics.map((d) => d.message)).toEqual([
+      'Dependencies form a cycle: a → b → a',
+      'Dependencies form a cycle: x → x',
+    ])
+  })
+
+  it('finds a cycle in a long chain without overflowing the stack', () => {
+    const n = 20000
+    const entities = Array.from({ length: n }, (_, i) => ({
+      name: `e${i}`,
+      dependencies: [`e${(i + 1) % n}`],
+    }))
+
+    const [diagnostic] = loadDocument(JSON.stringify({ entities })).diagnostics
+
+    expect(diagnostic?.message).toMatch(/^Dependencies form a cycle: e0 → e19999 → e19998 → /)
+  })
+})

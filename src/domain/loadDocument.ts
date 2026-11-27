@@ -3,6 +3,7 @@ import { hasErrors } from './hasErrors'
 import { resolveSettings, settingsDiagnostics } from './settings'
 import type { Diagnostic, Document, Graph, LoadResult } from './types'
 import { validateDocument } from './validateDocument'
+import { checkDependencies } from './checkDependencies'
 
 const EMPTY_GRAPH: Graph = { entities: [], dependencies: [] }
 
@@ -33,29 +34,33 @@ function check(text: string): Omit<LoadResult, 'omittedDiagnostics'> {
     allowEmptyContent: false,
   })
   if (errors.length > 0 || !root) {
-    return {
-      document: null,
-      graph: EMPTY_GRAPH,
-      settings: resolveSettings(undefined).settings,
-      diagnostics: firstPerOffset(errors).map(syntaxDiagnostic),
-    }
+    return invalid(firstPerOffset(errors).map(syntaxDiagnostic))
   }
   const diagnostics = validateDocument(root)
   if (hasErrors(diagnostics)) {
-    return {
-      document: null,
-      graph: EMPTY_GRAPH,
-      settings: resolveSettings(undefined).settings,
-      diagnostics,
-    }
+    return invalid(diagnostics)
   }
   const document = getNodeValue(root) as Document
+  diagnostics.push(...checkDependencies(root, document))
+  if (hasErrors(diagnostics)) {
+    return invalid(diagnostics)
+  }
   const { settings, warnings } = resolveSettings(document.settings)
   return {
     document,
     graph: buildGraph(document),
     settings,
     diagnostics: [...diagnostics, ...settingsDiagnostics(text, warnings)],
+  }
+}
+
+/** A Document with Validation errors: no Document, an empty graph and the default Settings. */
+function invalid(diagnostics: Diagnostic[]): Omit<LoadResult, 'omittedDiagnostics'> {
+  return {
+    document: null,
+    graph: EMPTY_GRAPH,
+    settings: resolveSettings(undefined).settings,
+    diagnostics,
   }
 }
 
@@ -93,10 +98,19 @@ function syntaxDiagnostic({ error, offset, length }: ParseError): Diagnostic {
 }
 
 function buildGraph(document: Document): Graph {
+  const documented = new Set(document.entities.map((entity) => entity.name))
+  const undocumented = new Set(
+    document.entities.flatMap((entity) => entity.dependencies).filter((d) => !documented.has(d)),
+  )
   return {
-    entities: document.entities.map(({ name, description }) =>
-      description === undefined ? { name } : { name, description },
-    ),
+    entities: [
+      ...document.entities.map(({ name, description }) =>
+        description === undefined
+          ? { name, undocumented: false }
+          : { name, description, undocumented: false },
+      ),
+      ...[...undocumented].map((name) => ({ name, undocumented: true })),
+    ],
     dependencies: document.entities.flatMap((entity) =>
       entity.dependencies.map((upstream) => ({ upstream, downstream: entity.name })),
     ),

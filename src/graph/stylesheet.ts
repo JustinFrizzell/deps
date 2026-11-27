@@ -51,6 +51,17 @@ export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
       },
     },
     {
+      selector: 'node.undocumented',
+      style: {
+        'background-color': tokens.undocumentedFill,
+        'background-image-opacity': 0.5,
+        'border-style': 'dashed',
+        'border-width': 1.5,
+        color: tokens.mutedForeground,
+        'font-style': 'italic',
+      },
+    },
+    {
       selector: 'node.faded',
       style: {
         'background-color': tokens.fadedFill,

@@ -19,6 +19,8 @@ export interface NodeSnapshot {
   renderedHeight: number
   /** Resolved style colours, as Cytoscape reports them (rgb). */
   colours: { background: string; border: string; text: string }
+  borderStyle: string
+  fontStyle: string
   /** Width of the selection ring, in model pixels; 0 when there is none. */
   outlineWidth: number
   opacity: number
