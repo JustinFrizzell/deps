@@ -17,8 +17,10 @@ export interface NodeSnapshot {
   renderedPosition: Point
   renderedWidth: number
   renderedHeight: number
-  /** Resolved style colours, as Cytoscape reports them (rgb). */
-  colours: { background: string; border: string; text: string }
+  /** The Palette colour from the Colour rules, or null. */
+  colour: string | null
+  /** Resolved colours (rgb); `stripe` is the card's left colour stripe. */
+  colours: { background: string; border: string; text: string; stripe: string }
 }
 
 export interface EdgeSnapshot {

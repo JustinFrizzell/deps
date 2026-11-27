@@ -1,3 +1,5 @@
+import { PALETTE_COLOURS, type PaletteColour } from '@/domain'
+
 /** Theme colours resolved to rgb(), because Cytoscape can't parse oklch() or var(). */
 export interface ThemeTokens {
   background: string
@@ -7,6 +9,8 @@ export interface ThemeTokens {
   border: string
   edge: string
   ring: string
+  /** Each Palette colour's variant for the current theme. */
+  palette: Record<PaletteColour, string>
 }
 
 let context: CanvasRenderingContext2D | null = null
@@ -36,5 +40,8 @@ export function readThemeTokens(root: Element = document.documentElement): Theme
     border: toRgb(token('border'), background),
     edge: toRgb(token('muted-foreground'), background, 0.6),
     ring: toRgb(token('ring'), background),
+    palette: Object.fromEntries(
+      PALETTE_COLOURS.map((colour) => [colour, toRgb(token(`palette-${colour}`), background)]),
+    ) as Record<PaletteColour, string>,
   }
 }

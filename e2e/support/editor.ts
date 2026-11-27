@@ -13,11 +13,17 @@ export function editor(page: Page) {
       await page.getByRole('button', { name: 'Edit data' }).click()
       await expect(dialog).toBeVisible()
     },
-    /** The editor's text, as the user sees it. */
+    /**
+     * The editor's whole text. CodeMirror only renders lines near the viewport, so read the
+     * document from the view (found the way EditorView.findFromDOM does) rather than the DOM.
+     */
     async text() {
-      return content.evaluate((element) =>
-        [...element.querySelectorAll('.cm-line')].map((line) => line.textContent).join('\n'),
-      )
+      return content.evaluate((element) => {
+        type Tile = { root?: { view?: { state: { doc: { toString(): string } } } } }
+        const view = (element as Element & { cmTile?: Tile }).cmTile?.root?.view
+        if (!view) throw new Error('No CodeMirror view on .cm-content')
+        return view.state.doc.toString()
+      })
     },
     /** Replaces the whole document, as if pasted. */
     async replaceText(text: string) {

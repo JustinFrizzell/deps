@@ -39,6 +39,7 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const theme = useAppStore(selectResolvedTheme)
   const nodeSize = useAppStore((s) => s.settings.nodeSize)
   const fileExtensions = useAppStore(useShallow((s) => s.settings.fileExtensions))
+  const colourRules = useAppStore((s) => s.settings.colourRules)
   const registerController = useRegisterGraphController()
   const [cy, setCy] = useState<Core | null>(null)
   const layoutPositions = useRef<Positions>({})
@@ -105,17 +106,17 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     }
   }, [cy, registerController])
 
-  // Restyle: theme tokens feed the stylesheet and theme-dependent node data. No layout.
+  // Restyle: theme tokens and Colour rules feed the stylesheet and node appearance. No layout.
   useEffect(() => {
     if (!cy) return
     const tokens = readThemeTokens()
     cy.style(buildStylesheet(tokens))
     cy.batch(() => {
       cy.nodes().forEach((node) => {
-        node.data(nodeAppearance(tokens))
+        node.data(nodeAppearance(node.id(), tokens, colourRules))
       })
     })
-  }, [cy, theme])
+  }, [cy, theme, colourRules])
 
   // Rebuild: replace the elements, lay out, then fit. Also on settings that change node size.
   useEffect(() => {
@@ -123,8 +124,10 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     let cancelled = false
     ready.current = false
     const tokens = readThemeTokens()
+    // Colour rules only restyle, so read them here rather than re-laying out when they change.
+    const { colourRules } = useAppStore.getState().settings
     const nodes = graph.entities.map((entity) =>
-      nodeData(entity.name, tokens, { nodeSize, fileExtensions }),
+      nodeData(entity.name, tokens, { nodeSize, fileExtensions, colourRules }),
     )
     void layout({
       nodes,

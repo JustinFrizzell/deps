@@ -15,10 +15,12 @@ export function installTestHandle(cy: Core, isReady: () => boolean): () => void 
         renderedPosition: { ...node.renderedPosition() },
         renderedWidth: node.renderedOuterWidth(),
         renderedHeight: node.renderedOuterHeight(),
+        colour: node.data('colour') as string | null,
         colours: {
           background: node.style('background-color') as string,
           border: node.style('border-color') as string,
           text: node.style('color') as string,
+          stripe: node.data('stripeColour') as string,
         },
       })),
       edges: cy.edges().map((edge) => ({
