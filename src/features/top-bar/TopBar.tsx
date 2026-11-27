@@ -1,6 +1,7 @@
 import { Workflow } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { EditDataButton } from '@/features/editor'
+import { SettingsButton } from '@/features/settings'
 import { ThemeToggle } from '@/features/theme'
 
 // Injected at build time by vite.config.ts from the package manifest.
@@ -24,6 +25,7 @@ export function TopBar() {
             <TooltipContent>dep2 v{version}</TooltipContent>
           </Tooltip>
           <EditDataButton />
+          <SettingsButton />
           <ThemeToggle />
         </div>
       </header>

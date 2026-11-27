@@ -1,3 +1,5 @@
+import type { Settings } from './settings'
+
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
 
 export interface Entity {
@@ -46,5 +48,7 @@ export interface LoadResult {
   /** The parsed Document, or null when the text has Validation errors. */
   document: Document | null
   graph: Graph
+  /** The effective Settings: the defaults when the text has Validation errors. */
+  settings: Settings
   diagnostics: Diagnostic[]
 }

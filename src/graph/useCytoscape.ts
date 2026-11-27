@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { selectResolvedTheme, useAppStore } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
@@ -36,6 +37,8 @@ function fitView(cy: Core, animate: boolean) {
 export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const graph = useAppStore((s) => s.graph)
   const theme = useAppStore(selectResolvedTheme)
+  const nodeSize = useAppStore((s) => s.settings.nodeSize)
+  const fileExtensions = useAppStore(useShallow((s) => s.settings.fileExtensions))
   const registerController = useRegisterGraphController()
   const [cy, setCy] = useState<Core | null>(null)
   const layoutPositions = useRef<Positions>({})
@@ -114,13 +117,15 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     })
   }, [cy, theme])
 
-  // Rebuild: replace the elements, lay out, then fit.
+  // Rebuild: replace the elements, lay out, then fit. Also on settings that change node size.
   useEffect(() => {
     if (!cy) return
     let cancelled = false
     ready.current = false
     const tokens = readThemeTokens()
-    const nodes = graph.entities.map((entity) => nodeData(entity.name, tokens))
+    const nodes = graph.entities.map((entity) =>
+      nodeData(entity.name, tokens, { nodeSize, fileExtensions }),
+    )
     void layout({
       nodes,
       edges: graph.dependencies.map((d) => ({ source: d.upstream, target: d.downstream })),
@@ -137,5 +142,5 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     return () => {
       cancelled = true
     }
-  }, [cy, graph])
+  }, [cy, graph, nodeSize, fileExtensions])
 }

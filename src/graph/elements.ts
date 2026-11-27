@@ -1,26 +1,33 @@
-import { DEFAULT_FILE_EXTENSIONS, displayName, type Graph } from '@/domain'
+import { DEFAULT_SETTINGS, displayName, type Graph, type NodeSize } from '@/domain'
 import type { ElementDefinition } from './cytoscape'
 import type { Positions } from './layout'
 import type { ThemeTokens } from './themeTokens'
 
 export const FONT_FAMILY = 'Geist Variable, sans-serif'
 
-const NODE = { fontSize: 12, lineHeight: 1.35, paddingX: 14, paddingY: 10, stripe: 5 }
+const NODE = { lineHeight: 1.35, stripe: 5 }
+
+const SIZES: Record<NodeSize, { fontSize: number; paddingX: number; paddingY: number }> = {
+  small: { fontSize: 10, paddingX: 10, paddingY: 7 },
+  medium: { fontSize: 12, paddingX: 14, paddingY: 10 },
+  large: { fontSize: 15, paddingX: 18, paddingY: 13 },
+}
 
 export interface NodeData {
   id: string
   label: string
   width: number
   height: number
+  fontSize: number
   /** SVG data URI for the card's left colour stripe. */
   stripe: string
 }
 
 let measureContext: CanvasRenderingContext2D | null = null
 
-function textWidth(text: string, weight: number) {
+function textWidth(text: string, weight: number, fontSize: number) {
   measureContext ??= document.createElement('canvas').getContext('2d')!
-  measureContext.font = `${weight} ${NODE.fontSize}px ${FONT_FAMILY}`
+  measureContext.font = `${weight} ${fontSize}px ${FONT_FAMILY}`
   return measureContext.measureText(text).width
 }
 
@@ -34,19 +41,27 @@ export function nodeAppearance(tokens: ThemeTokens): Pick<NodeData, 'stripe'> {
   return { stripe: stripe(tokens.border) }
 }
 
+/** Settings that change a node's label or size, and so need a fresh layout. */
+export interface LayoutSettings {
+  nodeSize: NodeSize
+  fileExtensions: readonly string[]
+}
+
 export function nodeData(
   name: string,
   tokens: ThemeTokens,
-  fileExtensions: readonly string[] = DEFAULT_FILE_EXTENSIONS,
+  { nodeSize, fileExtensions }: LayoutSettings = DEFAULT_SETTINGS,
 ): NodeData {
+  const size = SIZES[nodeSize]
   const parts = displayName(name, fileExtensions)
   const lines = parts.namespace ? [parts.displayName, parts.namespace] : [parts.displayName]
-  const width = Math.max(...lines.map((line) => textWidth(line, 600)))
+  const width = Math.max(...lines.map((line) => textWidth(line, 600, size.fontSize)))
   return {
     id: name,
     label: lines.join('\n'),
-    width: Math.ceil(width + NODE.paddingX * 2 + NODE.stripe),
-    height: Math.ceil(lines.length * NODE.fontSize * NODE.lineHeight + NODE.paddingY * 2),
+    width: Math.ceil(width + size.paddingX * 2 + NODE.stripe),
+    height: Math.ceil(lines.length * size.fontSize * NODE.lineHeight + size.paddingY * 2),
+    fontSize: size.fontSize,
     ...nodeAppearance(tokens),
   }
 }
