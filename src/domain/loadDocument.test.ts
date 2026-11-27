@@ -52,3 +52,35 @@ describe('loadDocument', () => {
     expect(graph.dependencies).toEqual([{ upstream: 'raw.orders', downstream: 'mart.orders' }])
   })
 })
+
+describe('loadDocument with invalid JSON syntax', () => {
+  it('reports the syntax error at its position, with no Document and an empty graph', () => {
+    const text = '{ "entities": [ }'
+
+    const result = loadDocument(text)
+
+    expect(result.document).toBeNull()
+    expect(result.graph).toEqual({ entities: [], dependencies: [] })
+    expect(result.diagnostics[0]).toEqual({
+      severity: 'error',
+      message: expect.stringContaining('Expected a value'),
+      range: { offset: 16, length: 1 },
+    })
+  })
+
+  it('reports every syntax error, once per position', () => {
+    const result = loadDocument('{ "entities": [], "a": 1 "b": 2, }')
+
+    expect(result.diagnostics.map((d) => d.range.offset)).toEqual([25, 33])
+    expect(result.diagnostics.every((d) => d.severity === 'error')).toBe(true)
+  })
+
+  it('treats comments and trailing commas as errors, because a Document is strict JSON', () => {
+    expect(loadDocument('{ "entities": [] // note\n}').diagnostics).toHaveLength(1)
+    expect(loadDocument('{ "entities": [], }').diagnostics).toHaveLength(1)
+  })
+
+  it('reports empty text as an error', () => {
+    expect(loadDocument('').diagnostics).toEqual([expect.objectContaining({ severity: 'error' })])
+  })
+})

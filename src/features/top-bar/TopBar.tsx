@@ -1,4 +1,5 @@
 import { Workflow } from 'lucide-react'
+import { EditDataButton } from '@/features/editor'
 
 export function TopBar() {
   return (
@@ -8,6 +9,7 @@ export function TopBar() {
           <Workflow className="size-4 text-primary" aria-hidden />
           <span>dep2</span>
         </div>
+        <EditDataButton />
       </div>
     </header>
   )
