@@ -14,6 +14,51 @@ system and shows a left-to-right graph of your entities and their dependencies. 
    embedded in the file as `<meta name="dep2-version" content="…">`, so it stays visible after a
    Document is injected into the file. Include it when you report an issue.
 
+## Injecting a Document
+
+To hand someone a file that opens with your graph already loaded, inject your Document into
+`dep2.html`. The file contains this block exactly once:
+
+```html
+<script id="dep2-document" type="application/json">
+  /*DEP2_DATA*/
+</script>
+```
+
+Replace `/*DEP2_DATA*/` (the first occurrence in the file) with your Document's JSON. While the
+placeholder is untouched, the file opens with the default document. No injection tool ships with
+dep2; script it with your own tooling, following two rules:
+
+- **Escape every `<` as `\u003c`** in the JSON, so that data such as `</script>` can't end the
+  block early. `JSON.parse` reads `\u003c` back as `<`.
+- **Insert the JSON literally.** Most string-replace functions treat `$` sequences in the
+  replacement specially, so pass a replacer function rather than a string.
+
+For example, in Node:
+
+```js
+const html = fs.readFileSync('dep2.html', 'utf8')
+const json = JSON.stringify(myDocument).replace(/</g, '\\u003c')
+fs.writeFileSync(
+  'my-graph.html',
+  html.replace('/*DEP2_DATA*/', () => json),
+)
+```
+
+If the injected Document is invalid, the file opens with the editor showing the errors and an
+empty graph.
+
+## Local edits
+
+Applied changes are saved in the browser as Local edits, so they survive a reload. They're kept
+per Original document (the injected Document, or the default), keyed by a hash of its content, for
+the 20 most recently used documents. A file injected with new data therefore starts fresh.
+
+When a file opens with Local edits, a "Local edits · Reset to original" indicator shows at the
+bottom left. Reset to original asks for confirmation, then discards the Local edits. If the
+browser blocks storage, dep2 still works but warns that edits won't be saved. The theme choice is
+saved for all files.
+
 ## Settings
 
 The Settings button in the top bar changes how the graph looks. Changes apply live and are

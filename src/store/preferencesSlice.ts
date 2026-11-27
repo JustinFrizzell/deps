@@ -2,6 +2,7 @@ import type { StateCreator } from 'zustand'
 import {
   loadThemePreference,
   saveThemePreference,
+  storage,
   systemTheme,
   type Theme,
   type ThemePreference,
@@ -15,6 +16,8 @@ export interface PreferencesSlice {
   theme: ThemePreference
   /** The OS light/dark preference, kept current by the theme feature. */
   systemTheme: Theme
+  /** False when the browser blocks storage, so nothing survives a reload. */
+  storageAvailable: boolean
   setTheme(theme: ThemePreference): void
   setSystemTheme(theme: Theme): void
 }
@@ -22,6 +25,7 @@ export interface PreferencesSlice {
 export const createPreferencesSlice: StateCreator<AppState, [], [], PreferencesSlice> = (set) => ({
   theme: loadThemePreference(),
   systemTheme: systemTheme(),
+  storageAvailable: storage.available,
   setTheme: (theme) => {
     saveThemePreference(theme)
     set({ theme })
