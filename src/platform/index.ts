@@ -1,0 +1,19 @@
+// Platform: browser integration that the domain core must not touch: localStorage (through the
+// storage wrapper), reading the injected document and content hashing.
+import { createLocalEdits } from './localEdits'
+import { storage } from './storage'
+
+export { readInjectedDocument } from './injectedDocument'
+export { MAX_LOCAL_EDITS, type LocalEdits } from './localEdits'
+export { storage, type AppStorage } from './storage'
+export {
+  loadThemePreference,
+  onSystemThemeChange,
+  saveThemePreference,
+  systemTheme,
+  type Theme,
+  type ThemePreference,
+} from './themePreference'
+
+/** This browser's Local edits, kept per Original document. */
+export const localEdits = createLocalEdits(storage)
