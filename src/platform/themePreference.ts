@@ -1,5 +1,5 @@
 // The theme is a browser preference, global to every dep2 file (not part of the Document).
-// Kept minimal until the storage wrapper in #25 replaces the direct localStorage access.
+import { storage } from './storage'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
 export type Theme = 'light' | 'dark'
@@ -7,21 +7,13 @@ export type Theme = 'light' | 'dark'
 const KEY = 'dep2:theme'
 
 export function loadThemePreference(): ThemePreference {
-  try {
-    const value = localStorage.getItem(KEY)
-    return value === 'light' || value === 'dark' ? value : 'system'
-  } catch {
-    return 'system'
-  }
+  const value = storage.get(KEY)
+  return value === 'light' || value === 'dark' ? value : 'system'
 }
 
 export function saveThemePreference(preference: ThemePreference) {
-  try {
-    if (preference === 'system') localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, preference)
-  } catch {
-    // Storage unavailable: the choice lasts for this page only.
-  }
+  if (preference === 'system') storage.remove(KEY)
+  else storage.set(KEY, preference)
 }
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
