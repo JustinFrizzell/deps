@@ -13,4 +13,5 @@ export const useAppStore = create<AppState>()((...args) => ({
 
 export type { DocumentSlice, PreferencesSlice, ViewSlice }
 export type { TraceMode } from './viewSlice'
-export type { ThemePreference } from './preferencesSlice'
+export { selectResolvedTheme } from './preferencesSlice'
+export type { Theme, ThemePreference } from './preferencesSlice'

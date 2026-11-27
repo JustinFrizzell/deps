@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { useAppStore } from '@/store'
+import { selectResolvedTheme, useAppStore } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
 import { nodeAppearance, nodeData, toElements } from './elements'
@@ -35,7 +35,7 @@ function fitView(cy: Core, animate: boolean) {
  */
 export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const graph = useAppStore((s) => s.graph)
-  const theme = useAppStore((s) => s.theme)
+  const theme = useAppStore(selectResolvedTheme)
   const registerController = useRegisterGraphController()
   const [cy, setCy] = useState<Core | null>(null)
   const layoutPositions = useRef<Positions>({})
@@ -85,9 +85,12 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
         if (node.nonempty()) cy.animate({ center: { eles: node }, duration: 300 })
       },
       resetLayout: () => {
-        cy.nodes().forEach((node) => {
-          const position = layoutPositions.current[node.id()]
-          if (position) node.position(position)
+        // Cytoscape keeps the position object it is given and mutates it on drag, so pass copies.
+        cy.batch(() => {
+          cy.nodes().forEach((node) => {
+            const position = layoutPositions.current[node.id()]
+            if (position) node.position({ ...position })
+          })
         })
         fitView(cy, true)
       },
@@ -126,7 +129,7 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
       layoutPositions.current = positions
       cy.batch(() => {
         cy.elements().remove()
-        cy.add(toElements(graph, nodes, positions))
+        cy.add(toElements(graph, nodes, structuredClone(positions)))
       })
       fitView(cy, false)
       ready.current = true

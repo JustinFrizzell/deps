@@ -1,4 +1,4 @@
-import { displayName, type Graph } from '@/domain'
+import { DEFAULT_FILE_EXTENSIONS, displayName, type Graph } from '@/domain'
 import type { ElementDefinition } from './cytoscape'
 import type { Positions } from './layout'
 import type { ThemeTokens } from './themeTokens'
@@ -34,8 +34,12 @@ export function nodeAppearance(tokens: ThemeTokens): Pick<NodeData, 'stripe'> {
   return { stripe: stripe(tokens.border) }
 }
 
-export function nodeData(name: string, tokens: ThemeTokens): NodeData {
-  const parts = displayName(name)
+export function nodeData(
+  name: string,
+  tokens: ThemeTokens,
+  fileExtensions: readonly string[] = DEFAULT_FILE_EXTENSIONS,
+): NodeData {
+  const parts = displayName(name, fileExtensions)
   const lines = parts.namespace ? [parts.displayName, parts.namespace] : [parts.displayName]
   const width = Math.max(...lines.map((line) => textWidth(line, 600)))
   return {
