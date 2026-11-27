@@ -21,6 +21,9 @@ export interface NodeSnapshot {
   colour: string | null
   /** Resolved colours (rgb); `stripe` is the card's left colour stripe. */
   colours: { background: string; border: string; text: string; stripe: string }
+  /** Width of the selection ring, in model pixels; 0 when there is none. */
+  outlineWidth: number
+  opacity: number
 }
 
 export interface EdgeSnapshot {
@@ -28,6 +31,8 @@ export interface EdgeSnapshot {
   source: string
   target: string
   classes: string[]
+  width: number
+  lineColour: string
 }
 
 export interface GraphSnapshot {
@@ -41,6 +46,11 @@ export interface GraphSnapshot {
 
 export interface Dep2TestHandle {
   snapshot(): GraphSnapshot
+  /**
+   * Applies `text` through the store, as the editor's Apply does, without driving the dialog.
+   * Resolves once the new graph is drawn.
+   */
+  apply(text: string): Promise<void>
 }
 
 declare global {

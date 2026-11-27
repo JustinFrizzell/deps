@@ -1,3 +1,4 @@
+import { useAppStore } from '@/store'
 import type { Core } from './cytoscape'
 import type { GraphSnapshot } from './testHandle'
 
@@ -22,16 +23,26 @@ export function installTestHandle(cy: Core, isReady: () => boolean): () => void 
           text: node.style('color') as string,
           stripe: node.data('stripeColour') as string,
         },
+        outlineWidth: parseFloat(node.style('outline-width') as string),
+        opacity: parseFloat(node.style('opacity') as string),
       })),
       edges: cy.edges().map((edge) => ({
         id: edge.id(),
         source: edge.source().id(),
         target: edge.target().id(),
         classes: edge.classes(),
+        width: parseFloat(edge.style('width') as string),
+        lineColour: edge.style('line-color') as string,
       })),
       zoom: cy.zoom(),
       pan: { ...cy.pan() },
     }),
+    apply: async (text) => {
+      const { editDraft, applyDraft } = useAppStore.getState()
+      editDraft(text)
+      if (!applyDraft()) throw new Error('The document has Validation errors')
+      while (!isReady()) await new Promise((resolve) => setTimeout(resolve, 10))
+    },
   }
   return () => {
     delete window.__dep2
