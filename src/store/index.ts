@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import { hasErrors } from '@/domain'
+import { localEdits } from '@/platform'
 import { createDocumentSlice, type DocumentSlice } from './documentSlice'
 import { createPreferencesSlice, type PreferencesSlice } from './preferencesSlice'
 import { createViewSlice, type ViewSlice } from './viewSlice'
@@ -11,6 +13,16 @@ export const useAppStore = create<AppState>()((...args) => ({
   ...createPreferencesSlice(...args),
 }))
 
+// An invalid opening document (an invalid injection) opens the editor showing its errors.
+if (hasErrors(useAppStore.getState().diagnostics)) useAppStore.setState({ editorOpen: true })
+
+// Keep the applied text as this Original document's Local edits, or drop them once it matches.
+useAppStore.subscribe((state, previous) => {
+  if (state.appliedText === previous.appliedText) return
+  if (state.appliedText === state.originalText) localEdits.discard(state.originalText)
+  else localEdits.save(state.originalText, state.appliedText)
+})
+
 // However the graph is replaced (Apply, Reset to original), keep the selection only if the
 // entity still exists.
 useAppStore.subscribe((state, previous) => {
@@ -21,5 +33,6 @@ useAppStore.subscribe((state, previous) => {
 
 export type { DocumentSlice, PreferencesSlice, ViewSlice }
 export type { TraceMode } from './viewSlice'
+export { selectHasLocalEdits } from './documentSlice'
 export { selectResolvedTheme } from './preferencesSlice'
 export type { Theme, ThemePreference } from './preferencesSlice'

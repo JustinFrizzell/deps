@@ -4,8 +4,8 @@ import { ARTIFACT_URL } from './artifact'
 
 export interface App {
   page: Page
-  /** Opens the built dep2.html over file:// and waits for the first layout. */
-  open(): Promise<void>
+  /** Opens the built dep2.html (or another copy of it) over file:// and waits for the first layout. */
+  open(url?: string): Promise<void>
   /** Reads graph state through the graph adapter's test-only handle. */
   graph(): Promise<GraphSnapshot>
   /** Applies a document through the test handle (not the editor dialog) and waits for the layout. */
@@ -39,8 +39,8 @@ export const test = base.extend<{ app: App }>({
       errors,
       graph,
       apply: (text) => page.evaluate((t) => window.__dep2!.apply(t), text),
-      async open() {
-        await page.goto(ARTIFACT_URL)
+      async open(url = ARTIFACT_URL) {
+        await page.goto(url)
         await page.waitForFunction(() => window.__dep2?.snapshot().ready === true)
       },
     })
