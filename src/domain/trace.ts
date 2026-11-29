@@ -1,12 +1,12 @@
 import type { Dependency, Graph } from './types'
 
 /** Which way a trace follows dependencies from the Selected entity. */
-export type TraceMode = 'upstream' | 'downstream' | 'connected'
+export type TraceMode = 'upstream' | 'downstream' | 'both-directions' | 'all-connected'
 
 export interface TraceResult {
-  /** The entity itself plus its Upstream, Downstream or Connected entities. Empty if it isn't in the graph. */
+  /** The entity itself plus the entities matching the trace mode. Empty if it isn't in the graph. */
   entities: Set<string>
-  /** The dependencies on a path into or out of the entity. */
+  /** The dependencies traced by the mode. */
   dependencies: Dependency[]
 }
 
@@ -24,12 +24,23 @@ function reach(start: string, next: Map<string, string[]>): Set<string> {
   return seen
 }
 
+function addEdge(map: Map<string, string[]>, from: string, to: string) {
+  const list = map.get(from)
+  if (list) list.push(to)
+  else map.set(from, [to])
+}
+
 function adjacency(graph: Graph, from: keyof Dependency, to: keyof Dependency) {
   const map = new Map<string, string[]>()
-  for (const dependency of graph.dependencies) {
-    const list = map.get(dependency[from])
-    if (list) list.push(dependency[to])
-    else map.set(dependency[from], [dependency[to]])
+  for (const dependency of graph.dependencies) addEdge(map, dependency[from], dependency[to])
+  return map
+}
+
+function undirectedAdjacency(graph: Graph) {
+  const map = new Map<string, string[]>()
+  for (const { upstream, downstream } of graph.dependencies) {
+    addEdge(map, upstream, downstream)
+    addEdge(map, downstream, upstream)
   }
   return map
 }
@@ -38,6 +49,15 @@ function adjacency(graph: Graph, from: keyof Dependency, to: keyof Dependency) {
 export function trace(graph: Graph, name: string, mode: TraceMode): TraceResult {
   if (!graph.entities.some((entity) => entity.name === name)) {
     return { entities: new Set(), dependencies: [] }
+  }
+  if (mode === 'all-connected') {
+    const entities = reach(name, undirectedAdjacency(graph))
+    return {
+      entities,
+      dependencies: graph.dependencies.filter(
+        (d) => entities.has(d.upstream) && entities.has(d.downstream),
+      ),
+    }
   }
   const empty = new Set<string>()
   const upstream =
