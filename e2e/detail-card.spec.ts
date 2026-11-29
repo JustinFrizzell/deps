@@ -49,8 +49,14 @@ test('the card is hidden until the first hover, then shows the last hovered enti
   await expect(card(app).getByRole('row', { name: 'owner.team' })).toContainText('"data"')
   await expect(card(app).getByRole('row', { name: 'tags' })).toContainText('["core","daily"]')
 
-  // Moving off the entity keeps the card on it.
-  await app.page.mouse.move(5, 300, { steps: 5 })
+  // Moving off the entity keeps the card on it. Straight down stays clear of other nodes, as
+  // stg.orders is alone in its layer.
+  const orders = (await app.graph()).nodes.find((n) => n.id === 'stg.orders')!
+  await app.page.mouse.move(
+    orders.renderedPosition.x,
+    orders.renderedPosition.y + orders.renderedHeight * 2,
+    { steps: 5 },
+  )
   await expect(card(app).getByRole('heading', { level: 2 })).toHaveText('orders')
 
   await hover(app, 'mart.x')
