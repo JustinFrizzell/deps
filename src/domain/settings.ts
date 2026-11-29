@@ -17,13 +17,9 @@ export interface ColourRule {
   enabled: boolean
 }
 
-export const NODE_SIZES = ['small', 'medium', 'large'] as const
-export type NodeSize = (typeof NODE_SIZES)[number]
-
 /** The settings the viewer understands. */
 export interface KnownSettings {
   colourRules: readonly ColourRule[]
-  nodeSize: NodeSize
   fileExtensions: readonly string[]
 }
 
@@ -45,7 +41,6 @@ export const DEFAULT_SETTINGS: Settings = {
   colourRules: PALETTE_COLOURS.map((colour, i) =>
     i < 3 ? { colour, match: colour, enabled: true } : { colour, match: '', enabled: false },
   ),
-  nodeSize: 'medium',
   fileExtensions: DEFAULT_FILE_EXTENSIONS,
 }
 
@@ -71,12 +66,6 @@ const VALIDATORS: { [K in keyof KnownSettings]: Validator<K> } = {
       ) &&
       new Set(value.map((rule: ColourRule) => rule.colour)).size === PALETTE_COLOURS.length,
     expected: `a list of ${PALETTE_COLOURS.length} { colour, match, enabled } rules, one per colour (${PALETTE_COLOURS.join(', ')})`,
-  },
-  nodeSize: {
-    isValid: (value): value is NodeSize => NODE_SIZES.includes(value as NodeSize),
-    expected: NODE_SIZES.map((size) => `"${size}"`)
-      .join(', ')
-      .replace(/, ([^,]*)$/, ' or $1'),
   },
   fileExtensions: {
     isValid: (value): value is string[] =>

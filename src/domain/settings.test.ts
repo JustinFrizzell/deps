@@ -22,7 +22,6 @@ describe('resolveSettings', () => {
     expect(resolveSettings(undefined)).toEqual({
       settings: {
         colourRules: DEFAULT_RULES,
-        nodeSize: 'medium',
         fileExtensions: DEFAULT_FILE_EXTENSIONS,
       },
       warnings: [],
@@ -30,10 +29,10 @@ describe('resolveSettings', () => {
   })
 
   it('overrides single values individually, keeping the other defaults', () => {
-    const { settings, warnings } = resolveSettings({ nodeSize: 'large' })
+    const { settings, warnings } = resolveSettings({ fileExtensions: ['.dat'] })
 
     expect(warnings).toEqual([])
-    expect(settings).toEqual({ ...DEFAULT_SETTINGS, nodeSize: 'large' })
+    expect(settings).toEqual({ ...DEFAULT_SETTINGS, fileExtensions: ['.dat'] })
   })
 
   it('replaces lists wholesale', () => {
@@ -56,16 +55,23 @@ describe('resolveSettings', () => {
     expect(settings.colourRules).toEqual(rules)
   })
 
-  it('keeps unknown keys', () => {
-    const { settings, warnings } = resolveSettings({ layoutEngine: 'elk', extra: { a: 1 } })
+  it('keeps unknown keys (including legacy nodeSize) without warnings', () => {
+    const { settings, warnings } = resolveSettings({
+      nodeSize: 'large',
+      layoutEngine: 'elk',
+      extra: { a: 1 },
+    })
 
     expect(warnings).toEqual([])
-    expect(settings).toEqual({ ...DEFAULT_SETTINGS, layoutEngine: 'elk', extra: { a: 1 } })
+    expect(settings).toEqual({
+      ...DEFAULT_SETTINGS,
+      nodeSize: 'large',
+      layoutEngine: 'elk',
+      extra: { a: 1 },
+    })
   })
 
   it.each([
-    ['nodeSize', 'huge'],
-    ['nodeSize', 2],
     ['fileExtensions', '.dat'],
     ['fileExtensions', ['.dat', 3]],
     ['fileExtensions', ['dat']],
@@ -101,14 +107,12 @@ describe('settingsOverrides', () => {
   it('holds only the values that differ from the defaults, plus unknown keys', () => {
     const settings = {
       ...DEFAULT_SETTINGS,
-      nodeSize: 'small' as const,
       fileExtensions: ['.dat'],
       colourRules: DEFAULT_RULES.map((rule) => ({ ...rule })),
       layoutEngine: 'elk',
     }
 
     expect(settingsOverrides(settings)).toEqual({
-      nodeSize: 'small',
       fileExtensions: ['.dat'],
       layoutEngine: 'elk',
     })
@@ -134,29 +138,35 @@ describe('patchSettingsText', () => {
   it('adds a settings object holding the override, keeping the rest of the text as written', () => {
     const text = `${ENTITIES}\n}`
 
-    expect(patchSettingsText(text, { nodeSize: 'large' })).toBe(`${ENTITIES},
+    expect(patchSettingsText(text, { fileExtensions: ['.dat'] })).toBe(`${ENTITIES},
     "settings": {
-        "nodeSize": "large"
+        "fileExtensions": [
+            ".dat"
+        ]
     }
 }`)
   })
 
   it('replaces an existing override, leaving other keys and their formatting alone', () => {
     const text = `${ENTITIES},
-    "settings": { "theme": "x",   "nodeSize": "large", "fileExtensions": "bad" }
+    "settings": { "theme": "x",   "fileExtensions": [".old"], "colourRules": "bad" }
 }`
 
-    expect(patchSettingsText(text, { nodeSize: 'small' })).toBe(`${ENTITIES},
-    "settings": { "theme": "x",   "nodeSize": "small", "fileExtensions": "bad" }
+    expect(patchSettingsText(text, { fileExtensions: ['.dat'] })).toBe(`${ENTITIES},
+    "settings": { "theme": "x",   "fileExtensions": [
+            ".dat"
+        ], "colourRules": "bad" }
 }`)
   })
 
   it('removes a value set back to its default', () => {
     const text = `${ENTITIES},
-    "settings": { "theme": "x", "nodeSize": "large" }
+    "settings": { "theme": "x", "fileExtensions": [".dat"] }
 }`
 
-    expect(JSON.parse(patchSettingsText(text, { nodeSize: 'medium' }))).toEqual({
+    expect(
+      JSON.parse(patchSettingsText(text, { fileExtensions: DEFAULT_FILE_EXTENSIONS })),
+    ).toEqual({
       entities: [{ name: 'a', dependencies: [] }],
       settings: { theme: 'x' },
     })
@@ -164,10 +174,12 @@ describe('patchSettingsText', () => {
 
   it('removes the settings object once it holds no overrides', () => {
     const text = `${ENTITIES},
-    "settings": { "nodeSize": "large" }
+    "settings": { "fileExtensions": [".dat"] }
 }`
 
-    expect(patchSettingsText(text, { nodeSize: 'medium' })).toBe(`${ENTITIES}\n}`)
+    expect(patchSettingsText(text, { fileExtensions: DEFAULT_FILE_EXTENSIONS })).toBe(
+      `${ENTITIES}\n}`,
+    )
   })
 
   it('replaces a settings value that is not an object', () => {
@@ -175,9 +187,9 @@ describe('patchSettingsText', () => {
     "settings": "large"
 }`
 
-    expect(JSON.parse(patchSettingsText(text, { nodeSize: 'large' }))).toEqual({
+    expect(JSON.parse(patchSettingsText(text, { fileExtensions: ['.dat'] }))).toEqual({
       entities: [{ name: 'a', dependencies: [] }],
-      settings: { nodeSize: 'large' },
+      settings: { fileExtensions: ['.dat'] },
     })
   })
 

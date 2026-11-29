@@ -6,57 +6,37 @@ async function nodeSizes(app: App) {
   const { ready, zoom, nodes } = await app.graph()
   if (!ready) return null
   return Object.fromEntries(
-    nodes.map((n) => [n.id, { w: n.renderedWidth / zoom, h: n.renderedHeight / zoom }]),
+    nodes.map((n) => [
+      n.id,
+      { label: n.label, w: n.renderedWidth / zoom, h: n.renderedHeight / zoom },
+    ]),
   )
 }
 
-test('changing node size restyles the graph and writes the override into the editor', async ({
+test('nodes show only the Display name, clamp width to 200-300px, and leading-ellipsis long names', async ({
   app,
 }) => {
   await app.open()
-  const { page } = app
-  const before = (await nodeSizes(app))!
+  const longName = 'warehouse.gold.enterprise_customer_lifetime_value_monthly_rollup_summary'
+  await app.apply(
+    JSON.stringify({
+      entities: [
+        { name: 'a', dependencies: [] },
+        { name: longName, dependencies: ['a'] },
+      ],
+    }),
+  )
 
-  await page.getByRole('button', { name: 'Settings' }).click()
-  const settings = page.getByRole('dialog', { name: 'Settings' })
-  await settings.getByRole('radio', { name: 'Large' }).click()
+  const sizes = (await nodeSizes(app))!
+  expect(sizes.a!.label).toBe('a')
+  // Rendered width includes Cytoscape's 1px border around the 200px node box.
+  expect(sizes.a!.w).toBeCloseTo(201, 0)
 
-  await expect
-    .poll(async () => {
-      const after = await nodeSizes(app)
-      return (
-        after !== null &&
-        Object.keys(before).every(
-          (id) => after[id]!.w > before[id]!.w + 5 && after[id]!.h > before[id]!.h + 5,
-        )
-      )
-    })
-    .toBe(true)
-
-  await page.keyboard.press('Escape')
-  await expect(settings).toBeHidden()
-  const edit = editor(page)
-  await edit.open()
-  const document = JSON.parse(await edit.text())
-  expect(document.settings).toEqual({ nodeSize: 'large' })
-  expect(document.entities.map((e: { name: string }) => e.name)).toEqual([
-    'raw.orders',
-    'mart.orders',
-  ])
-  await edit.cancel.click()
-
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await settings.getByRole('radio', { name: 'Medium' }).click()
-  await page.keyboard.press('Escape')
-  await edit.open()
-
-  expect(JSON.parse(await edit.text())).not.toHaveProperty('settings')
-  await expect
-    .poll(async () => {
-      const after = await nodeSizes(app)
-      return after && Object.keys(before).every((id) => Math.abs(after[id]!.w - before[id]!.w) < 1)
-    })
-    .toBe(true)
+  expect(sizes[longName]!.label.startsWith('…')).toBe(true)
+  expect(sizes[longName]!.label.endsWith('summary')).toBe(true)
+  expect(sizes[longName]!.w).toBeLessThanOrEqual(302)
+  expect(sizes[longName]!.w).toBeGreaterThanOrEqual(200)
+  expect(sizes[longName]!.h).toBeCloseTo(sizes.a!.h, 0)
 })
 
 test('a bad settings value is a Warning that does not block Apply', async ({ app }) => {
@@ -65,10 +45,13 @@ test('a bad settings value is a Warning that does not block Apply', async ({ app
   await edit.open()
 
   await edit.replaceText(
-    JSON.stringify({ entities: [{ name: 'a', dependencies: [] }], settings: { nodeSize: 'huge' } }),
+    JSON.stringify({
+      entities: [{ name: 'a', dependencies: [] }],
+      settings: { fileExtensions: '.dat' },
+    }),
   )
 
-  await expect(edit.problems).toContainText('nodeSize')
+  await expect(edit.problems).toContainText('fileExtensions')
   await expect(edit.apply).toBeEnabled()
   await edit.apply.click()
   await expect(edit.dialog).toBeHidden()

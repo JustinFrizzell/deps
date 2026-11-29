@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { shallow } from 'zustand/shallow'
 import { useShallow } from 'zustand/react/shallow'
-import type { Graph, NodeSize } from '@/domain'
+import type { Graph } from '@/domain'
 import { selectResolvedTheme, useAppStore } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
@@ -33,19 +33,17 @@ function afterNextPaint(): Promise<void> {
 /** The inputs to a rebuild and layout. */
 interface LayoutKey {
   graph: Graph
-  nodeSize: NodeSize
   fileExtensions: readonly string[]
 }
 
 const isDrawn = (drawn: LayoutKey | null, wanted: LayoutKey) =>
   drawn !== null &&
   drawn.graph === wanted.graph &&
-  drawn.nodeSize === wanted.nodeSize &&
   shallow(drawn.fileExtensions, wanted.fileExtensions)
 
 const wantedLayout = (): LayoutKey => {
   const { graph, settings } = useAppStore.getState()
-  return { graph, nodeSize: settings.nodeSize, fileExtensions: settings.fileExtensions }
+  return { graph, fileExtensions: settings.fileExtensions }
 }
 
 function fitView(cy: Core, animate: boolean) {
@@ -72,7 +70,6 @@ function fitView(cy: Core, animate: boolean) {
 export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const graph = useAppStore((s) => s.graph)
   const theme = useAppStore(selectResolvedTheme)
-  const nodeSize = useAppStore((s) => s.settings.nodeSize)
   const fileExtensions = useAppStore(useShallow((s) => s.settings.fileExtensions))
   const colourRules = useAppStore((s) => s.settings.colourRules)
   const selectedId = useAppStore((s) => s.selectedId)
@@ -177,7 +174,7 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     // Colour rules only restyle, so read them here rather than re-laying out when they change.
     const { colourRules } = useAppStore.getState().settings
     const nodes = graph.entities.map((entity) =>
-      nodeData(entity.name, tokens, { nodeSize, fileExtensions, colourRules }),
+      nodeData(entity.name, tokens, { fileExtensions, colourRules }),
     )
     const edges = graph.dependencies.map((d) => ({ source: d.upstream, target: d.downstream }))
     const painted = isLargeLayout(nodes.length) ? afterNextPaint() : Promise.resolve()
@@ -191,13 +188,13 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
         cy.add(toElements(graph, nodes, structuredClone(positions)))
       })
       fitView(cy, false)
-      drawnNow.current = { graph, nodeSize, fileExtensions }
+      drawnNow.current = { graph, fileExtensions }
       setDrawn(drawnNow.current)
     })
     return () => {
       cancelled = true
     }
-  }, [cy, graph, nodeSize, fileExtensions])
+  }, [cy, graph, fileExtensions])
 
   // Highlight: classes only, so the viewport never moves.
   useEffect(() => {
@@ -205,6 +202,6 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     applyHighlight(cy, highlightFor(drawn.graph, selectedId, traceMode, searchQuery))
   }, [cy, drawn, selectedId, traceMode, searchQuery])
 
-  const layoutPending = !isDrawn(drawn, { graph, nodeSize, fileExtensions })
+  const layoutPending = !isDrawn(drawn, { graph, fileExtensions })
   return { largeLayoutPending: layoutPending && isLargeLayout(graph.entities.length) }
 }

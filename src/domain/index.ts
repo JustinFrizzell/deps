@@ -10,14 +10,12 @@ export { matchEntities } from './search'
 export type * from './types'
 export {
   DEFAULT_SETTINGS,
-  NODE_SIZES,
   PALETTE_COLOURS,
   patchSettingsText,
   resolveSettings,
   settingsOverrides,
   type ColourRule,
   type KnownSettings,
-  type NodeSize,
   type PaletteColour,
   type ResolvedSettings,
   type Settings,

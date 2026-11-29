@@ -26,7 +26,7 @@ _Avoid_: connected
 
 **Colour rule**: A palette colour's match text, together with whether the rule is enabled and its place in the priority order. Each palette colour has exactly one rule. An entity matches when its full name contains the text, ignoring case. Blank or disabled rules match nothing. When several rules match, the first in priority order wins.
 
-**Settings**: The user's display preferences, such as colour rules and node size. Stored in the document's `settings` object, which only holds overrides of the defaults. The light/dark theme is not one of them; it is a preference of the browser.
+**Settings**: The user's display preferences, such as colour rules and file extensions. Stored in the document's `settings` object, which only holds overrides of the defaults. The light/dark theme is not one of them; it is a preference of the browser.
 
 **Applying**: Committing edited document JSON so the graph shows it. Edits have no effect until they are applied.
 
