@@ -13,7 +13,7 @@ import type { ThemeTokens } from './themeTokens'
 
 export const FONT_FAMILY = 'Geist Variable, sans-serif'
 
-export const NODE = { lineHeight: 1.35, stripe: 5 }
+export const NODE = { lineHeight: 1.35, stripe: 10 }
 
 const SIZES: Record<NodeSize, { fontSize: number; paddingX: number; paddingY: number }> = {
   small: { fontSize: 10, paddingX: 10, paddingY: 7 },

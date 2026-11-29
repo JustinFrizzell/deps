@@ -88,7 +88,7 @@
   --palette-purple: #7c4ddb;
   --palette-teal: #0f9488;
   /* The graph's selection ring and traced edges. */
-  --graph-ring: oklch(0.546 0.245 262.881);
+  --graph-ring: oklch(51.357% 0.00343 264.65);
   --graph-undocumented: oklch(0.967 0.001 286.375);
 }
 
@@ -130,7 +130,7 @@
   --palette-blue: #5b93f5;
   --palette-purple: #a07cf0;
   --palette-teal: #2cc4b5;
-  --graph-ring: oklch(0.707 0.165 254.624);
+  --graph-ring: oklch(95.815% 0.00011 271.152);
   --graph-undocumented: oklch(0.18 0.002 286);
 }
 
