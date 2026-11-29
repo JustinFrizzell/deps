@@ -13,7 +13,10 @@ _Avoid_: missing entity, unknown dependency
 
 **Downstream**: The entities that depend on a given entity, directly or transitively.
 
-**Connected**: An entity's upstream and downstream entities together.
+**Both directions**: An entity's **Upstream** and **Downstream** entities together.
+_Avoid_: connected
+
+**All connected**: Every entity reachable from a given entity by following **Dependency** links in either direction, forming its connected island.
 
 **Display name**: The part of an entity's name after the last `.`. A known file extension (for example `.xlsx`) does not count as that `.`.
 
@@ -39,4 +42,4 @@ _Avoid_: missing entity, unknown dependency
 
 **Selected entity**: The entity the user last clicked. Trace modes act on it.
 
-**Trace mode**: One of upstream, downstream or connected. When on, it emphasises the selected entity together with its upstream entities, its downstream entities, or both, all the way through the graph. At most one trace mode is on at a time.
+**Trace mode**: One of **Upstream**, **Downstream**, **Both directions** or **All connected**. When on, it emphasises the **Selected entity** together with the entities matching that mode, all the way through the graph. At most one trace mode is on at a time.

@@ -44,8 +44,8 @@ describe('trace', () => {
     ])
   })
 
-  it('connected is upstream and downstream together, without edges that bypass the entity', () => {
-    const result = trace(graph, 'stg.b', 'connected')
+  it('both-directions is upstream and downstream together, without edges that bypass the entity', () => {
+    const result = trace(graph, 'stg.b', 'both-directions')
 
     expect(sorted(result.entities)).toEqual(['lookup', 'mart.x', 'raw.b', 'report', 'stg.b'])
     // raw.b -> mart.x joins an upstream entity to a downstream one without passing through stg.b.
@@ -57,6 +57,40 @@ describe('trace', () => {
     ])
   })
 
+  it('all-connected follows dependencies in either direction across the whole connected island', () => {
+    const result = trace(graph, 'stg.b', 'all-connected')
+
+    expect(sorted(result.entities)).toEqual([
+      'lookup',
+      'mart.x',
+      'raw.a',
+      'raw.b',
+      'report',
+      'stg.a',
+      'stg.b',
+    ])
+    expect(edges(result)).toEqual([
+      'lookup->stg.b',
+      'mart.x->report',
+      'raw.a->stg.a',
+      'raw.b->mart.x',
+      'raw.b->stg.b',
+      'stg.a->mart.x',
+      'stg.b->mart.x',
+    ])
+  })
+
+  it('an isolated entity traces to itself alone in all-connected mode', () => {
+    const isolatedGraph: Graph = {
+      entities: [...graph.entities, { name: 'solo' }],
+      dependencies: graph.dependencies,
+    }
+    const result = trace(isolatedGraph, 'solo', 'all-connected')
+
+    expect(sorted(result.entities)).toEqual(['solo'])
+    expect(result.dependencies).toEqual([])
+  })
+
   it('an entity with no dependencies traces to itself alone', () => {
     const result = trace(graph, 'raw.a', 'upstream')
 
@@ -65,7 +99,7 @@ describe('trace', () => {
   })
 
   it('an entity missing from the graph traces to nothing', () => {
-    const result = trace(graph, 'gone', 'connected')
+    const result = trace(graph, 'gone', 'both-directions')
 
     expect(sorted(result.entities)).toEqual([])
     expect(result.dependencies).toEqual([])

@@ -1,9 +1,10 @@
 import {
-  ArrowLeftToLine,
-  ArrowRightToLine,
+  ArrowLeft,
+  ArrowLeftRight,
+  ArrowRight,
+  DiagramFlowHorizontal,
   Maximize,
   Minus,
-  Network,
   Plus,
   type LucideIcon,
 } from 'lucide-react'
@@ -17,9 +18,10 @@ import { useAppStore, type TraceMode } from '@/store'
 const ZOOM_STEP = 1.25
 
 const TRACE_MODES: { mode: TraceMode; label: string; icon: LucideIcon }[] = [
-  { mode: 'upstream', label: 'Upstream', icon: ArrowLeftToLine },
-  { mode: 'connected', label: 'Connected', icon: Network },
-  { mode: 'downstream', label: 'Downstream', icon: ArrowRightToLine },
+  { mode: 'upstream', label: 'Upstream', icon: ArrowLeft },
+  { mode: 'downstream', label: 'Downstream', icon: ArrowRight },
+  { mode: 'both-directions', label: 'Both directions', icon: ArrowLeftRight },
+  { mode: 'all-connected', label: 'All connected', icon: DiagramFlowHorizontal },
 ]
 
 function ControlButton({
@@ -43,7 +45,7 @@ function ControlButton({
   )
 }
 
-/** Upstream, Connected and Downstream: at most one on, and only with a Selected entity. */
+/** Upstream, Downstream, Both directions and All connected: at most one on, and only with a Selected entity. */
 function TraceToggles() {
   const hasSelection = useAppStore((s) => s.selectedId !== null)
   const traceMode = useAppStore((s) => s.traceMode)

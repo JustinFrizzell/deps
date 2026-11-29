@@ -80,14 +80,21 @@ test('the selected entity has an outline ring', async ({ app }) => {
   expect(other.outlineWidth).toBe(0)
 })
 
-test('trace toggles are disabled until an entity is selected', async ({ app }) => {
+const TRACE_TOGGLES = ['Upstream', 'Downstream', 'Both directions', 'All connected']
+
+test('trace toggles are disabled until an entity is selected and appear in order', async ({
+  app,
+}) => {
   await open(app)
 
-  for (const name of ['Upstream', 'Connected', 'Downstream']) {
-    await expect(toggle(app, name)).toBeDisabled()
+  const radios = controls(app).getByRole('radio')
+  await expect(radios).toHaveCount(TRACE_TOGGLES.length)
+  for (const [i, name] of TRACE_TOGGLES.entries()) {
+    await expect(radios.nth(i)).toHaveAccessibleName(name)
+    await expect(radios.nth(i)).toBeDisabled()
   }
   await clickEntity(app, 'stg.a')
-  for (const name of ['Upstream', 'Connected', 'Downstream']) {
+  for (const name of TRACE_TOGGLES) {
     await expect(toggle(app, name)).toBeEnabled()
   }
 })
@@ -96,7 +103,7 @@ test('each trace toggle has a tooltip', async ({ app }) => {
   await open(app)
   await clickEntity(app, 'stg.a')
 
-  for (const name of ['Upstream', 'Connected', 'Downstream']) {
+  for (const name of TRACE_TOGGLES) {
     await toggle(app, name).hover()
     await expect(app.page.getByRole('tooltip')).toHaveText(name)
     await app.page.mouse.move(0, 0, { steps: 5 })
@@ -149,12 +156,26 @@ test('switching trace mode replaces the previous one; toggling it off clears the
       edges: ['mart.x->mart.report', 'stg.a->mart.x'],
     })
 
-  await toggle(app, 'Connected').click()
+  await toggle(app, 'Both directions').click()
   await expect
     .poll(() => unfaded(app))
     .toEqual({
       nodes: ['mart.report', 'mart.x', 'raw.a', 'stg.a'],
       edges: ['mart.x->mart.report', 'raw.a->stg.a', 'stg.a->mart.x'],
+    })
+
+  await toggle(app, 'All connected').click()
+  await expect
+    .poll(() => unfaded(app))
+    .toEqual({
+      nodes: ['mart.report', 'mart.x', 'raw.a', 'raw.b', 'stg.a', 'stg.b'],
+      edges: [
+        'mart.x->mart.report',
+        'raw.a->stg.a',
+        'raw.b->stg.b',
+        'stg.a->mart.x',
+        'stg.b->mart.x',
+      ],
     })
 
   // The trace follows a new selection.
@@ -163,8 +184,8 @@ test('switching trace mode replaces the previous one; toggling it off clears the
     .poll(async () => (await unfaded(app)).nodes)
     .toEqual(['other.source', 'other.target'])
 
-  await toggle(app, 'Connected').click()
-  await expect(toggle(app, 'Connected')).not.toBeChecked()
+  await toggle(app, 'All connected').click()
+  await expect(toggle(app, 'All connected')).not.toBeChecked()
   await expect.poll(async () => (await unfaded(app)).nodes).toHaveLength(DOCUMENT.entities.length)
 })
 
