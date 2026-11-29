@@ -6,7 +6,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { hasErrors } from '@/domain'
 import { useAppStore } from '@/store'
 import { ColourRulesEditor } from './ColourRulesEditor'
-import { NodeSizePicker } from './NodeSizePicker'
 
 /**
  * The top bar's Settings button and the panel it opens. Changes apply live and are written into
@@ -15,7 +14,6 @@ import { NodeSizePicker } from './NodeSizePicker'
  */
 export function SettingsButton() {
   const blocked = useAppStore((s) => hasErrors(s.diagnostics))
-  const nodeSizeId = useId()
   const colourRulesId = useId()
   return (
     <Popover>
@@ -44,12 +42,6 @@ export function SettingsButton() {
             <p className="text-xs text-muted-foreground">
               Matches anywhere in the full name, ignoring case. The first match in this order wins.
             </p>
-          </section>
-          <section className="flex items-center justify-between">
-            <h3 id={nodeSizeId} className="text-sm font-semibold">
-              Node size
-            </h3>
-            <NodeSizePicker aria-labelledby={nodeSizeId} />
           </section>
         </fieldset>
       </PopoverContent>

@@ -13,7 +13,7 @@ test('the default document renders raw.orders feeding mart.orders, left to right
 
   const raw = nodes.find((n) => n.id === 'raw.orders')!
   const mart = nodes.find((n) => n.id === 'mart.orders')!
-  expect(raw.label).toBe('orders\nraw')
+  expect(raw.label).toBe('orders')
   expect(raw.renderedPosition.x).toBeLessThan(mart.renderedPosition.x)
 
   const viewport = app.page.viewportSize()!

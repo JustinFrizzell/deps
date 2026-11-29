@@ -273,25 +273,25 @@ describe('loadDocument diagnostic cap', () => {
 
 describe('loadDocument settings', () => {
   it('returns the effective Settings', () => {
-    const text = JSON.stringify({ entities: [], settings: { nodeSize: 'small' } })
+    const text = JSON.stringify({ entities: [], settings: { fileExtensions: ['.dat'] } })
 
     expect(loadDocument(text).settings).toMatchObject({
-      nodeSize: 'small',
+      fileExtensions: ['.dat'],
       colourRules: expect.any(Array),
     })
   })
 
   it('reports a bad settings value as a Warning on that value, and applies the default', () => {
-    const text = '{ "entities": [], "settings": { "nodeSize": "huge" } }'
+    const text = '{ "entities": [], "settings": { "fileExtensions": ".dat" } }'
 
     const result = loadDocument(text)
 
-    expect(result.settings.nodeSize).toBe('medium')
+    expect(result.settings.fileExtensions).toContain('.csv')
     expect(result.diagnostics).toEqual([
       {
         severity: 'warning',
-        message: expect.stringContaining('nodeSize'),
-        range: { offset: text.indexOf('"huge"'), length: '"huge"'.length },
+        message: expect.stringContaining('fileExtensions'),
+        range: { offset: text.indexOf('".dat"'), length: '".dat"'.length },
       },
     ])
   })

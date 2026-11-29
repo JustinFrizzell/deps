@@ -4,7 +4,6 @@ import {
   displayName,
   type ColourRule,
   type Graph,
-  type NodeSize,
   type PaletteColour,
 } from '@/domain'
 import type { ElementDefinition } from './cytoscape'
@@ -13,13 +12,17 @@ import type { ThemeTokens } from './themeTokens'
 
 export const FONT_FAMILY = 'Geist Variable, sans-serif'
 
-export const NODE = { lineHeight: 1.35, stripe: 10 }
-
-const SIZES: Record<NodeSize, { fontSize: number; paddingX: number; paddingY: number }> = {
-  small: { fontSize: 10, paddingX: 10, paddingY: 7 },
-  medium: { fontSize: 12, paddingX: 14, paddingY: 10 },
-  large: { fontSize: 15, paddingX: 18, paddingY: 13 },
+export const NODE = {
+  fontSize: 12,
+  lineHeight: 1.35,
+  paddingX: 14,
+  paddingY: 15,
+  stripe: 10,
+  minWidth: 200,
+  maxWidth: 300,
 }
+
+const MAX_TEXT_WIDTH = NODE.maxWidth - NODE.paddingX * 2 - NODE.stripe
 
 export interface NodeData {
   id: string
@@ -43,6 +46,19 @@ function textWidth(text: string, weight: number, fontSize: number) {
   return measureContext.measureText(text).width
 }
 
+function truncateLeading(text: string, maxWidth: number, fontSize: number): string {
+  if (textWidth(text, 600, fontSize) <= maxWidth) return text
+  const ellipsis = '…'
+  if (textWidth(ellipsis, 600, fontSize) >= maxWidth) return ellipsis
+  for (let i = 1; i < text.length; i++) {
+    const suffix = text.slice(i).replace(/^ +/, '')
+    if (!suffix) return ellipsis
+    const candidate = ellipsis + suffix
+    if (textWidth(candidate, 600, fontSize) <= maxWidth) return candidate
+  }
+  return ellipsis
+}
+
 function stripe(colour: string) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="${colour}"/></svg>`
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
@@ -64,7 +80,6 @@ export function nodeAppearance(
 
 /** Settings that change a node's label or size, and so need a fresh layout. */
 export interface LayoutSettings {
-  nodeSize: NodeSize
   fileExtensions: readonly string[]
 }
 
@@ -72,21 +87,21 @@ export function nodeData(
   name: string,
   tokens: ThemeTokens,
   {
-    nodeSize,
     fileExtensions,
     colourRules,
   }: LayoutSettings & { colourRules: readonly ColourRule[] } = DEFAULT_SETTINGS,
 ): NodeData {
-  const size = SIZES[nodeSize]
-  const parts = displayName(name, fileExtensions)
-  const lines = parts.namespace ? [parts.displayName, parts.namespace] : [parts.displayName]
-  const width = Math.max(...lines.map((line) => textWidth(line, 600, size.fontSize)))
+  const { displayName: labelText } = displayName(name, fileExtensions)
+  const label = truncateLeading(labelText, MAX_TEXT_WIDTH, NODE.fontSize)
+  const naturalWidth = Math.ceil(
+    textWidth(label, 600, NODE.fontSize) + NODE.paddingX * 2 + NODE.stripe,
+  )
   return {
     id: name,
-    label: lines.join('\n'),
-    width: Math.ceil(width + size.paddingX * 2 + NODE.stripe),
-    height: Math.ceil(lines.length * size.fontSize * NODE.lineHeight + size.paddingY * 2),
-    fontSize: size.fontSize,
+    label,
+    width: Math.min(NODE.maxWidth, Math.max(NODE.minWidth, naturalWidth)),
+    height: Math.ceil(NODE.fontSize * NODE.lineHeight + NODE.paddingY * 2),
+    fontSize: NODE.fontSize,
     ...nodeAppearance(name, tokens, colourRules),
   }
 }

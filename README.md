@@ -68,7 +68,6 @@ errors:
 
 | Key              | Value                                                                     | Default                       |
 | ---------------- | ------------------------------------------------------------------------- | ----------------------------- |
-| `nodeSize`       | `"small"`, `"medium"` or `"large"`                                        | `"medium"`                    |
 | `fileExtensions` | Suffixes that don't split a Display name, e.g. `[".csv"]` (replaces list) | `.xlsx .csv .json …` (17)     |
 | `colourRules`    | Six `{ "colour", "match", "enabled" }` rules, one per Palette colour      | bronze, silver, gold matching |
 
