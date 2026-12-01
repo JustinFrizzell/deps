@@ -13,10 +13,12 @@ const OVERSCAN = 5
  */
 export function SearchResults({
   matches,
+  isBlank = false,
   onPick,
   className,
 }: {
   matches: readonly string[]
+  isBlank?: boolean
   onPick(name: string): void
   className?: string
 }) {
@@ -24,6 +26,9 @@ export function SearchResults({
   const [scrollTop, setScrollTop] = useState(0)
   const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN)
   const last = Math.min(matches.length, first + VISIBLE_ROWS + 2 * OVERSCAN)
+  const countLabel = isBlank
+    ? `${matches.length} ${matches.length === 1 ? 'entity' : 'entities'}`
+    : `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}`
 
   return (
     <div
@@ -35,7 +40,7 @@ export function SearchResults({
       onMouseDown={(event) => event.preventDefault()}
     >
       <div className="border-b px-3 py-2 text-xs text-muted-foreground" aria-live="polite">
-        {matches.length} {matches.length === 1 ? 'match' : 'matches'}
+        {countLabel}
       </div>
       {matches.length > 0 && (
         <div

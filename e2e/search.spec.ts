@@ -140,6 +140,32 @@ test('Enter picks the first match', async ({ app }) => {
   await expect(results(app)).toBeHidden()
 })
 
+test('a blank focused search box lists all entities without highlighting the graph', async ({
+  app,
+}) => {
+  await open(app)
+
+  await searchBox(app).focus()
+
+  await expect(app.page.getByText(`${DOCUMENT.entities.length} entities`)).toBeVisible()
+  await expect(results(app).getByRole('listitem')).toHaveText([
+    /^customers\s*raw$/,
+    /^customers\s*stg$/,
+    /^order_summary\s*mart$/,
+    /^orders\s*raw$/,
+    /^orders\s*stg$/,
+  ])
+  await expect.poll(() => unfadedNodes(app)).toHaveLength(DOCUMENT.entities.length)
+
+  // Enter does nothing while blank; Escape closes the dropdown.
+  await searchBox(app).press('Enter')
+  expect(await selected(app)).toEqual([])
+  await expect(results(app)).toBeVisible()
+
+  await searchBox(app).press('Escape')
+  await expect(results(app)).toBeHidden()
+})
+
 test('Esc clears the search but keeps the selection', async ({ app }) => {
   await open(app)
   await searchBox(app).fill('stg.')
