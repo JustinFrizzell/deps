@@ -11,28 +11,30 @@ import {
 } from 'lucide-react'
 import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
+import { Kbd } from '@/components/ui/kbd'
 import { Separator } from '@/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useGraphController } from '@/graph'
 import { focusTarget, useAppStore, type TraceMode } from '@/store'
+import { useCanvasShortcuts, ZOOM_STEP } from './useCanvasShortcuts'
 
-const ZOOM_STEP = 1.25
-
-const TRACE_MODES: { mode: TraceMode; label: string; icon: LucideIcon }[] = [
-  { mode: 'upstream', label: 'Upstream', icon: ArrowLeft },
-  { mode: 'downstream', label: 'Downstream', icon: ArrowRight },
-  { mode: 'both-directions', label: 'Both directions', icon: ArrowLeftRight },
-  { mode: 'all-connected', label: 'All connected', icon: DiagramFlowHorizontal },
+const TRACE_MODES: { mode: TraceMode; label: string; shortcut: string; icon: LucideIcon }[] = [
+  { mode: 'upstream', label: 'Upstream', shortcut: 'A', icon: ArrowLeft },
+  { mode: 'downstream', label: 'Downstream', shortcut: 'D', icon: ArrowRight },
+  { mode: 'both-directions', label: 'Both directions', shortcut: 'W', icon: ArrowLeftRight },
+  { mode: 'all-connected', label: 'All connected', shortcut: 'S', icon: DiagramFlowHorizontal },
 ]
 
 function ControlButton({
   label,
+  shortcut,
   icon: Icon,
   onClick,
   disabled,
 }: {
   label: string
+  shortcut: string
   icon: LucideIcon
   onClick: () => void
   disabled?: boolean
@@ -50,7 +52,10 @@ function ControlButton({
           <Icon aria-hidden />
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="left">{label}</TooltipContent>
+      <TooltipContent side="left">
+        {label}
+        <Kbd>{shortcut}</Kbd>
+      </TooltipContent>
     </Tooltip>
   )
 }
@@ -69,6 +74,7 @@ function FocusButton() {
   return (
     <ControlButton
       label="Focus"
+      shortcut="F"
       icon={Focus}
       disabled={target === null}
       onClick={() => {
@@ -92,7 +98,7 @@ function TraceToggles() {
       onValueChange={(value) => setTraceMode((value || null) as TraceMode | null)}
       disabled={!hasSelection}
     >
-      {TRACE_MODES.map(({ mode, label, icon: Icon }) => (
+      {TRACE_MODES.map(({ mode, label, shortcut, icon: Icon }) => (
         <Tooltip key={mode}>
           <TooltipTrigger asChild>
             {/* TooltipTrigger replaces data-state, so show "on" from aria-checked instead. */}
@@ -104,7 +110,10 @@ function TraceToggles() {
               <Icon aria-hidden />
             </ToggleGroupItem>
           </TooltipTrigger>
-          <TooltipContent side="left">{label}</TooltipContent>
+          <TooltipContent side="left">
+            {label}
+            <Kbd>{shortcut}</Kbd>
+          </TooltipContent>
         </Tooltip>
       ))}
     </ToggleGroup>
@@ -114,6 +123,7 @@ function TraceToggles() {
 /** The vertical stack at the bottom right of the canvas. */
 export function CanvasControls() {
   const graph = useGraphController()
+  useCanvasShortcuts()
   return (
     <TooltipProvider>
       <div
@@ -122,9 +132,24 @@ export function CanvasControls() {
         aria-orientation="vertical"
         className="absolute right-4 bottom-4 flex flex-col items-center gap-1 rounded-2xl border bg-background/85 p-1 shadow-lg backdrop-blur-md"
       >
-        <ControlButton label="Zoom in" icon={Plus} onClick={() => graph.zoomBy(ZOOM_STEP)} />
-        <ControlButton label="Zoom out" icon={Minus} onClick={() => graph.zoomBy(1 / ZOOM_STEP)} />
-        <ControlButton label="Reset to fit" icon={Maximize} onClick={() => graph.fit()} />
+        <ControlButton
+          label="Zoom in"
+          shortcut="+"
+          icon={Plus}
+          onClick={() => graph.zoomBy(ZOOM_STEP)}
+        />
+        <ControlButton
+          label="Zoom out"
+          shortcut="-"
+          icon={Minus}
+          onClick={() => graph.zoomBy(1 / ZOOM_STEP)}
+        />
+        <ControlButton
+          label="Reset to fit"
+          shortcut="0"
+          icon={Maximize}
+          onClick={() => graph.fit()}
+        />
         <FocusButton />
         <Separator className="my-1 w-6!" />
         <TraceToggles />
