@@ -84,7 +84,6 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const searchQuery = useAppStore((s) => s.searchQuery)
   const registerController = useRegisterGraphController()
   const [cy, setCy] = useState<Core | null>(null)
-  const layoutPositions = useRef<Positions>({})
   const fullLayoutCache = useRef<{
     graph: Graph
     fileExtensions: readonly string[]
@@ -145,16 +144,6 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
           pendingCentreId.current = id
         }
       },
-      resetLayout: () => {
-        // Cytoscape keeps the position object it is given and mutates it on drag, so pass copies.
-        cy.batch(() => {
-          cy.nodes().forEach((node) => {
-            const position = layoutPositions.current[node.id()]
-            if (position) node.position({ ...position })
-          })
-        })
-        fitView(cy, true)
-      },
     })
     const uninstallTestHandle = installTestHandle(cy, () =>
       isDrawn(drawnNow.current, wantedLayout()),
@@ -209,7 +198,6 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
         : null
 
     const applyPositions = (positions: Positions) => {
-      layoutPositions.current = positions
       cy.batch(() => {
         cy.elements().remove()
         cy.add(toElements(activeGraph, nodes, structuredClone(positions)))

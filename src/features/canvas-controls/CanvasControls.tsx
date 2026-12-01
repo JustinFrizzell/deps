@@ -124,7 +124,7 @@ export function CanvasControls() {
       >
         <ControlButton label="Zoom in" icon={Plus} onClick={() => graph.zoomBy(ZOOM_STEP)} />
         <ControlButton label="Zoom out" icon={Minus} onClick={() => graph.zoomBy(1 / ZOOM_STEP)} />
-        <ControlButton label="Reset to fit" icon={Maximize} onClick={() => graph.resetLayout()} />
+        <ControlButton label="Reset to fit" icon={Maximize} onClick={() => graph.fit()} />
         <FocusButton />
         <Separator className="my-1 w-6!" />
         <TraceToggles />

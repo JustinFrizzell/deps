@@ -36,7 +36,7 @@ async function nodeIds(app: App) {
   return (await app.graph()).nodes.map((n) => n.id).sort()
 }
 
-test('Focus narrows to traced entities, allows further narrowing, and exits on canvas click', async ({
+test('Focus narrows to traced entities, allows further narrowing, and stays active on canvas click', async ({
   app,
 }) => {
   await open(app)
@@ -65,13 +65,14 @@ test('Focus narrows to traced entities, allows further narrowing, and exits on c
   await expect.poll(() => nodeIds(app)).toEqual(['raw.orders', 'staging.orders'])
   await expect(focusPill(app)).toContainText('Focused · 2 of 6')
 
-  // Turning trace off keeps the frozen Focus active.
-  await traceToggle(app, 'Upstream').click()
+  // Clicking empty canvas clears selection and trace without exiting Focus.
+  await clickEmptyCanvas(app)
   await expect(focusPill(app)).toContainText('Focused · 2 of 6')
   await expect.poll(() => nodeIds(app)).toEqual(['raw.orders', 'staging.orders'])
+  await expect(traceToggle(app, 'Upstream')).toBeDisabled()
 
-  // Clicking empty canvas exits Focus and restores all entities.
-  await clickEmptyCanvas(app)
+  // Clicking × on the Focus pill exits Focus and restores all entities.
+  await focusPill(app).getByRole('button', { name: 'Exit focus' }).click()
   await expect(focusPill(app)).toBeHidden()
   await expect.poll(() => nodeIds(app)).toHaveLength(6)
 })
