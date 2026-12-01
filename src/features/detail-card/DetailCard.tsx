@@ -11,7 +11,6 @@ import {
 } from 'lucide-react'
 import { useMemo, useRef, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { ColourBadge } from '@/components/palette'
 import { Button } from '@/components/ui/button'
 import { colourFor, displayName, entityDetails, type Json } from '@/domain'
 import { useSelectAndCentre } from '@/features/selection'
@@ -168,6 +167,12 @@ export function DetailCard() {
     >
       <header
         {...headerProps}
+        data-colour={colour ?? undefined}
+        style={
+          colour
+            ? { backgroundColor: `color-mix(in oklch, var(--palette-${colour}) 16%, transparent)` }
+            : undefined
+        }
         title="Drag to move · Double-click to reset"
         className={cn(
           'flex shrink-0 items-start gap-2 border-b px-4 py-3',
@@ -178,17 +183,13 @@ export function DetailCard() {
         <div className="min-w-0 flex-1">
           <div className="truncate text-xs text-muted-foreground">{details.namespace || '—'}</div>
           <h2 className="text-base leading-tight font-semibold break-all">{details.displayName}</h2>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-            {colour && <ColourBadge colour={colour} />}
-            {details.undocumented && (
+          {details.undocumented && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
               <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground italic">
                 Undocumented
               </span>
-            )}
-            <span className="rounded-full border px-2 py-0.5 text-muted-foreground">
-              {details.upstreamCount} upstream · {details.downstreamCount} downstream
-            </span>
-          </div>
+            </div>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           <Button

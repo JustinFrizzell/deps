@@ -44,8 +44,7 @@ test('the card is hidden until the first hover, then shows the last hovered enti
   await expect(card(app).getByRole('heading', { level: 2 })).toHaveText('orders')
   await expect(card(app)).toContainText('stg')
   await expect(card(app)).toContainText('Cleaned orders')
-  await expect(card(app)).toContainText('2 upstream')
-  await expect(card(app)).toContainText('2 downstream')
+  await expect(card(app)).toContainText('2 in · 1 out')
   await expect(card(app).getByRole('row', { name: 'owner.team' })).toContainText('data')
   await expect(card(app).getByRole('row', { name: 'owner.team' })).not.toContainText('"data"')
   await expect(card(app).getByRole('row', { name: 'tags' }).getByRole('listitem')).toHaveText([
@@ -121,7 +120,7 @@ test('clicking a "Depends on" or "Used by" link selects and centres that entity'
   await expect.poll(() => centred('mart.x')).toBe(true)
 })
 
-test('the card shows the colour from the first matching Colour rule', async ({ app }) => {
+test('the card header reflects the colour from the first matching Colour rule', async ({ app }) => {
   await app.open()
   await app.apply(
     JSON.stringify({
@@ -131,10 +130,17 @@ test('the card shows the colour from the first matching Colour rule', async ({ a
       ],
     }),
   )
+  const header = card(app).locator('header')
   await hover(app, 'gold.sales')
-  await expect(card(app)).toContainText('Gold')
+  await expect(header).toHaveAttribute('data-colour', 'gold')
+  const goldBg = await header.evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(goldBg).not.toBe('rgba(0, 0, 0, 0)')
+
   await hover(app, 'silver.orders')
-  await expect(card(app)).toContainText('Silver')
+  await expect(header).toHaveAttribute('data-colour', 'silver')
+  const silverBg = await header.evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(silverBg).not.toBe('rgba(0, 0, 0, 0)')
+  expect(silverBg).not.toBe(goldBg)
 })
 
 test('URL string properties and URL array items render as external links', async ({ app }) => {
