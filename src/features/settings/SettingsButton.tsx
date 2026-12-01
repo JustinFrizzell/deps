@@ -1,7 +1,19 @@
-import { Settings2 } from 'lucide-react'
-import { useId } from 'react'
+import { Settings2, Trash2 } from 'lucide-react'
+import { useId, useState } from 'react'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { hasErrors } from '@/domain'
 import { useAppStore } from '@/store'
@@ -14,9 +26,12 @@ import { ColourRulesEditor } from './ColourRulesEditor'
  */
 export function SettingsButton() {
   const blocked = useAppStore((s) => hasErrors(s.diagnostics))
+  const storageAvailable = useAppStore((s) => s.storageAvailable)
+  const clearBrowserData = useAppStore((s) => s.clearBrowserData)
+  const [open, setOpen] = useState(false)
   const colourRulesId = useId()
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <Tooltip>
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
@@ -44,6 +59,47 @@ export function SettingsButton() {
             </p>
           </section>
         </fieldset>
+        <Separator />
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold">Browser data</h3>
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-xs text-muted-foreground">
+              {storageAvailable
+                ? 'Deletes all saved Local edits across documents and resets the theme preference.'
+                : 'Browser storage is unavailable.'}
+            </p>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="sm" disabled={!storageAvailable}>
+                  <Trash2 aria-hidden />
+                  Clear browser data
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Clear browser data?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This deletes all saved Local edits across every dep2 document and resets your
+                    light/dark theme preference to match your system. The current view will reset to
+                    the original document. You can't undo this.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="destructive"
+                    onClick={() => {
+                      clearBrowserData()
+                      setOpen(false)
+                    }}
+                  >
+                    Clear
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </section>
       </PopoverContent>
     </Popover>
   )

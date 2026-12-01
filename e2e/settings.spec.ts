@@ -57,3 +57,37 @@ test('a bad settings value is a Warning that does not block Apply', async ({ app
   await expect(edit.dialog).toBeHidden()
   await expect.poll(async () => (await app.graph()).nodes.map((n) => n.id)).toEqual(['a'])
 })
+
+test.describe('Clear browser data in Settings', () => {
+  test.use({ colorScheme: 'light' })
+
+  test('clears all dep2 localStorage entries and resets the document and theme', async ({
+    app,
+  }) => {
+    await app.open()
+    const originalCount = (await app.graph()).nodes.length
+    await app.apply(JSON.stringify({ entities: [{ name: 'only_one', dependencies: [] }] }))
+    await app.page.getByRole('button', { name: 'Switch to dark theme' }).click()
+    await app.page.evaluate(() => {
+      localStorage.setItem('dep2:local-edits:other-doc', '{"entities":[]}')
+      localStorage.setItem('unrelated-key', 'keep')
+    })
+
+    await expect(app.page.locator('html')).toHaveClass(/\bdark\b/)
+    await expect.poll(async () => (await app.graph()).nodes.map((n) => n.id)).toEqual(['only_one'])
+
+    await app.page.getByRole('button', { name: 'Settings' }).click()
+    await app.page.getByRole('button', { name: 'Clear browser data' }).click()
+    const dialog = app.page.getByRole('alertdialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('Local edits')
+    await expect(dialog).toContainText('theme')
+    await dialog.getByRole('button', { name: 'Clear' }).click()
+
+    await expect(app.page.locator('html')).not.toHaveClass(/\bdark\b/)
+    await expect.poll(async () => (await app.graph()).nodes.length).toBe(originalCount)
+    const remainingKeys = await app.page.evaluate(() => Object.keys(localStorage))
+    expect(remainingKeys.filter((k) => k.startsWith('dep2:'))).toEqual([])
+    expect(remainingKeys).toContain('unrelated-key')
+  })
+})

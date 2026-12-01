@@ -107,4 +107,20 @@ describe('storage', () => {
     expect(storage.available).toBe(true)
     expect(storage.get('dep2:theme')).toBe('dark')
   })
+
+  it('clearAll removes all dep2-prefixed keys and leaves other keys alone', () => {
+    const backing = memoryStorage()
+    backing.setItem('dep2:theme', 'dark')
+    backing.setItem('dep2:local-edits-index', '["abc"]')
+    backing.setItem('dep2:local-edits:abc', '{"entities":[]}')
+    backing.setItem('other-app:key', 'keep')
+    const storage = createStorage(() => backing)
+
+    storage.clearAll()
+
+    expect(backing.getItem('dep2:theme')).toBeNull()
+    expect(backing.getItem('dep2:local-edits-index')).toBeNull()
+    expect(backing.getItem('dep2:local-edits:abc')).toBeNull()
+    expect(backing.getItem('other-app:key')).toBe('keep')
+  })
 })
