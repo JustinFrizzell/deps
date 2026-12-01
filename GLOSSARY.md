@@ -43,3 +43,6 @@ _Avoid_: connected
 **Selected entity**: The entity the user last clicked. Trace modes act on it.
 
 **Trace mode**: One of **Upstream**, **Downstream**, **Both directions** or **All connected**. When on, it emphasises the **Selected entity** together with the entities matching that mode, all the way through the graph. At most one trace mode is on at a time.
+
+**Focus**: A narrowed view of the graph showing only a chosen subset of **Entities** and the **Dependencies** between them, laid out on their own.
+_Avoid_: isolate, filter

@@ -1,4 +1,4 @@
-import { CanvasControls } from '@/features/canvas-controls'
+import { CanvasControls, FocusStatus } from '@/features/canvas-controls'
 import { DetailCard } from '@/features/detail-card'
 import { LocalEditsStatus } from '@/features/local-edits'
 import { useClearSelectionOnEscape } from '@/features/selection'
@@ -17,6 +17,7 @@ export function App() {
         </main>
         <TopBar />
         <CanvasControls />
+        <FocusStatus />
         <DetailCard />
         <LocalEditsStatus />
       </div>
