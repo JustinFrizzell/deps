@@ -17,13 +17,13 @@ export interface EntityDetails {
   /** Upstream and Downstream entities, transitively, excluding the entity itself. */
   upstreamCount: number
   downstreamCount: number
-  /** Extra properties flattened to dotted keys, each with its value as JSON. */
-  properties: [key: string, value: string][]
+  /** Extra properties flattened to dotted keys, each with its raw JSON value. */
+  properties: [key: string, value: Json][]
 }
 
 const KNOWN_KEYS = new Set(['name', 'dependencies', 'description'])
 
-function flatten(prefix: string, value: Json, rows: [string, string][]) {
+function flatten(prefix: string, value: Json, rows: [string, Json][]) {
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
     const entries = Object.entries(value)
     if (entries.length > 0) {
@@ -31,7 +31,7 @@ function flatten(prefix: string, value: Json, rows: [string, string][]) {
       return
     }
   }
-  rows.push([prefix, JSON.stringify(value)])
+  rows.push([prefix, value])
 }
 
 export function entityDetails(
@@ -50,7 +50,7 @@ export function entityDetails(
   const count = (mode: 'upstream' | 'downstream') => trace(traceable, name, mode).entities.size - 1
 
   const entity = document?.entities.find((e) => e.name === name)
-  const properties: [string, string][] = []
+  const properties: [string, Json][] = []
   for (const [key, value] of Object.entries(entity ?? {})) {
     if (!KNOWN_KEYS.has(key) && value !== undefined) flatten(key, value, properties)
   }
