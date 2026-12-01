@@ -2,6 +2,7 @@ import { Workflow } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Separator } from '@/components/ui/separator'
 import { EditDataButton } from '@/features/editor'
+import { ExportButton } from '@/features/export'
 import { SearchBox } from '@/features/search'
 import { SettingsButton } from '@/features/settings'
 import { ThemeToggle } from '@/features/theme'
@@ -30,6 +31,7 @@ export function TopBar() {
           <Separator orientation="vertical" className="mx-1 h-5" />
           <EditDataButton />
           <SettingsButton />
+          <ExportButton />
           <ThemeToggle />
         </div>
       </header>
