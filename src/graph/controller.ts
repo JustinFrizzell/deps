@@ -5,7 +5,6 @@ export interface GraphController {
   fit(): void
   zoomBy(factor: number): void
   centre(id: string): void
-  resetLayout(): void
 }
 
 export interface GraphContextValue {
@@ -38,7 +37,6 @@ export function createGraphContextValue(): GraphContextValue {
       fit: () => live?.fit(),
       zoomBy: (factor) => live?.zoomBy(factor),
       centre: (id) => live?.centre(id),
-      resetLayout: () => live?.resetLayout(),
     },
     register: (implementation) => {
       live = implementation

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { shallow } from 'zustand/shallow'
 import { useShallow } from 'zustand/react/shallow'
-import type { Graph } from '@/domain'
+import { visibleGraph, type Graph } from '@/domain'
 import { selectResolvedTheme, useAppStore } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
@@ -34,16 +34,25 @@ function afterNextPaint(): Promise<void> {
 interface LayoutKey {
   graph: Graph
   fileExtensions: readonly string[]
+  focusedIds: readonly string[] | null
 }
 
 const isDrawn = (drawn: LayoutKey | null, wanted: LayoutKey) =>
   drawn !== null &&
   drawn.graph === wanted.graph &&
-  shallow(drawn.fileExtensions, wanted.fileExtensions)
+  shallow(drawn.fileExtensions, wanted.fileExtensions) &&
+  shallow(drawn.focusedIds, wanted.focusedIds)
 
 const wantedLayout = (): LayoutKey => {
-  const { graph, settings } = useAppStore.getState()
-  return { graph, fileExtensions: settings.fileExtensions }
+  const { graph, settings, focusedIds } = useAppStore.getState()
+  return { graph, fileExtensions: settings.fileExtensions, focusedIds }
+}
+
+function centreNode(cy: Core, id: string): boolean {
+  const node = cy.$id(id)
+  if (node.empty()) return false
+  cy.animate({ center: { eles: node }, duration: 300 })
+  return true
 }
 
 function fitView(cy: Core, animate: boolean) {
@@ -64,8 +73,9 @@ function fitView(cy: Core, animate: boolean) {
 
 /**
  * Owns the single Cytoscape instance. Separate effects keep each kind of change cheap:
- * rebuild + layout on Apply (graph), restyle on theme or settings, and highlight classes on
- * selection, trace or search. Returns whether a large layout is pending, for the Laying out overlay.
+ * rebuild + layout on Apply (graph) or Focus, restyle on theme or settings, and highlight
+ * classes on selection, trace or search. Returns whether a large layout is pending, for the
+ * Laying out overlay.
  */
 export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const graph = useAppStore((s) => s.graph)
@@ -74,10 +84,16 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   const colourRules = useAppStore((s) => s.settings.colourRules)
   const selectedId = useAppStore((s) => s.selectedId)
   const traceMode = useAppStore((s) => s.traceMode)
+  const focusedIds = useAppStore((s) => s.focusedIds)
   const searchQuery = useAppStore((s) => s.searchQuery)
   const registerController = useRegisterGraphController()
   const [cy, setCy] = useState<Core | null>(null)
-  const layoutPositions = useRef<Positions>({})
+  const fullLayoutCache = useRef<{
+    graph: Graph
+    fileExtensions: readonly string[]
+    positions: Positions
+  } | null>(null)
+  const pendingCentreId = useRef<string | null>(null)
   /** What is currently drawn and laid out; a new object on every rebuild. */
   const [drawn, setDrawn] = useState<LayoutKey | null>(null)
   // The same, for the test handle's readiness check, which outlives renders.
@@ -123,18 +139,12 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
           duration: 150,
         }),
       centre: (id) => {
-        const node = cy.$id(id)
-        if (node.nonempty()) cy.animate({ center: { eles: node }, duration: 300 })
-      },
-      resetLayout: () => {
-        // Cytoscape keeps the position object it is given and mutates it on drag, so pass copies.
-        cy.batch(() => {
-          cy.nodes().forEach((node) => {
-            const position = layoutPositions.current[node.id()]
-            if (position) node.position({ ...position })
-          })
-        })
-        fitView(cy, true)
+        if (centreNode(cy, id)) {
+          pendingCentreId.current = null
+        } else {
+          // Exiting Focus restores the full graph on the next effect; centre once it is drawn.
+          pendingCentreId.current = id
+        }
       },
     })
     const uninstallTestHandle = installTestHandle(cy, () =>
@@ -166,42 +176,72 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     })
   }, [cy, theme, colourRules])
 
-  // Rebuild: replace the elements, lay out, then fit. Also on settings that change node size.
+  // Rebuild: replace the elements, lay out (or restore cached full layout), then fit.
   useEffect(() => {
     if (!cy) return
     let cancelled = false
     const tokens = readThemeTokens()
     // Colour rules only restyle, so read them here rather than re-laying out when they change.
     const { colourRules } = useAppStore.getState().settings
-    const nodes = graph.entities.map((entity) =>
+    const activeGraph = visibleGraph(graph, focusedIds)
+    const nodes = activeGraph.entities.map((entity) =>
       nodeData(entity.name, tokens, { fileExtensions, colourRules }),
     )
-    const edges = graph.dependencies.map((d) => ({ source: d.upstream, target: d.downstream }))
+    const edges = activeGraph.dependencies.map((d) => ({
+      source: d.upstream,
+      target: d.downstream,
+    }))
+    const cachedFull =
+      focusedIds === null &&
+      fullLayoutCache.current !== null &&
+      fullLayoutCache.current.graph === graph &&
+      shallow(fullLayoutCache.current.fileExtensions, fileExtensions)
+        ? fullLayoutCache.current.positions
+        : null
+
+    const applyPositions = (positions: Positions) => {
+      cy.batch(() => {
+        cy.elements().remove()
+        cy.add(toElements(activeGraph, nodes, structuredClone(positions)))
+      })
+      fitView(cy, false)
+      const centreId = pendingCentreId.current
+      if (centreId !== null) {
+        pendingCentreId.current = null
+        centreNode(cy, centreId)
+      }
+      drawnNow.current = { graph, fileExtensions, focusedIds }
+      setDrawn(drawnNow.current)
+    }
+
+    if (cachedFull !== null) {
+      applyPositions(cachedFull)
+      return
+    }
+
     const painted = isLargeLayout(nodes.length) ? afterNextPaint() : Promise.resolve()
     void painted.then(async () => {
       if (cancelled) return
       const positions = await layout({ nodes, edges })
       if (cancelled) return
-      layoutPositions.current = positions
-      cy.batch(() => {
-        cy.elements().remove()
-        cy.add(toElements(graph, nodes, structuredClone(positions)))
-      })
-      fitView(cy, false)
-      drawnNow.current = { graph, fileExtensions }
-      setDrawn(drawnNow.current)
+      if (focusedIds === null) {
+        fullLayoutCache.current = { graph, fileExtensions, positions }
+      }
+      applyPositions(positions)
     })
     return () => {
       cancelled = true
     }
-  }, [cy, graph, fileExtensions])
+  }, [cy, graph, fileExtensions, focusedIds])
 
   // Highlight: classes only, so the viewport never moves.
   useEffect(() => {
     if (!cy || !drawn) return
-    applyHighlight(cy, highlightFor(drawn.graph, selectedId, traceMode, searchQuery))
+    const activeGraph = visibleGraph(drawn.graph, drawn.focusedIds)
+    applyHighlight(cy, highlightFor(activeGraph, { selectedId, traceMode, searchQuery }))
   }, [cy, drawn, selectedId, traceMode, searchQuery])
 
-  const layoutPending = !isDrawn(drawn, { graph, fileExtensions })
-  return { largeLayoutPending: layoutPending && isLargeLayout(graph.entities.length) }
+  const layoutPending = !isDrawn(drawn, { graph, fileExtensions, focusedIds })
+  const activeCount = focusedIds === null ? graph.entities.length : focusedIds.length
+  return { largeLayoutPending: layoutPending && isLargeLayout(activeCount) }
 }

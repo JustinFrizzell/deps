@@ -3,17 +3,19 @@ import {
   ArrowLeftRight,
   ArrowRight,
   DiagramFlowHorizontal,
+  Focus,
   Maximize,
   Minus,
   Plus,
   type LucideIcon,
 } from 'lucide-react'
+import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useGraphController } from '@/graph'
-import { useAppStore, type TraceMode } from '@/store'
+import { focusTarget, useAppStore, type TraceMode } from '@/store'
 
 const ZOOM_STEP = 1.25
 
@@ -28,20 +30,51 @@ function ControlButton({
   label,
   icon: Icon,
   onClick,
+  disabled,
 }: {
   label: string
   icon: LucideIcon
   onClick: () => void
+  disabled?: boolean
 }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={label} onClick={onClick}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={label}
+          disabled={disabled}
+          onClick={onClick}
+        >
           <Icon aria-hidden />
         </Button>
       </TooltipTrigger>
       <TooltipContent side="left">{label}</TooltipContent>
     </Tooltip>
+  )
+}
+
+function FocusButton() {
+  const graph = useAppStore((s) => s.graph)
+  const focusedIds = useAppStore((s) => s.focusedIds)
+  const selectedId = useAppStore((s) => s.selectedId)
+  const traceMode = useAppStore((s) => s.traceMode)
+  const searchQuery = useAppStore((s) => s.searchQuery)
+  const focus = useAppStore((s) => s.focus)
+  const target = useMemo(
+    () => focusTarget({ graph, focusedIds, selectedId, traceMode, searchQuery }),
+    [graph, focusedIds, selectedId, traceMode, searchQuery],
+  )
+  return (
+    <ControlButton
+      label="Focus"
+      icon={Focus}
+      disabled={target === null}
+      onClick={() => {
+        if (target !== null) focus(target)
+      }}
+    />
   )
 }
 
@@ -91,7 +124,8 @@ export function CanvasControls() {
       >
         <ControlButton label="Zoom in" icon={Plus} onClick={() => graph.zoomBy(ZOOM_STEP)} />
         <ControlButton label="Zoom out" icon={Minus} onClick={() => graph.zoomBy(1 / ZOOM_STEP)} />
-        <ControlButton label="Reset to fit" icon={Maximize} onClick={() => graph.resetLayout()} />
+        <ControlButton label="Reset to fit" icon={Maximize} onClick={() => graph.fit()} />
+        <FocusButton />
         <Separator className="my-1 w-6!" />
         <TraceToggles />
       </div>

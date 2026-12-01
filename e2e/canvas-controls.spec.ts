@@ -35,10 +35,11 @@ test('each control has a tooltip', async ({ app }) => {
   }
 })
 
-test('an entity can be dragged, and Reset to fit restores the layout and fits', async ({ app }) => {
+test('an entity can be dragged, and Reset to fit fits the viewport without moving it back', async ({
+  app,
+}) => {
   await app.open()
   const before = await node(app, 'raw.orders')
-  const fitted = await app.graph()
 
   const { x, y } = before.renderedPosition
   await app.page.mouse.move(x, y)
@@ -49,11 +50,11 @@ test('an entity can be dragged, and Reset to fit restores the layout and fits', 
   const dragged = await node(app, 'raw.orders')
   expect(dragged.position.y).toBeGreaterThan(before.position.y + 20)
 
+  const beforeZoom = await zoom(app)
   await controls(app).getByRole('button', { name: 'Zoom in' }).click()
-  await expect.poll(() => zoom(app)).toBeGreaterThan(fitted.zoom)
+  await expect.poll(() => zoom(app)).toBeGreaterThan(beforeZoom)
 
   await controls(app).getByRole('button', { name: 'Reset to fit' }).click()
-  await expect.poll(async () => (await node(app, 'raw.orders')).position).toEqual(before.position)
-  await expect.poll(() => zoom(app)).toBeCloseTo(fitted.zoom, 5)
-  await expect.poll(async () => (await app.graph()).pan.x).toBeCloseTo(fitted.pan.x, 1)
+  await expect.poll(() => zoom(app)).toBeCloseTo(beforeZoom, 2)
+  await expect.poll(async () => (await node(app, 'raw.orders')).position).toEqual(dragged.position)
 })
