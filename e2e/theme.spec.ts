@@ -26,6 +26,13 @@ test.describe('with a light OS preference', () => {
     expect(brightness(await cardFill(app))).toBeGreaterThan(200)
   })
 
+  test('the theme toggle has a tooltip matching the other top-bar buttons', async ({ app }) => {
+    await app.open()
+
+    await themeToggle(app.page).hover()
+    await expect(app.page.getByRole('tooltip')).toHaveText('Switch to dark theme')
+  })
+
   test('the toggle switches to dark and restyles the graph without re-laying out', async ({
     app,
   }) => {
