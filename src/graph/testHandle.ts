@@ -1,5 +1,5 @@
-// Test-only handle for reading graph state from Playwright. Exposed as `window.__dep2` only when
-// `window.__DEP2_TEST__` is set before the app loads (see e2e/support/fixtures.ts).
+// Test-only handle for reading graph state from Playwright. Exposed as `window.__deps` only when
+// `window.__DEPS_TEST__` is set before the app loads (see e2e/support/fixtures.ts).
 // Keep this file free of runtime imports: e2e code imports its types.
 
 export interface Point {
@@ -47,7 +47,7 @@ export interface GraphSnapshot {
   pan: Point
 }
 
-export interface Dep2TestHandle {
+export interface DepsTestHandle {
   snapshot(): GraphSnapshot
   /**
    * Applies `text` through the store, as the editor's Apply does, without driving the dialog.
@@ -58,7 +58,7 @@ export interface Dep2TestHandle {
 
 declare global {
   interface Window {
-    __DEP2_TEST__?: boolean
-    __dep2?: Dep2TestHandle
+    __DEPS_TEST__?: boolean
+    __deps?: DepsTestHandle
   }
 }

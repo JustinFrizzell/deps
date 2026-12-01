@@ -79,7 +79,7 @@ export function SettingsButton() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Clear browser data?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This deletes all saved Local edits across every dep2 document and resets your
+                    This deletes all saved Local edits across every deps document and resets your
                     light/dark theme preference to match your system. The current view will reset to
                     the original document. You can't undo this.
                   </AlertDialogDescription>

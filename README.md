@@ -1,33 +1,33 @@
-# dep2
+# deps
 
-An offline dependency viewer: a single, self-contained `dep2.html` that opens from the file
+An offline dependency viewer: a single, self-contained `deps.html` that opens from the file
 system and shows a left-to-right graph of your entities and their dependencies. Terms follow
 [`GLOSSARY.md`](GLOSSARY.md); architecture decisions live in [`docs/adr/`](docs/adr/).
 
 ## Download and use
 
-1. Open the [Releases page](https://github.com/JustinFrizzell/dep2/releases) and download
-   `dep2.html` from the latest release's assets.
+1. Open the [Releases page](https://github.com/JustinFrizzell/deps/releases) and download
+   `deps.html` from the latest release's assets.
 2. Open the file in any modern browser (double-click it, or drag it into a browser window). It
    works fully offline from the file system: no server, install or network access is needed.
 3. Hover over the logo in the top bar to see which version you have. The version is also
-   embedded in the file as `<meta name="dep2-version" content="…">`, so it stays visible after a
+   embedded in the file as `<meta name="deps-version" content="…">`, so it stays visible after a
    Document is injected into the file. Include it when you report an issue.
 
 ## Injecting a Document
 
 To hand someone a file that opens with your graph already loaded, inject your Document into
-`dep2.html`. The file contains this block exactly once:
+`deps.html`. The file contains this block exactly once:
 
 ```html
-<script id="dep2-document" type="application/json">
-  /*DEP2_DATA*/
+<script id="deps-document" type="application/json">
+  /*DEPS_DATA*/
 </script>
 ```
 
-Replace `/*DEP2_DATA*/` (the first occurrence in the file) with your Document's JSON. While the
+Replace `/*DEPS_DATA*/` (the first occurrence in the file) with your Document's JSON. While the
 placeholder is untouched, the file opens with the default document. No injection tool ships with
-dep2; script it with your own tooling, following two rules:
+deps; script it with your own tooling, following two rules:
 
 - **Escape every `<` as `\u003c`** in the JSON, so that data such as `</script>` can't end the
   block early. `JSON.parse` reads `\u003c` back as `<`.
@@ -37,11 +37,11 @@ dep2; script it with your own tooling, following two rules:
 For example, in Node:
 
 ```js
-const html = fs.readFileSync('dep2.html', 'utf8')
+const html = fs.readFileSync('deps.html', 'utf8')
 const json = JSON.stringify(myDocument).replace(/</g, '\\u003c')
 fs.writeFileSync(
   'my-graph.html',
-  html.replace('/*DEP2_DATA*/', () => json),
+  html.replace('/*DEPS_DATA*/', () => json),
 )
 ```
 
@@ -56,7 +56,7 @@ the 20 most recently used documents. A file injected with new data therefore sta
 
 When a file opens with Local edits, a "Local edits · Reset to original" indicator shows at the
 bottom left. Reset to original asks for confirmation, then discards the Local edits. If the
-browser blocks storage, dep2 still works but warns that edits won't be saved. The theme choice is
+browser blocks storage, deps still works but warns that edits won't be saved. The theme choice is
 saved for all files.
 
 ## Settings
@@ -79,8 +79,8 @@ Releases use semver tags. Set `version` in `package.json`, commit, then push a m
 (for example `git tag v1.0.0 && git push origin v1.0.0`; pre-release tags such as `v1.1.0-rc.1`
 are published as pre-releases). The release workflow (`.github/workflows/release.yml`) checks that
 the tag matches `package.json`, runs lint, type-check, Vitest, the build and Playwright, and then
-attaches `dist/dep2.html` to a new GitHub Release. The build embeds the `package.json` version as
-the `dep2-version` meta tag, which the logo tooltip reads.
+attaches `dist/deps.html` to a new GitHub Release. The build embeds the `package.json` version as
+the `deps-version` meta tag, which the logo tooltip reads.
 
 ## Development
 
@@ -90,9 +90,9 @@ Requires Node 24+ and pnpm (the version is pinned in `package.json`).
 | ------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | `pnpm install`                                         | Install dependencies.                                                          |
 | `pnpm dev`                                             | Start the Vite dev server with hot reload (no CSP in dev).                     |
-| `pnpm build`                                           | Build `dist/dep2.html`. Fails unless the output is one self-contained file.    |
+| `pnpm build`                                           | Build `dist/deps.html`. Fails unless the output is one self-contained file.    |
 | `pnpm test`                                            | Run the Vitest unit tests (the domain interface and the layout interface).     |
-| `pnpm e2e`                                             | Run Playwright against the built `dist/dep2.html` over `file://`. Build first. |
+| `pnpm e2e`                                             | Run Playwright against the built `dist/deps.html` over `file://`. Build first. |
 | `pnpm lint`                                            | ESLint (including the architecture boundaries) and a Prettier check.           |
 | `pnpm typecheck`                                       | Type-check all projects, including the DOM-free domain core.                   |
 | `pnpm format`                                          | Format everything with Prettier.                                               |
@@ -122,7 +122,7 @@ push and pull request.
 Specs live in `e2e/` and use the `app` fixture from `e2e/support/fixtures.ts`:
 `app.open()` loads the built file and waits for the first layout, `app.graph()` returns a
 snapshot of nodes, edges and the viewport through the graph adapter's test-only handle
-(`window.__dep2`, only exposed when the test sets `window.__DEP2_TEST__`),
+(`window.__deps`, only exposed when the test sets `window.__DEPS_TEST__`),
 `app.apply(text)` applies a document through the same handle (bypassing the editor) and
 waits for the layout, and `app.networkRequests` / `app.errors` collect network requests and console errors.
 `e2e/support/largeDocument.ts` generates a deterministic large document for layout budget tests.

@@ -28,7 +28,7 @@ test('the default document renders raw.orders feeding mart.orders, left to right
 test('shows the logo in the top bar', async ({ app }) => {
   await app.open()
 
-  await expect(app.page.getByRole('banner').getByText('dep2')).toBeVisible()
+  await expect(app.page.getByRole('banner').getByText('deps')).toBeVisible()
 })
 
 test('makes no network requests', async ({ app }) => {
@@ -44,5 +44,5 @@ test('opens without errors', async ({ app }) => {
 })
 
 test('the build is a single self-contained file', () => {
-  expect(fs.readdirSync(DIST_DIR)).toEqual(['dep2.html'])
+  expect(fs.readdirSync(DIST_DIR)).toEqual(['deps.html'])
 })

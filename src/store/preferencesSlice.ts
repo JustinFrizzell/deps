@@ -20,7 +20,7 @@ export interface PreferencesSlice {
   storageAvailable: boolean
   setTheme(theme: ThemePreference): void
   setSystemTheme(theme: Theme): void
-  /** Deletes all dep2 browser storage and resets the live view to Original document + system theme. */
+  /** Deletes all deps browser storage and resets the live view to Original document + system theme. */
   clearBrowserData(): void
 }
 

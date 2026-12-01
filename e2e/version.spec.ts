@@ -9,13 +9,13 @@ const { version } = JSON.parse(
 test('embeds the package version as a meta tag', async ({ app }) => {
   await app.open()
 
-  await expect(app.page.locator('meta[name="dep2-version"]')).toHaveAttribute('content', version)
+  await expect(app.page.locator('meta[name="deps-version"]')).toHaveAttribute('content', version)
 })
 
 test('shows the version in the logo tooltip', async ({ app }) => {
   await app.open()
 
-  await app.page.getByRole('banner').getByText('dep2').hover()
+  await app.page.getByRole('banner').getByText('deps').hover()
 
   await expect(app.page.getByRole('tooltip')).toContainText(`v${version}`)
 })

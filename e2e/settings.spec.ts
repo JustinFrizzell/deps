@@ -61,7 +61,7 @@ test('a bad settings value is a Warning that does not block Apply', async ({ app
 test.describe('Clear browser data in Settings', () => {
   test.use({ colorScheme: 'light' })
 
-  test('clears all dep2 localStorage entries and resets the document and theme', async ({
+  test('clears all deps localStorage entries and resets the document and theme', async ({
     app,
   }) => {
     await app.open()
@@ -69,7 +69,7 @@ test.describe('Clear browser data in Settings', () => {
     await app.apply(JSON.stringify({ entities: [{ name: 'only_one', dependencies: [] }] }))
     await app.page.getByRole('button', { name: 'Switch to dark theme' }).click()
     await app.page.evaluate(() => {
-      localStorage.setItem('dep2:local-edits:other-doc', '{"entities":[]}')
+      localStorage.setItem('deps:local-edits:other-doc', '{"entities":[]}')
       localStorage.setItem('unrelated-key', 'keep')
     })
 
@@ -87,7 +87,7 @@ test.describe('Clear browser data in Settings', () => {
     await expect(app.page.locator('html')).not.toHaveClass(/\bdark\b/)
     await expect.poll(async () => (await app.graph()).nodes.length).toBe(originalCount)
     const remainingKeys = await app.page.evaluate(() => Object.keys(localStorage))
-    expect(remainingKeys.filter((k) => k.startsWith('dep2:'))).toEqual([])
+    expect(remainingKeys.filter((k) => k.startsWith('deps:'))).toEqual([])
     expect(remainingKeys).toContain('unrelated-key')
   })
 })
