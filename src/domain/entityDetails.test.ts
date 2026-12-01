@@ -46,15 +46,15 @@ describe('entityDetails', () => {
     })
   })
 
-  it('flattens extra properties into dotted keys with JSON values', () => {
+  it('flattens extra properties into dotted keys with their raw JSON values', () => {
     expect(details('stg.orders')!.properties).toEqual([
-      ['owner.team', '"data"'],
-      ['owner.contact.email', '"d@example.com"'],
-      ['tags', '["core","daily"]'],
-      ['rows', '12'],
-      ['archived', 'false'],
-      ['notes', 'null'],
-      ['empty', '{}'],
+      ['owner.team', 'data'],
+      ['owner.contact.email', 'd@example.com'],
+      ['tags', ['core', 'daily']],
+      ['rows', 12],
+      ['archived', false],
+      ['notes', null],
+      ['empty', {}],
     ])
     expect(details('raw.a')!.properties).toEqual([])
   })
