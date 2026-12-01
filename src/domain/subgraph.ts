@@ -12,3 +12,8 @@ export function subgraph(graph: Graph, entityIds: ReadonlySet<string>): Graph {
     ),
   }
 }
+
+/** The full graph when unfocused, or the induced subgraph of the focused entities. */
+export function visibleGraph(graph: Graph, focusedIds: readonly string[] | null): Graph {
+  return focusedIds === null ? graph : subgraph(graph, new Set(focusedIds))
+}

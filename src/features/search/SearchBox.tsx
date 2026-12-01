@@ -1,7 +1,7 @@
 import { Search, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { matchEntities } from '@/domain'
-import { useFocusEntity } from '@/features/selection'
+import { useSelectAndCentre } from '@/features/selection'
 import { useAppStore } from '@/store'
 import { SearchResults } from './SearchResults'
 
@@ -14,13 +14,13 @@ export function SearchBox() {
   const graph = useAppStore((s) => s.graph)
   const query = useAppStore((s) => s.searchQuery)
   const setQuery = useAppStore((s) => s.setSearchQuery)
-  const focusEntity = useFocusEntity()
+  const selectAndCentre = useSelectAndCentre()
   const input = useRef<HTMLInputElement>(null)
   const [focused, setFocused] = useState(false)
   const matches = useMemo(() => matchEntities(graph, query), [graph, query])
 
   const pick = (name: string) => {
-    focusEntity(name)
+    selectAndCentre(name)
     input.current?.blur()
   }
 

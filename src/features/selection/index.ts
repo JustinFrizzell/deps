@@ -1,2 +1,2 @@
 export { useClearSelectionOnEscape } from './useClearSelectionOnEscape'
-export { useFocusEntity } from './useFocusEntity'
+export { useSelectAndCentre } from './useSelectAndCentre'

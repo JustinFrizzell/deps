@@ -1,5 +1,11 @@
 import type { StateCreator } from 'zustand'
-import { matchEntities, subgraph, trace, type Graph, type TraceMode } from '@/domain'
+import {
+  highlightFor,
+  visibleGraph,
+  type Graph,
+  type HighlightInput,
+  type TraceMode,
+} from '@/domain'
 import type { AppState } from './index'
 
 export type { TraceMode }
@@ -24,7 +30,7 @@ export interface ViewSlice {
   clearSelection(): void
   /** Turns a trace mode on (replacing any other) or off with null. Ignored with no selection. */
   setTraceMode(mode: TraceMode | null): void
-  /** Narrows the canvas to the given entities. Ignored if empty. */
+  /** Narrows the canvas to the given entities. Clears selection if it is outside the focused set. */
   focus(ids: readonly string[]): void
   /** Returns to the full graph while keeping the current selection and trace mode. */
   exitFocus(): void
@@ -36,29 +42,30 @@ export interface ViewSlice {
   setSearchQuery(query: string): void
 }
 
+export interface FocusTargetInput extends HighlightInput {
+  graph: Graph
+  focusedIds: readonly string[] | null
+}
+
 /**
  * The entity names that clicking Focus would narrow to, or null when Focus should be disabled
  * (nothing highlighted, or the highlighted set is identical to what is already focused).
  */
-export function focusTarget(
-  graph: Graph,
-  focusedIds: readonly string[] | null,
-  selectedId: string | null,
-  traceMode: TraceMode | null,
-  searchQuery: string,
-): string[] | null {
-  const visibleGraph = focusedIds ? subgraph(graph, new Set(focusedIds)) : graph
-  let highlighted: ReadonlySet<string> | null = null
-  if (searchQuery.trim() !== '') {
-    highlighted = new Set(matchEntities(visibleGraph, searchQuery))
-  } else if (selectedId !== null && traceMode !== null) {
-    highlighted = trace(visibleGraph, selectedId, traceMode).entities
-  }
-  if (highlighted === null || highlighted.size === 0) return null
+export function focusTarget({
+  graph,
+  focusedIds,
+  selectedId,
+  traceMode,
+  searchQuery,
+}: FocusTargetInput): string[] | null {
+  const activeGraph = visibleGraph(graph, focusedIds)
+  const highlighted = highlightFor(activeGraph, { selectedId, traceMode, searchQuery }).emphasis
+    ?.entities
+  if (!highlighted || highlighted.size === 0) return null
   if (
     focusedIds !== null &&
-    highlighted.size === visibleGraph.entities.length &&
-    visibleGraph.entities.every((entity) => highlighted.has(entity.name))
+    highlighted.size === activeGraph.entities.length &&
+    activeGraph.entities.every((entity) => highlighted.has(entity.name))
   ) {
     return null
   }
@@ -77,7 +84,14 @@ export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) 
   select: (selectedId) => set({ selectedId }),
   clearSelection: () => set({ selectedId: null, traceMode: null }),
   setTraceMode: (traceMode) => set((state) => (state.selectedId === null ? {} : { traceMode })),
-  focus: (ids) => set(ids.length === 0 ? {} : { focusedIds: [...ids] }),
+  focus: (ids) =>
+    set((state) => {
+      if (ids.length === 0) return {}
+      const keepSelection = state.selectedId !== null && ids.includes(state.selectedId)
+      return keepSelection
+        ? { focusedIds: [...ids] }
+        : { focusedIds: [...ids], selectedId: null, traceMode: null }
+    }),
   exitFocus: () => set({ focusedIds: null }),
   hover: (hoveredId) =>
     set((state) =>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { shallow } from 'zustand/shallow'
 import { useShallow } from 'zustand/react/shallow'
-import { subgraph, type Graph } from '@/domain'
+import { visibleGraph, type Graph } from '@/domain'
 import { selectResolvedTheme, useAppStore } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
@@ -48,8 +48,12 @@ const wantedLayout = (): LayoutKey => {
   return { graph, fileExtensions: settings.fileExtensions, focusedIds }
 }
 
-const drawnGraphFor = (graph: Graph, focusedIds: readonly string[] | null): Graph =>
-  focusedIds === null ? graph : subgraph(graph, new Set(focusedIds))
+function centreNode(cy: Core, id: string): boolean {
+  const node = cy.$id(id)
+  if (node.empty()) return false
+  cy.animate({ center: { eles: node }, duration: 300 })
+  return true
+}
 
 function fitView(cy: Core, animate: boolean) {
   const box = cy.elements().boundingBox()
@@ -135,10 +139,8 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
           duration: 150,
         }),
       centre: (id) => {
-        const node = cy.$id(id)
-        if (node.nonempty()) {
+        if (centreNode(cy, id)) {
           pendingCentreId.current = null
-          cy.animate({ center: { eles: node }, duration: 300 })
         } else {
           // Exiting Focus restores the full graph on the next effect; centre once it is drawn.
           pendingCentreId.current = id
@@ -181,7 +183,7 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     const tokens = readThemeTokens()
     // Colour rules only restyle, so read them here rather than re-laying out when they change.
     const { colourRules } = useAppStore.getState().settings
-    const activeGraph = drawnGraphFor(graph, focusedIds)
+    const activeGraph = visibleGraph(graph, focusedIds)
     const nodes = activeGraph.entities.map((entity) =>
       nodeData(entity.name, tokens, { fileExtensions, colourRules }),
     )
@@ -206,8 +208,7 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
       const centreId = pendingCentreId.current
       if (centreId !== null) {
         pendingCentreId.current = null
-        const node = cy.$id(centreId)
-        if (node.nonempty()) cy.animate({ center: { eles: node }, duration: 300 })
+        centreNode(cy, centreId)
       }
       drawnNow.current = { graph, fileExtensions, focusedIds }
       setDrawn(drawnNow.current)
@@ -236,8 +237,8 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
   // Highlight: classes only, so the viewport never moves.
   useEffect(() => {
     if (!cy || !drawn) return
-    const activeGraph = drawnGraphFor(drawn.graph, drawn.focusedIds)
-    applyHighlight(cy, highlightFor(activeGraph, selectedId, traceMode, searchQuery))
+    const activeGraph = visibleGraph(drawn.graph, drawn.focusedIds)
+    applyHighlight(cy, highlightFor(activeGraph, { selectedId, traceMode, searchQuery }))
   }, [cy, drawn, selectedId, traceMode, searchQuery])
 
   const layoutPending = !isDrawn(drawn, { graph, fileExtensions, focusedIds })

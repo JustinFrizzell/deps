@@ -63,7 +63,7 @@ function FocusButton() {
   const searchQuery = useAppStore((s) => s.searchQuery)
   const focus = useAppStore((s) => s.focus)
   const target = useMemo(
-    () => focusTarget(graph, focusedIds, selectedId, traceMode, searchQuery),
+    () => focusTarget({ graph, focusedIds, selectedId, traceMode, searchQuery }),
     [graph, focusedIds, selectedId, traceMode, searchQuery],
   )
   return (

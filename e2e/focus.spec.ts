@@ -104,10 +104,14 @@ test('Reset to fit keeps Focus active, and the Focus pill exits while keeping se
   await expect(traceToggle(app, 'Both directions')).toBeChecked()
 })
 
-test('Focus works with search matches, and picking an outside search result exits Focus', async ({
+test('Focus works with search matches, clears off-canvas selection, and exits on outside pick', async ({
   app,
 }) => {
   await open(app)
+  // Select and trace an entity that will NOT be in the search-based Focus.
+  await clickEntity(app, 'mart.billing')
+  await traceToggle(app, 'Upstream').click()
+
   const search = app.page.getByRole('searchbox', { name: 'Search entities' })
   await search.fill('orders')
   await expect(focusButton(app)).toBeEnabled()
@@ -115,6 +119,12 @@ test('Focus works with search matches, and picking an outside search result exit
   await focusButton(app).click()
   await expect.poll(() => nodeIds(app)).toEqual(['mart.orders', 'raw.orders', 'staging.orders'])
   await expect(focusPill(app)).toContainText('Focused · 3 of 6')
+
+  // Clearing search leaves all focused entities unfaded (off-canvas selection was cleared).
+  await search.fill('')
+  await expect
+    .poll(async () => (await app.graph()).nodes.filter((n) => n.classes.includes('faded')))
+    .toEqual([])
 
   // Picking an entity outside the focused subset exits Focus and selects it.
   await search.fill('billing')
