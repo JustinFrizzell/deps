@@ -6,6 +6,7 @@ import { selectResolvedTheme, useAppStore } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
 import { nodeAppearance, nodeData, toElements } from './elements'
+import { exportGraphPng, getExportBounds } from './exportPng'
 import { applyHighlight, highlightFor } from './highlight'
 import { installTestHandle } from './installTestHandle'
 import { isLargeLayout, layout, type Positions } from './layout'
@@ -146,6 +147,8 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
           pendingCentreId.current = id
         }
       },
+      exportBounds: () => getExportBounds(cy),
+      exportPng: (options) => exportGraphPng(cy, options),
     })
     const uninstallTestHandle = installTestHandle(cy, () =>
       isDrawn(drawnNow.current, wantedLayout()),

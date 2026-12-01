@@ -1,10 +1,13 @@
 import { createContext, useContext } from 'react'
+import type { ExportPngOptions, GraphExportBounds } from './exportPng'
 
 /** The only way features drive the graph (ADR 0002). */
 export interface GraphController {
   fit(): void
   zoomBy(factor: number): void
   centre(id: string): void
+  exportBounds(): GraphExportBounds | null
+  exportPng(options: ExportPngOptions): Promise<Blob | null>
 }
 
 export interface GraphContextValue {
@@ -37,6 +40,8 @@ export function createGraphContextValue(): GraphContextValue {
       fit: () => live?.fit(),
       zoomBy: (factor) => live?.zoomBy(factor),
       centre: (id) => live?.centre(id),
+      exportBounds: () => live?.exportBounds() ?? null,
+      exportPng: (options) => live?.exportPng(options) ?? Promise.resolve(null),
     },
     register: (implementation) => {
       live = implementation

@@ -2,4 +2,5 @@
 export { GraphCanvas } from './GraphCanvas'
 export { GraphProvider } from './GraphProvider'
 export { useGraphController, type GraphController } from './controller'
+export type { ExportPngOptions, ExportScale, GraphExportBounds } from './exportPng'
 export type { GraphSnapshot, NodeSnapshot, EdgeSnapshot } from './testHandle'
