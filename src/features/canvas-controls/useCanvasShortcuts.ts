@@ -4,12 +4,23 @@ import { focusTarget, useAppStore, type TraceMode } from '@/store'
 
 export const ZOOM_STEP = 1.25
 
-const TRACE_SHORTCUTS: Record<string, TraceMode> = {
-  a: 'upstream',
-  d: 'downstream',
-  w: 'both-directions',
-  s: 'all-connected',
+export const CONTROL_SHORTCUTS = {
+  zoomIn: '+',
+  zoomOut: '-',
+  fit: '0',
+  focus: 'F',
+} as const
+
+export const TRACE_SHORTCUTS: Record<TraceMode, string> = {
+  upstream: 'A',
+  downstream: 'D',
+  'both-directions': 'W',
+  'all-connected': 'S',
 }
+
+const TRACE_MODE_BY_KEY: Record<string, TraceMode> = Object.fromEntries(
+  Object.entries(TRACE_SHORTCUTS).map(([mode, key]) => [key.toLowerCase(), mode as TraceMode]),
+)
 
 function isEditable(target: EventTarget | null) {
   return (
@@ -42,17 +53,17 @@ export function useCanvasShortcuts() {
         return
       }
 
-      if (event.key === '+' || event.key === '=') {
+      if (event.key === CONTROL_SHORTCUTS.zoomIn || event.key === '=') {
         event.preventDefault()
         graph.zoomBy(ZOOM_STEP)
         return
       }
-      if (event.key === '-') {
+      if (event.key === CONTROL_SHORTCUTS.zoomOut) {
         event.preventDefault()
         graph.zoomBy(1 / ZOOM_STEP)
         return
       }
-      if (event.key === '0') {
+      if (event.key === CONTROL_SHORTCUTS.fit) {
         event.preventDefault()
         graph.fit()
         return
@@ -61,7 +72,7 @@ export function useCanvasShortcuts() {
       if (event.shiftKey) return
       const key = event.key.toLowerCase()
 
-      if (key === 'f') {
+      if (key === CONTROL_SHORTCUTS.focus.toLowerCase()) {
         const state = useAppStore.getState()
         const target = focusTarget({
           graph: state.graph,
@@ -80,7 +91,7 @@ export function useCanvasShortcuts() {
         return
       }
 
-      const mode = TRACE_SHORTCUTS[key]
+      const mode = TRACE_MODE_BY_KEY[key]
       if (mode !== undefined) {
         const state = useAppStore.getState()
         if (state.selectedId === null) return

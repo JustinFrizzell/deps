@@ -1,7 +1,7 @@
 import { Search, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { displayName, matchEntities } from '@/domain'
+import { listEntitiesByDisplayName, matchEntities } from '@/domain'
 import { useSelectAndCentre } from '@/features/selection'
 import { useAppStore } from '@/store'
 import { SearchResults } from './SearchResults'
@@ -20,20 +20,11 @@ export function SearchBox() {
   const input = useRef<HTMLInputElement>(null)
   const [focused, setFocused] = useState(false)
   const isBlank = query.trim() === ''
-  const items = useMemo(() => {
-    if (!isBlank) return matchEntities(graph, query)
-    return graph.entities
-      .map((entity) => ({
-        name: entity.name,
-        display: displayName(entity.name, fileExtensions).displayName,
-      }))
-      .sort(
-        (a, b) =>
-          a.display.localeCompare(b.display, undefined, { sensitivity: 'base' }) ||
-          a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
-      )
-      .map((entry) => entry.name)
-  }, [graph, fileExtensions, query, isBlank])
+  const items = useMemo(
+    () =>
+      isBlank ? listEntitiesByDisplayName(graph, fileExtensions) : matchEntities(graph, query),
+    [graph, fileExtensions, query, isBlank],
+  )
 
   const pick = (name: string) => {
     selectAndCentre(name)
@@ -85,7 +76,7 @@ export function SearchBox() {
       {focused && (
         <SearchResults
           key={query}
-          matches={items}
+          items={items}
           isBlank={isBlank}
           onPick={pick}
           className="absolute top-full left-0 mt-3 w-80"

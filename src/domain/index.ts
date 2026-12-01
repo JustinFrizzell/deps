@@ -8,7 +8,7 @@ export { trace, type TraceMode, type TraceResult } from './trace'
 export { subgraph, visibleGraph } from './subgraph'
 export { highlightFor, type Highlight, type HighlightInput } from './highlight'
 export { entityDetails, type EntityDetails } from './entityDetails'
-export { matchEntities } from './search'
+export { listEntitiesByDisplayName, matchEntities } from './search'
 export type * from './types'
 export {
   DEFAULT_SETTINGS,

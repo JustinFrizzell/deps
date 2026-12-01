@@ -12,12 +12,12 @@ const OVERSCAN = 5
  * scroll smoothly.
  */
 export function SearchResults({
-  matches,
+  items,
   isBlank = false,
   onPick,
   className,
 }: {
-  matches: readonly string[]
+  items: readonly string[]
   isBlank?: boolean
   onPick(name: string): void
   className?: string
@@ -25,10 +25,10 @@ export function SearchResults({
   const fileExtensions = useAppStore((s) => s.settings.fileExtensions)
   const [scrollTop, setScrollTop] = useState(0)
   const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN)
-  const last = Math.min(matches.length, first + VISIBLE_ROWS + 2 * OVERSCAN)
+  const last = Math.min(items.length, first + VISIBLE_ROWS + 2 * OVERSCAN)
   const countLabel = isBlank
-    ? `${matches.length} ${matches.length === 1 ? 'entity' : 'entities'}`
-    : `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}`
+    ? `${items.length} ${items.length === 1 ? 'entity' : 'entities'}`
+    : `${items.length} ${items.length === 1 ? 'match' : 'matches'}`
 
   return (
     <div
@@ -42,7 +42,7 @@ export function SearchResults({
       <div className="border-b px-3 py-2 text-xs text-muted-foreground" aria-live="polite">
         {countLabel}
       </div>
-      {matches.length > 0 && (
+      {items.length > 0 && (
         <div
           role="list"
           aria-label="Search results"
@@ -50,8 +50,8 @@ export function SearchResults({
           style={{ maxHeight: VISIBLE_ROWS * ROW_HEIGHT }}
           onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
         >
-          <div className="relative" style={{ height: matches.length * ROW_HEIGHT }}>
-            {matches.slice(first, last).map((name, index) => {
+          <div className="relative" style={{ height: items.length * ROW_HEIGHT }}>
+            {items.slice(first, last).map((name, index) => {
               const { displayName: display, namespace } = displayName(name, fileExtensions)
               return (
                 <div

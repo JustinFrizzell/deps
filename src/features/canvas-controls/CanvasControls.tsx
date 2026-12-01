@@ -17,13 +17,18 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useGraphController } from '@/graph'
 import { focusTarget, useAppStore, type TraceMode } from '@/store'
-import { useCanvasShortcuts, ZOOM_STEP } from './useCanvasShortcuts'
+import {
+  CONTROL_SHORTCUTS,
+  TRACE_SHORTCUTS,
+  useCanvasShortcuts,
+  ZOOM_STEP,
+} from './useCanvasShortcuts'
 
-const TRACE_MODES: { mode: TraceMode; label: string; shortcut: string; icon: LucideIcon }[] = [
-  { mode: 'upstream', label: 'Upstream', shortcut: 'A', icon: ArrowLeft },
-  { mode: 'downstream', label: 'Downstream', shortcut: 'D', icon: ArrowRight },
-  { mode: 'both-directions', label: 'Both directions', shortcut: 'W', icon: ArrowLeftRight },
-  { mode: 'all-connected', label: 'All connected', shortcut: 'S', icon: DiagramFlowHorizontal },
+const TRACE_MODES: { mode: TraceMode; label: string; icon: LucideIcon }[] = [
+  { mode: 'upstream', label: 'Upstream', icon: ArrowLeft },
+  { mode: 'downstream', label: 'Downstream', icon: ArrowRight },
+  { mode: 'both-directions', label: 'Both directions', icon: ArrowLeftRight },
+  { mode: 'all-connected', label: 'All connected', icon: DiagramFlowHorizontal },
 ]
 
 function ControlButton({
@@ -74,7 +79,7 @@ function FocusButton() {
   return (
     <ControlButton
       label="Focus"
-      shortcut="F"
+      shortcut={CONTROL_SHORTCUTS.focus}
       icon={Focus}
       disabled={target === null}
       onClick={() => {
@@ -98,7 +103,7 @@ function TraceToggles() {
       onValueChange={(value) => setTraceMode((value || null) as TraceMode | null)}
       disabled={!hasSelection}
     >
-      {TRACE_MODES.map(({ mode, label, shortcut, icon: Icon }) => (
+      {TRACE_MODES.map(({ mode, label, icon: Icon }) => (
         <Tooltip key={mode}>
           <TooltipTrigger asChild>
             {/* TooltipTrigger replaces data-state, so show "on" from aria-checked instead. */}
@@ -112,7 +117,7 @@ function TraceToggles() {
           </TooltipTrigger>
           <TooltipContent side="left">
             {label}
-            <Kbd>{shortcut}</Kbd>
+            <Kbd>{TRACE_SHORTCUTS[mode]}</Kbd>
           </TooltipContent>
         </Tooltip>
       ))}
@@ -134,19 +139,19 @@ export function CanvasControls() {
       >
         <ControlButton
           label="Zoom in"
-          shortcut="+"
+          shortcut={CONTROL_SHORTCUTS.zoomIn}
           icon={Plus}
           onClick={() => graph.zoomBy(ZOOM_STEP)}
         />
         <ControlButton
           label="Zoom out"
-          shortcut="-"
+          shortcut={CONTROL_SHORTCUTS.zoomOut}
           icon={Minus}
           onClick={() => graph.zoomBy(1 / ZOOM_STEP)}
         />
         <ControlButton
           label="Reset to fit"
-          shortcut="0"
+          shortcut={CONTROL_SHORTCUTS.fit}
           icon={Maximize}
           onClick={() => graph.fit()}
         />
