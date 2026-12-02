@@ -42,6 +42,22 @@ export const DEFAULT_SETTINGS: Settings = {
   fileExtensions: DEFAULT_FILE_EXTENSIONS,
 }
 
+/** Picks the least-used Palette colour (breaking ties in palette order). */
+export function nextPaletteColour(rules: readonly ColourRule[]): PaletteColour {
+  const counts = new Map<PaletteColour, number>(PALETTE_COLOURS.map((colour) => [colour, 0]))
+  for (const rule of rules) counts.set(rule.colour, (counts.get(rule.colour) ?? 0) + 1)
+  let best: PaletteColour = PALETTE_COLOURS[0]
+  let min = counts.get(best)!
+  for (const colour of PALETTE_COLOURS) {
+    const count = counts.get(colour)!
+    if (count < min) {
+      best = colour
+      min = count
+    }
+  }
+  return best
+}
+
 type Validator<K extends keyof KnownSettings> = {
   isValid(value: unknown): value is KnownSettings[K]
   expected: string

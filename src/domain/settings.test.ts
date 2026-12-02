@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_FILE_EXTENSIONS,
   DEFAULT_SETTINGS,
+  nextPaletteColour,
+  PALETTE_COLOURS,
   patchSettingsText,
   resolveSettings,
   settingsOverrides,
@@ -187,5 +189,24 @@ describe('patchSettingsText', () => {
     expect(JSON.parse(patchSettingsText(text, { fileExtensions: ['.dat'] })).settings).toEqual({
       fileExtensions: ['.dat'],
     })
+  })
+})
+
+describe('nextPaletteColour', () => {
+  const rule = (colour: ColourRule['colour']): ColourRule => ({
+    colour,
+    match: '',
+    enabled: true,
+  })
+
+  it('picks the first unused palette colour in palette order', () => {
+    expect(nextPaletteColour([])).toBe('bronze')
+    expect(nextPaletteColour([rule('bronze'), rule('gold')])).toBe('silver')
+  })
+
+  it('cycles from the least-used colour once every palette colour is in use', () => {
+    const allSix = PALETTE_COLOURS.map(rule)
+    expect(nextPaletteColour(allSix)).toBe('bronze')
+    expect(nextPaletteColour([...allSix, rule('bronze')])).toBe('silver')
   })
 })

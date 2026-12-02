@@ -5,26 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
-import { PALETTE_COLOURS, type ColourRule, type PaletteColour } from '@/domain'
+import { nextPaletteColour, PALETTE_COLOURS, type ColourRule, type PaletteColour } from '@/domain'
 import { PALETTE_LABELS } from '@/lib/palette'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
-
-/** Picks the least-used Palette colour (breaking ties in palette order). */
-function nextPaletteColour(rules: readonly ColourRule[]): PaletteColour {
-  const counts = new Map<PaletteColour, number>(PALETTE_COLOURS.map((c) => [c, 0]))
-  for (const rule of rules) counts.set(rule.colour, (counts.get(rule.colour) ?? 0) + 1)
-  let best: PaletteColour = PALETTE_COLOURS[0]
-  let min = counts.get(best)!
-  for (const colour of PALETTE_COLOURS) {
-    const count = counts.get(colour)!
-    if (count < min) {
-      best = colour
-      min = count
-    }
-  }
-  return best
-}
 
 function ColourPicker({
   ruleNumber,

@@ -12,6 +12,7 @@ export { listEntitiesByDisplayName, matchEntities } from './search'
 export type * from './types'
 export {
   DEFAULT_SETTINGS,
+  nextPaletteColour,
   PALETTE_COLOURS,
   patchSettingsText,
   resolveSettings,
