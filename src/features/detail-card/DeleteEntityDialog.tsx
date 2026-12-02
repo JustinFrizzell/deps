@@ -9,22 +9,25 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { useAppStore } from '@/store'
 
-interface DeleteEntityDialogProps {
-  entityName: string | null
-  dependentCount: number
-  onOpenChange: (open: boolean) => void
-  onConfirm: (name: string) => void
-}
+/** Single app-level confirmation dialog for deleting an entity (from DetailCard or context menu). */
+export function DeleteEntityDialog() {
+  const deleteTarget = useAppStore((s) => s.deleteTarget)
+  const graph = useAppStore((s) => s.graph)
+  const clearDeleteEntity = useAppStore((s) => s.clearDeleteEntity)
+  const deleteEntity = useAppStore((s) => s.deleteEntity)
 
-export function DeleteEntityDialog({
-  entityName,
-  dependentCount,
-  onOpenChange,
-  onConfirm,
-}: DeleteEntityDialogProps) {
+  const dependentCount =
+    deleteTarget !== null ? graph.dependencies.filter((d) => d.upstream === deleteTarget).length : 0
+
   return (
-    <AlertDialog open={entityName !== null} onOpenChange={onOpenChange}>
+    <AlertDialog
+      open={deleteTarget !== null}
+      onOpenChange={(open) => {
+        if (!open) clearDeleteEntity()
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
@@ -33,7 +36,7 @@ export function DeleteEntityDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>
             This will permanently remove{' '}
-            <span className="font-mono font-medium text-foreground">{entityName}</span> from the
+            <span className="font-mono font-medium text-foreground">{deleteTarget}</span> from the
             document
             {dependentCount > 0 ? (
               <>
@@ -54,7 +57,7 @@ export function DeleteEntityDialog({
           <AlertDialogAction
             variant="destructive"
             onClick={() => {
-              if (entityName) onConfirm(entityName)
+              if (deleteTarget) deleteEntity(deleteTarget)
             }}
           >
             Delete entity

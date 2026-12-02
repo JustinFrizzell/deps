@@ -97,7 +97,7 @@ export const createDocumentSlice: StateCreator<AppState, [], [], DocumentSlice> 
     const text = get().draftText
     const loaded = loadDocument(text)
     if (hasErrors(loaded.diagnostics)) return false
-    set({ ...appliedState(text, loaded), cardEdit: null })
+    set({ ...appliedState(text, loaded), cardEdit: null, deleteTarget: null })
     return true
   },
   discardDraft: () => {
@@ -169,6 +169,7 @@ export const createDocumentSlice: StateCreator<AppState, [], [], DocumentSlice> 
     set({
       ...appliedState(nextText, loaded),
       focusedIds: nextFocusedIds,
+      deleteTarget: null,
       ...(selectedId === name ? { selectedId: null, traceMode: null } : {}),
       ...(closingCard
         ? { hoveredId: null, card: { locked: false, visible: false }, cardEdit: null }
@@ -176,9 +177,14 @@ export const createDocumentSlice: StateCreator<AppState, [], [], DocumentSlice> 
     })
     return true
   },
-  resetToOriginal: () => set({ ...appliedState(get().originalText), cardEdit: null }),
+  resetToOriginal: () =>
+    set({ ...appliedState(get().originalText), cardEdit: null, deleteTarget: null }),
 })
 
 /** Whether the applied text differs from the Original document. */
 export const selectHasLocalEdits = (state: DocumentSlice) =>
   state.appliedText !== state.originalText
+
+/** Whether the applied document is valid and ready for structured entity edits. */
+export const selectCanEditDocument = (state: DocumentSlice) =>
+  state.document !== null && !hasErrors(state.diagnostics)

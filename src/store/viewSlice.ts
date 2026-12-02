@@ -26,6 +26,8 @@ export interface ViewSlice {
   card: { locked: boolean; visible: boolean }
   /** Active edit/create state inside the detail card; freezes hover while non-null. */
   cardEdit: CardEditState
+  /** Entity pending delete confirmation in DeleteEntityDialog, or null. */
+  deleteTarget: string | null
   editorOpen: boolean
   setEditorOpen(open: boolean): void
   /** Selects an entity, keeping the current trace mode. */
@@ -47,6 +49,10 @@ export interface ViewSlice {
   startCreateEntity(): void
   /** Exits detail card edit/create mode without closing the card. */
   stopCardEdit(): void
+  /** Opens the delete confirmation dialog for the given entity. */
+  requestDeleteEntity(name: string): void
+  /** Closes the delete confirmation dialog without deleting. */
+  clearDeleteEntity(): void
   /** Hides the detail card and unlocks it until the next hover. */
   closeCard(): void
   setSearchQuery(query: string): void
@@ -90,6 +96,7 @@ export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) 
   hoveredId: null,
   card: { locked: false, visible: false },
   cardEdit: null,
+  deleteTarget: null,
   editorOpen: false,
   setEditorOpen: (open) => set({ editorOpen: open }),
   select: (selectedId) => set({ selectedId }),
@@ -123,6 +130,8 @@ export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) 
       cardEdit: { mode: 'create' },
     })),
   stopCardEdit: () => set({ cardEdit: null }),
+  requestDeleteEntity: (deleteTarget) => set({ deleteTarget }),
+  clearDeleteEntity: () => set({ deleteTarget: null }),
   closeCard: () => set({ card: { locked: false, visible: false }, cardEdit: null }),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
 })

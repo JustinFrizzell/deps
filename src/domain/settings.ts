@@ -1,11 +1,6 @@
-import {
-  applyEdits,
-  findNodeAtLocation,
-  modify,
-  parseTree,
-  type FormattingOptions,
-} from 'jsonc-parser'
+import { findNodeAtLocation, parseTree } from 'jsonc-parser'
 import { DEFAULT_FILE_EXTENSIONS } from './displayName'
+import { createJsonPatcher } from './jsonPatch'
 import type { Diagnostic, Json } from './types'
 
 export const PALETTE_COLOURS = ['bronze', 'silver', 'gold', 'blue', 'purple', 'teal'] as const
@@ -148,32 +143,22 @@ export function settingsOverrides(settings: Settings): { [key: string]: Json } {
   return overrides
 }
 
-/** Matches the text's existing indentation, so edits look as if the user had typed them. */
-function formattingOf(text: string): FormattingOptions {
-  const indent = /^([ \t]+)\S/m.exec(text)?.[1]
-  if (indent?.startsWith('\t')) return { insertSpaces: false, tabSize: 1, eol: '\n' }
-  return { insertSpaces: true, tabSize: indent?.length ?? 2, eol: '\n' }
-}
-
 /**
  * Writes changed Settings into the document text as overrides only, via jsonc-parser edits
  * that leave the rest of the text as written. A value equal to its default is removed, and
  * so is a `settings` object left empty.
  */
 export function patchSettingsText(text: string, changes: Partial<Settings>): string {
-  const formattingOptions = formattingOf(text)
-  const edit = (path: (string | number)[], value: unknown) => {
-    text = applyEdits(text, modify(text, path, value, { formattingOptions }))
-  }
-  const settingsNode = () => findNodeAtLocation(parseTree(text)!, ['settings'])
-  if (settingsNode() && settingsNode()!.type !== 'object') edit(['settings'], {})
+  const patcher = createJsonPatcher(text)
+  const settingsNode = () => findNodeAtLocation(parseTree(patcher.text())!, ['settings'])
+  if (settingsNode() && settingsNode()!.type !== 'object') patcher.edit(['settings'], {})
   for (const [key, value] of Object.entries(changes)) {
     const stored = override(key, value)
     if (stored === undefined && !settingsNode()) continue
-    edit(['settings', key], stored)
+    patcher.edit(['settings', key], stored)
   }
-  if (settingsNode()?.children?.length === 0) edit(['settings'], undefined)
-  return text
+  if (settingsNode()?.children?.length === 0) patcher.edit(['settings'], undefined)
+  return patcher.text()
 }
 
 /** Settings Warnings as diagnostics on the offending values in the document text. */

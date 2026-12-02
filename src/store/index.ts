@@ -43,6 +43,6 @@ useAppStore.subscribe((state, previous) => {
 
 export type { DocumentSlice, PreferencesSlice, ViewSlice }
 export { focusTarget, type CardEditState, type TraceMode } from './viewSlice'
-export { selectHasLocalEdits } from './documentSlice'
+export { selectCanEditDocument, selectHasLocalEdits } from './documentSlice'
 export { selectResolvedTheme } from './preferencesSlice'
 export type { Theme, ThemePreference } from './preferencesSlice'

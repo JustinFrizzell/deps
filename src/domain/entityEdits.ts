@@ -1,5 +1,5 @@
-import { applyEdits, modify, type FormattingOptions } from 'jsonc-parser'
 import { displayName } from './displayName'
+import { createJsonPatcher } from './jsonPatch'
 import { trace } from './trace'
 import type { Document, Entity, Graph } from './types'
 
@@ -21,12 +21,6 @@ export interface EntityDraftValidation {
   fullNameError: string | null
   displayNameError: string | null
   valid: boolean
-}
-
-function formattingOf(text: string): FormattingOptions {
-  const indent = /^([ \t]+)\S/m.exec(text)?.[1]
-  if (indent?.startsWith('\t')) return { insertSpaces: false, tabSize: 1, eol: '\n' }
-  return { insertSpaces: true, tabSize: indent?.length ?? 2, eol: '\n' }
 }
 
 export function createEntityDraft(
@@ -193,10 +187,7 @@ function sameList(a: readonly string[], b: readonly string[]): boolean {
  * text via jsonc-parser edits, leaving untouched entities, extra properties, and formatting intact.
  */
 export function patchEntityText(text: string, document: Document, draft: EntityDraft): string {
-  const formattingOptions = formattingOf(text)
-  const edit = (path: (string | number)[], value: unknown) => {
-    text = applyEdits(text, modify(text, path, value, { formattingOptions }))
-  }
+  const patcher = createJsonPatcher(text)
 
   const oldName = draft.originalName
   const newName = draft.fullName
@@ -211,15 +202,15 @@ export function patchEntityText(text: string, document: Document, draft: EntityD
     if (oldName !== null && entity.name === oldName) {
       foundTarget = true
       documentedNames.add(newName)
-      if (renamed) edit(['entities', index, 'name'], newName)
+      if (renamed) patcher.edit(['entities', index, 'name'], newName)
       if (trimmedDesc) {
         if (entity.description !== trimmedDesc)
-          edit(['entities', index, 'description'], trimmedDesc)
+          patcher.edit(['entities', index, 'description'], trimmedDesc)
       } else if (entity.description !== undefined) {
-        edit(['entities', index, 'description'], undefined)
+        patcher.edit(['entities', index, 'description'], undefined)
       }
       if (!sameList(entity.dependencies, draft.dependsOn)) {
-        edit(['entities', index, 'dependencies'], [...draft.dependsOn])
+        patcher.edit(['entities', index, 'dependencies'], [...draft.dependsOn])
       }
       return
     }
@@ -237,7 +228,7 @@ export function patchEntityText(text: string, document: Document, draft: EntityD
 
     const uniqueDeps = Array.from(new Set(nextDeps))
     if (!sameList(entity.dependencies, uniqueDeps)) {
-      edit(['entities', index, 'dependencies'], uniqueDeps)
+      patcher.edit(['entities', index, 'dependencies'], uniqueDeps)
     }
   })
 
@@ -247,19 +238,19 @@ export function patchEntityText(text: string, document: Document, draft: EntityD
       ...(trimmedDesc ? { description: trimmedDesc } : {}),
       dependencies: [...draft.dependsOn],
     }
-    edit(['entities', -1], created)
+    patcher.edit(['entities', -1], created)
     documentedNames.add(newName)
   }
 
   // Promote any undocumented "Used by" target so the downstream edge is persisted.
   for (const downstreamName of draft.usedBy) {
     if (!documentedNames.has(downstreamName)) {
-      edit(['entities', -1], { name: downstreamName, dependencies: [newName] })
+      patcher.edit(['entities', -1], { name: downstreamName, dependencies: [newName] })
       documentedNames.add(downstreamName)
     }
   }
 
-  return text
+  return patcher.text()
 }
 
 /**
@@ -267,16 +258,13 @@ export function patchEntityText(text: string, document: Document, draft: EntityD
  * entities' `dependencies` arrays, preserving formatting and unrelated keys.
  */
 export function deleteEntityText(text: string, document: Document, targetName: string): string {
-  const formattingOptions = formattingOf(text)
-  const edit = (path: (string | number)[], value: unknown) => {
-    text = applyEdits(text, modify(text, path, value, { formattingOptions }))
-  }
+  const patcher = createJsonPatcher(text)
 
   // Update dependencies on all remaining entities first (while indices are unchanged).
   document.entities.forEach((entity, index) => {
     if (entity.name === targetName) return
     if (!entity.dependencies.includes(targetName)) return
-    edit(
+    patcher.edit(
       ['entities', index, 'dependencies'],
       entity.dependencies.filter((dep) => dep !== targetName),
     )
@@ -285,8 +273,8 @@ export function deleteEntityText(text: string, document: Document, targetName: s
   // Remove the entity itself if it is documented.
   const targetIndex = document.entities.findIndex((e) => e.name === targetName)
   if (targetIndex !== -1) {
-    edit(['entities', targetIndex], undefined)
+    patcher.edit(['entities', targetIndex], undefined)
   }
 
-  return text
+  return patcher.text()
 }

@@ -1,5 +1,5 @@
 import { CanvasControls, FocusStatus } from '@/features/canvas-controls'
-import { DetailCard } from '@/features/detail-card'
+import { CanvasContextMenu, DeleteEntityDialog, DetailCard } from '@/features/detail-card'
 import { LocalEditsStatus } from '@/features/local-edits'
 import { useClearSelectionOnEscape } from '@/features/selection'
 import { useApplyTheme } from '@/features/theme'
@@ -13,12 +13,15 @@ export function App() {
     <GraphProvider>
       <div className="fixed inset-0 overflow-hidden bg-background text-foreground">
         <main aria-label="Dependency graph" className="absolute inset-0">
-          <GraphCanvas />
+          <CanvasContextMenu>
+            {(onContextTarget) => <GraphCanvas onContextTarget={onContextTarget} />}
+          </CanvasContextMenu>
         </main>
         <TopBar />
         <CanvasControls />
         <FocusStatus />
         <DetailCard />
+        <DeleteEntityDialog />
         <LocalEditsStatus />
       </div>
     </GraphProvider>
