@@ -38,9 +38,7 @@ export interface ResolvedSettings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  colourRules: PALETTE_COLOURS.map((colour, i) =>
-    i < 3 ? { colour, match: colour, enabled: true } : { colour, match: '', enabled: false },
-  ),
+  colourRules: [],
   fileExtensions: DEFAULT_FILE_EXTENSIONS,
 }
 
@@ -56,16 +54,14 @@ const VALIDATORS: { [K in keyof KnownSettings]: Validator<K> } = {
   colourRules: {
     isValid: (value): value is ColourRule[] =>
       Array.isArray(value) &&
-      value.length === PALETTE_COLOURS.length &&
       value.every(
         (rule) =>
           isObject(rule) &&
           PALETTE_COLOURS.includes(rule.colour as PaletteColour) &&
           typeof rule.match === 'string' &&
           typeof rule.enabled === 'boolean',
-      ) &&
-      new Set(value.map((rule: ColourRule) => rule.colour)).size === PALETTE_COLOURS.length,
-    expected: `a list of ${PALETTE_COLOURS.length} { colour, match, enabled } rules, one per colour (${PALETTE_COLOURS.join(', ')})`,
+      ),
+    expected: `a list of { colour, match, enabled } rules using the palette (${PALETTE_COLOURS.join(', ')})`,
   },
   fileExtensions: {
     isValid: (value): value is string[] =>

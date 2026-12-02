@@ -70,7 +70,7 @@ test('the editor shows the applied document with line numbers', async ({ app }) 
   expect(parsed.entities).toContainEqual(
     expect.objectContaining({ name: 'start.welcome', dependencies: ['input.your_data.json'] }),
   )
-  expect(parsed.settings.colourRules).toHaveLength(6)
+  expect(parsed.settings.colourRules).toHaveLength(4)
   await expect(edit.dialog.locator('.cm-lineNumbers')).toContainText('1')
 })
 

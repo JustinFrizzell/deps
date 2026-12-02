@@ -24,7 +24,7 @@ _Avoid_: connected
 
 **Palette colour**: One of the six named colours an entity can be highlighted with: bronze, silver, gold, blue, purple and teal.
 
-**Colour rule**: A palette colour's match text, together with whether the rule is enabled and its place in the priority order. Each palette colour has exactly one rule. An entity matches when its full name contains the text, ignoring case. Blank or disabled rules match nothing. When several rules match, the first in priority order wins.
+**Colour rule**: A rule in an ordered list that pairs match text with a **Palette colour**, together with whether it is enabled. Multiple rules may share the same **Palette colour**, and a document may have none. An **Entity** matches when its full name contains the text, ignoring case; blank or disabled rules match nothing, and when several rules match, the first in priority order wins.
 
 **Settings**: The user's display preferences, such as colour rules and file extensions. Stored in the document's `settings` object, which only holds overrides of the defaults. The light/dark theme is not one of them; it is a preference of the browser.
 

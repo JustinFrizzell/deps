@@ -8,20 +8,11 @@ import {
   type ColourRule,
 } from './index'
 
-const DEFAULT_RULES: ColourRule[] = [
-  { colour: 'bronze', match: 'bronze', enabled: true },
-  { colour: 'silver', match: 'silver', enabled: true },
-  { colour: 'gold', match: 'gold', enabled: true },
-  { colour: 'blue', match: '', enabled: false },
-  { colour: 'purple', match: '', enabled: false },
-  { colour: 'teal', match: '', enabled: false },
-]
-
 describe('resolveSettings', () => {
   it('uses the defaults when the document has no settings', () => {
     expect(resolveSettings(undefined)).toEqual({
       settings: {
-        colourRules: DEFAULT_RULES,
+        colourRules: [],
         fileExtensions: DEFAULT_FILE_EXTENSIONS,
       },
       warnings: [],
@@ -35,14 +26,10 @@ describe('resolveSettings', () => {
     expect(settings).toEqual({ ...DEFAULT_SETTINGS, fileExtensions: ['.dat'] })
   })
 
-  it('replaces lists wholesale', () => {
-    const rules = [
+  it('replaces lists wholesale, allowing any number of colour rules and repeated colours', () => {
+    const rules: ColourRule[] = [
       { colour: 'teal', match: 'mart', enabled: true },
-      { colour: 'bronze', match: 'raw', enabled: true },
-      { colour: 'silver', match: '', enabled: false },
-      { colour: 'gold', match: '', enabled: false },
-      { colour: 'blue', match: '', enabled: false },
-      { colour: 'purple', match: '', enabled: false },
+      { colour: 'teal', match: 'report', enabled: true },
     ]
 
     const { settings, warnings } = resolveSettings({
@@ -53,6 +40,13 @@ describe('resolveSettings', () => {
     expect(warnings).toEqual([])
     expect(settings.fileExtensions).toEqual(['.dat'])
     expect(settings.colourRules).toEqual(rules)
+  })
+
+  it('accepts an empty colourRules list', () => {
+    const { settings, warnings } = resolveSettings({ colourRules: [] })
+
+    expect(warnings).toEqual([])
+    expect(settings.colourRules).toEqual([])
   })
 
   it('keeps unknown keys (including legacy nodeSize) without warnings', () => {
@@ -76,14 +70,10 @@ describe('resolveSettings', () => {
     ['fileExtensions', ['.dat', 3]],
     ['fileExtensions', ['dat']],
     ['colourRules', {}],
-    ['colourRules', DEFAULT_RULES.slice(0, 5)],
-    [
-      'colourRules',
-      [...DEFAULT_RULES.slice(0, 5), { colour: 'bronze', match: '', enabled: false }],
-    ],
-    ['colourRules', [...DEFAULT_RULES.slice(0, 5), { colour: 'pink', match: '', enabled: false }]],
-    ['colourRules', [...DEFAULT_RULES.slice(0, 5), { colour: 'teal', match: 1, enabled: false }]],
-    ['colourRules', [...DEFAULT_RULES.slice(0, 5), { colour: 'teal', match: '', enabled: 'no' }]],
+    ['colourRules', [{ colour: 'pink', match: '', enabled: false }]],
+    ['colourRules', [{ colour: 'teal', match: 1, enabled: false }]],
+    ['colourRules', [{ colour: 'teal', match: '', enabled: 'no' }]],
+    ['colourRules', [{ colour: 'teal', match: 'mart' }]],
   ])('falls back to the default %s for the bad value %j, with a Warning', (key, value) => {
     const { settings, warnings } = resolveSettings({ [key]: value })
 
@@ -108,7 +98,7 @@ describe('settingsOverrides', () => {
     const settings = {
       ...DEFAULT_SETTINGS,
       fileExtensions: ['.dat'],
-      colourRules: DEFAULT_RULES.map((rule) => ({ ...rule })),
+      colourRules: [],
       layoutEngine: 'elk',
     }
 
@@ -119,9 +109,7 @@ describe('settingsOverrides', () => {
   })
 
   it('writes a changed list in full', () => {
-    const colourRules: ColourRule[] = DEFAULT_RULES.map((rule) =>
-      rule.colour === 'teal' ? { ...rule, match: 'mart', enabled: true } : rule,
-    )
+    const colourRules: ColourRule[] = [{ colour: 'teal', match: 'mart', enabled: true }]
 
     expect(settingsOverrides({ ...DEFAULT_SETTINGS, colourRules })).toEqual({
       colourRules,

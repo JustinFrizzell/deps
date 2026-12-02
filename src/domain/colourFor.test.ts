@@ -5,12 +5,16 @@ const rules = (...overrides: Partial<ColourRule>[]): ColourRule[] =>
   overrides.map((rule) => ({ colour: 'blue', match: '', enabled: true, ...rule }))
 
 describe('colourFor', () => {
-  it('colours medallion layers out of the box', () => {
-    const { colourRules } = DEFAULT_SETTINGS
-    expect(colourFor('lake.bronze.orders', colourRules)).toBe('bronze')
-    expect(colourFor('lake.silver.orders', colourRules)).toBe('silver')
-    expect(colourFor('lake.gold.orders', colourRules)).toBe('gold')
-    expect(colourFor('mart.orders', colourRules)).toBeNull()
+  it('colours nothing out of the box when using the default empty rules', () => {
+    expect(colourFor('lake.bronze.orders', DEFAULT_SETTINGS.colourRules)).toBeNull()
+    expect(colourFor('mart.orders', DEFAULT_SETTINGS.colourRules)).toBeNull()
+  })
+
+  it('allows multiple rules to share the same palette colour', () => {
+    const sameColour = rules({ colour: 'teal', match: 'mart' }, { colour: 'teal', match: 'report' })
+    expect(colourFor('mart.orders', sameColour)).toBe('teal')
+    expect(colourFor('report.sales', sameColour)).toBe('teal')
+    expect(colourFor('raw.orders', sameColour)).toBeNull()
   })
 
   it('matches text anywhere in the full name, ignoring case', () => {
