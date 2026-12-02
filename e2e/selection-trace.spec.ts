@@ -263,7 +263,8 @@ test('a settings change keeps the selection and trace', async ({ app }) => {
 
   await app.page.getByRole('button', { name: 'Settings' }).click()
   const settings = app.page.getByRole('dialog', { name: 'Settings' })
-  await settings.getByRole('switch', { name: 'Gold enabled' }).click()
+  await settings.getByRole('button', { name: 'Add rule' }).click()
+  await settings.getByRole('textbox', { name: 'Rule 1 match text' }).fill('stg')
   // Esc closes the Settings panel without clearing the selection.
   await app.page.keyboard.press('Escape')
   await expect(settings).toBeHidden()

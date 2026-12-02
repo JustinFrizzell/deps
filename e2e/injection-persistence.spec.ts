@@ -58,14 +58,14 @@ test('applied edits survive a reload, with a Local edits indicator', async ({ ap
 test('settings changes survive a reload too', async ({ app }) => {
   await app.open()
   await app.page.getByRole('button', { name: 'Settings' }).click()
-  await app.page.getByRole('switch', { name: 'Gold enabled' }).click()
+  await app.page.getByRole('switch', { name: 'Rule 4 enabled' }).click()
   await app.page.keyboard.press('Escape')
 
   await app.open()
 
   const edit = editor(app.page)
   await edit.open()
-  expect(await edit.text()).toContain('"colourRules"')
+  expect(await edit.text()).toContain('"enabled": false')
 })
 
 test('two injected files keep their Local edits apart', async ({ app }, info) => {
@@ -146,8 +146,7 @@ test('Settings are disabled while the applied document has errors, leaving its t
   await page.getByRole('button', { name: 'Settings' }).click()
   const settings = page.getByRole('dialog', { name: 'Settings' })
   await expect(settings).toContainText('Fix the Validation errors')
-  await expect(settings.getByRole('switch', { name: 'Gold enabled' })).toBeDisabled()
-  await expect(settings.getByRole('textbox', { name: 'Gold match text' })).toBeDisabled()
+  await expect(settings.getByRole('button', { name: 'Add rule' })).toBeDisabled()
 
   await page.keyboard.press('Escape')
   await edit.open()

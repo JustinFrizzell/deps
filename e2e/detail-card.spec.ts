@@ -128,6 +128,12 @@ test('the card header reflects the colour from the first matching Colour rule', 
         { name: 'silver.orders', dependencies: [] },
         { name: 'gold.sales', dependencies: ['silver.orders'] },
       ],
+      settings: {
+        colourRules: [
+          { colour: 'silver', match: 'silver', enabled: true },
+          { colour: 'gold', match: 'gold', enabled: true },
+        ],
+      },
     }),
   )
   const header = card(app).locator('header')

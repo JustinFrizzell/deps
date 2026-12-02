@@ -49,7 +49,7 @@ const DEFAULT_DOCUMENT: Document = {
         'Colour-code nodes by matching text in their full name. Priority order determines which colour wins when several rules match.',
       dependencies: ['start.welcome'],
       where: 'Top bar → Settings',
-      try_it: 'Open Settings to reorder rules, toggle colours, or add a rule for bronze or silver.',
+      try_it: 'Open Settings to add, edit, reorder, or toggle colour rules.',
     },
     {
       name: 'customise.edit_data',
@@ -80,8 +80,6 @@ const DEFAULT_DOCUMENT: Document = {
       { colour: 'teal', match: 'explore.', enabled: true },
       { colour: 'purple', match: 'customise.', enabled: true },
       { colour: 'gold', match: 'share.', enabled: true },
-      { colour: 'bronze', match: '', enabled: false },
-      { colour: 'silver', match: '', enabled: false },
     ],
   },
 }
