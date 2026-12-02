@@ -11,13 +11,18 @@ import {
 } from 'lucide-react'
 import { useMemo } from 'react'
 import { Button } from '@/components/ui/button'
+import { Kbd } from '@/components/ui/kbd'
 import { Separator } from '@/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useGraphController } from '@/graph'
 import { focusTarget, useAppStore, type TraceMode } from '@/store'
-
-const ZOOM_STEP = 1.25
+import {
+  CONTROL_SHORTCUTS,
+  TRACE_SHORTCUTS,
+  useCanvasShortcuts,
+  ZOOM_STEP,
+} from './useCanvasShortcuts'
 
 const TRACE_MODES: { mode: TraceMode; label: string; icon: LucideIcon }[] = [
   { mode: 'upstream', label: 'Upstream', icon: ArrowLeft },
@@ -28,11 +33,13 @@ const TRACE_MODES: { mode: TraceMode; label: string; icon: LucideIcon }[] = [
 
 function ControlButton({
   label,
+  shortcut,
   icon: Icon,
   onClick,
   disabled,
 }: {
   label: string
+  shortcut: string
   icon: LucideIcon
   onClick: () => void
   disabled?: boolean
@@ -50,7 +57,10 @@ function ControlButton({
           <Icon aria-hidden />
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="left">{label}</TooltipContent>
+      <TooltipContent side="left">
+        {label}
+        <Kbd>{shortcut}</Kbd>
+      </TooltipContent>
     </Tooltip>
   )
 }
@@ -69,6 +79,7 @@ function FocusButton() {
   return (
     <ControlButton
       label="Focus"
+      shortcut={CONTROL_SHORTCUTS.focus}
       icon={Focus}
       disabled={target === null}
       onClick={() => {
@@ -104,7 +115,10 @@ function TraceToggles() {
               <Icon aria-hidden />
             </ToggleGroupItem>
           </TooltipTrigger>
-          <TooltipContent side="left">{label}</TooltipContent>
+          <TooltipContent side="left">
+            {label}
+            <Kbd>{TRACE_SHORTCUTS[mode]}</Kbd>
+          </TooltipContent>
         </Tooltip>
       ))}
     </ToggleGroup>
@@ -114,6 +128,7 @@ function TraceToggles() {
 /** The vertical stack at the bottom right of the canvas. */
 export function CanvasControls() {
   const graph = useGraphController()
+  useCanvasShortcuts()
   return (
     <TooltipProvider>
       <div
@@ -122,9 +137,24 @@ export function CanvasControls() {
         aria-orientation="vertical"
         className="absolute right-4 bottom-4 flex flex-col items-center gap-1 rounded-2xl border bg-background/85 p-1 shadow-lg backdrop-blur-md"
       >
-        <ControlButton label="Zoom in" icon={Plus} onClick={() => graph.zoomBy(ZOOM_STEP)} />
-        <ControlButton label="Zoom out" icon={Minus} onClick={() => graph.zoomBy(1 / ZOOM_STEP)} />
-        <ControlButton label="Reset to fit" icon={Maximize} onClick={() => graph.fit()} />
+        <ControlButton
+          label="Zoom in"
+          shortcut={CONTROL_SHORTCUTS.zoomIn}
+          icon={Plus}
+          onClick={() => graph.zoomBy(ZOOM_STEP)}
+        />
+        <ControlButton
+          label="Zoom out"
+          shortcut={CONTROL_SHORTCUTS.zoomOut}
+          icon={Minus}
+          onClick={() => graph.zoomBy(1 / ZOOM_STEP)}
+        />
+        <ControlButton
+          label="Reset to fit"
+          shortcut={CONTROL_SHORTCUTS.fit}
+          icon={Maximize}
+          onClick={() => graph.fit()}
+        />
         <FocusButton />
         <Separator className="my-1 w-6!" />
         <TraceToggles />

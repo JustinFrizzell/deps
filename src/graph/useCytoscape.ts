@@ -112,6 +112,7 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
         container: element,
         minZoom: 0.05,
         maxZoom: 3,
+        wheelSensitivity: 1.2,
         boxSelectionEnabled: false,
         autounselectify: true,
       })

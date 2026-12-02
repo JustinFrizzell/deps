@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchEntities, type Graph } from './index'
+import { listEntitiesByDisplayName, matchEntities, type Graph } from './index'
 
 const graph: Graph = {
   entities: [
@@ -38,5 +38,26 @@ describe('matchEntities', () => {
 
   it('a query nothing contains matches nothing', () => {
     expect(matchEntities(graph, 'invoices')).toEqual([])
+  })
+})
+
+describe('listEntitiesByDisplayName', () => {
+  it('sorts all entities alphabetically by Display name, ignoring case, with full name as tiebreaker', () => {
+    const withTies: Graph = {
+      entities: [
+        { name: 'stg.orders' },
+        { name: 'raw.Orders' },
+        { name: 'files.budget_2026.xlsx' },
+        { name: 'mart.alpha' },
+      ],
+      dependencies: [],
+    }
+
+    expect(listEntitiesByDisplayName(withTies)).toEqual([
+      'mart.alpha',
+      'files.budget_2026.xlsx',
+      'raw.Orders',
+      'stg.orders',
+    ])
   })
 })

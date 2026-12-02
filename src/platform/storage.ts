@@ -5,10 +5,12 @@ export interface AppStorage {
   get(key: string): string | null
   set(key: string, value: string): void
   remove(key: string): void
+  /** Removes every deps-prefixed entry from browser storage, leaving other keys untouched. */
+  clearAll(): void
 }
 
 // localStorage is shared by every file:// page in a browser, so every key starts with this.
-export const KEY_PREFIX = 'dep2:'
+export const KEY_PREFIX = 'deps:'
 const PROBE_KEY = `${KEY_PREFIX}probe`
 
 export function createStorage(getBacking: () => Storage = () => window.localStorage): AppStorage {
@@ -42,6 +44,19 @@ export function createStorage(getBacking: () => Storage = () => window.localStor
         backing?.removeItem(key)
       } catch {
         // Nothing to do: the value was never readable.
+      }
+    },
+    clearAll: () => {
+      if (!backing) return
+      try {
+        const keys: string[] = []
+        for (let i = 0; i < backing.length; i++) {
+          const key = backing.key(i)
+          if (key?.startsWith(KEY_PREFIX)) keys.push(key)
+        }
+        for (const key of keys) backing.removeItem(key)
+      } catch {
+        // Newly blocked: nothing to clear.
       }
     },
   }

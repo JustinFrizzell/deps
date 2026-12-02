@@ -1,4 +1,4 @@
-// The theme is a browser preference, global to every dep2 file (not part of the Document).
+// The theme is a browser preference, global to every deps file (not part of the Document).
 import { KEY_PREFIX, storage } from './storage'
 
 export type ThemePreference = 'system' | 'light' | 'dark'

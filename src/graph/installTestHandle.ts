@@ -2,10 +2,10 @@ import { useAppStore } from '@/store'
 import type { Core } from './cytoscape'
 import type { GraphSnapshot } from './testHandle'
 
-/** Exposes `window.__dep2` when a test opted in; returns the uninstaller. */
+/** Exposes `window.__deps` when a test opted in; returns the uninstaller. */
 export function installTestHandle(cy: Core, isReady: () => boolean): () => void {
-  if (!window.__DEP2_TEST__) return () => {}
-  window.__dep2 = {
+  if (!window.__DEPS_TEST__) return () => {}
+  window.__deps = {
     snapshot: (): GraphSnapshot => ({
       ready: isReady(),
       nodes: cy.nodes().map((node) => ({
@@ -47,6 +47,6 @@ export function installTestHandle(cy: Core, isReady: () => boolean): () => void 
     },
   }
   return () => {
-    delete window.__dep2
+    delete window.__deps
   }
 }

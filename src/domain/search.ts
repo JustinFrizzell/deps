@@ -1,3 +1,4 @@
+import { DEFAULT_FILE_EXTENSIONS, displayName } from './displayName'
 import type { Graph } from './types'
 
 /**
@@ -11,4 +12,25 @@ export function matchEntities(graph: Graph, query: string): string[] {
   return graph.entities
     .map((entity) => entity.name)
     .filter((name) => name.toLowerCase().includes(needle))
+}
+
+/**
+ * All entity names in the graph, sorted alphabetically by Display name (ignoring case), with
+ * the full name as a tiebreaker.
+ */
+export function listEntitiesByDisplayName(
+  graph: Graph,
+  fileExtensions: readonly string[] = DEFAULT_FILE_EXTENSIONS,
+): string[] {
+  return graph.entities
+    .map((entity) => ({
+      name: entity.name,
+      display: displayName(entity.name, fileExtensions).displayName,
+    }))
+    .sort(
+      (a, b) =>
+        a.display.localeCompare(b.display, undefined, { sensitivity: 'base' }) ||
+        a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+    )
+    .map((entry) => entry.name)
 }

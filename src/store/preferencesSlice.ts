@@ -20,9 +20,14 @@ export interface PreferencesSlice {
   storageAvailable: boolean
   setTheme(theme: ThemePreference): void
   setSystemTheme(theme: Theme): void
+  /** Deletes all deps browser storage and resets the live view to Original document + system theme. */
+  clearBrowserData(): void
 }
 
-export const createPreferencesSlice: StateCreator<AppState, [], [], PreferencesSlice> = (set) => ({
+export const createPreferencesSlice: StateCreator<AppState, [], [], PreferencesSlice> = (
+  set,
+  get,
+) => ({
   theme: loadThemePreference(),
   systemTheme: systemTheme(),
   storageAvailable: storage.available,
@@ -31,6 +36,12 @@ export const createPreferencesSlice: StateCreator<AppState, [], [], PreferencesS
     set({ theme })
   },
   setSystemTheme: (systemTheme) => set({ systemTheme }),
+  clearBrowserData: () => {
+    get().resetToOriginal()
+    get().setTheme('system')
+    // Clear after resetting so the Local edits subscription doesn't write an empty index back.
+    storage.clearAll()
+  },
 })
 
 /** The theme actually shown: the user's choice, or the OS preference. */

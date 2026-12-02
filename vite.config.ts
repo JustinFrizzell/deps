@@ -5,8 +5,8 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
-const OUTPUT_FILE = 'dep2.html'
-const INJECTION_PLACEHOLDER = '/*DEP2_DATA*/'
+const OUTPUT_FILE = 'deps.html'
+const INJECTION_PLACEHOLDER = '/*DEPS_DATA*/'
 
 const { version } = JSON.parse(
   fs.readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8'),
@@ -27,7 +27,7 @@ const CSP = [
 // Build only: a strict CSP would block the dev server's client and HMR socket. Inserted as a
 // literal string because Vite's tag injection escapes quotes, which trips singlefile's CSP check.
 const csp = (): Plugin => ({
-  name: 'dep2:csp',
+  name: 'deps:csp',
   apply: 'build',
   transformIndexHtml: (html) =>
     html.replace(
@@ -38,9 +38,9 @@ const csp = (): Plugin => ({
 
 // The manifest version, read at runtime by the logo tooltip. A meta tag survives Document injection.
 const versionMeta = (): Plugin => ({
-  name: 'dep2:version-meta',
+  name: 'deps:version-meta',
   transformIndexHtml: () => [
-    { tag: 'meta', attrs: { name: 'dep2-version', content: version }, injectTo: 'head-prepend' },
+    { tag: 'meta', attrs: { name: 'deps-version', content: version }, injectTo: 'head-prepend' },
   ],
 })
 
@@ -48,7 +48,7 @@ const versionMeta = (): Plugin => ({
 const singleFileArtifact = (): Plugin => {
   let outDir = 'dist'
   return {
-    name: 'dep2:single-file-artifact',
+    name: 'deps:single-file-artifact',
     apply: 'build',
     enforce: 'post',
     configResolved(config) {

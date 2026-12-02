@@ -68,13 +68,13 @@ describe('Local edits', () => {
 
   it('leaves other keys in the storage alone', () => {
     const backing = memoryStorage()
-    backing.setItem('dep2:theme', 'dark')
+    backing.setItem('deps:theme', 'dark')
     backing.setItem('someone-else', 'x')
     const edits = createLocalEdits(createStorage(() => backing))
 
     for (let i = 0; i < 25; i++) edits.save(`original ${i}`, `edited ${i}`)
 
-    expect(backing.getItem('dep2:theme')).toBe('dark')
+    expect(backing.getItem('deps:theme')).toBe('dark')
     expect(backing.getItem('someone-else')).toBe('x')
   })
 })
@@ -96,15 +96,31 @@ describe('storage', () => {
     })
 
     expect(storage.available).toBe(false)
-    expect(storage.get('dep2:theme')).toBeNull()
+    expect(storage.get('deps:theme')).toBeNull()
   })
 
   it('is available when it works', () => {
     const storage = createStorage(() => memoryStorage())
 
-    storage.set('dep2:theme', 'dark')
+    storage.set('deps:theme', 'dark')
 
     expect(storage.available).toBe(true)
-    expect(storage.get('dep2:theme')).toBe('dark')
+    expect(storage.get('deps:theme')).toBe('dark')
+  })
+
+  it('clearAll removes all deps-prefixed keys and leaves other keys alone', () => {
+    const backing = memoryStorage()
+    backing.setItem('deps:theme', 'dark')
+    backing.setItem('deps:local-edits-index', '["abc"]')
+    backing.setItem('deps:local-edits:abc', '{"entities":[]}')
+    backing.setItem('other-app:key', 'keep')
+    const storage = createStorage(() => backing)
+
+    storage.clearAll()
+
+    expect(backing.getItem('deps:theme')).toBeNull()
+    expect(backing.getItem('deps:local-edits-index')).toBeNull()
+    expect(backing.getItem('deps:local-edits:abc')).toBeNull()
+    expect(backing.getItem('other-app:key')).toBe('keep')
   })
 })

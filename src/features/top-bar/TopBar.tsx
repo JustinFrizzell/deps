@@ -8,7 +8,7 @@ import { SettingsButton } from '@/features/settings'
 import { ThemeToggle } from '@/features/theme'
 
 // Injected at build time by vite.config.ts from the package manifest.
-const version = document.querySelector<HTMLMetaElement>('meta[name="dep2-version"]')?.content
+const version = document.querySelector<HTMLMetaElement>('meta[name="deps-version"]')?.content
 
 export function TopBar() {
   return (
@@ -22,10 +22,10 @@ export function TopBar() {
                 className="flex h-8 items-center gap-1.5 rounded-full pr-2 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Workflow className="size-4 text-primary" aria-hidden />
-                <span>dep2</span>
+                <span>deps</span>
               </div>
             </TooltipTrigger>
-            <TooltipContent>dep2 v{version}</TooltipContent>
+            <TooltipContent>deps v{version}</TooltipContent>
           </Tooltip>
           <SearchBox />
           <Separator orientation="vertical" className="mx-1 h-5" />

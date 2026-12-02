@@ -4,7 +4,7 @@ import { ARTIFACT_URL } from './artifact'
 
 export interface App {
   page: Page
-  /** Opens the built dep2.html (or another copy of it) over file:// and waits for the first layout. */
+  /** Opens the built deps.html (or another copy of it) over file:// and waits for the first layout. */
   open(url?: string): Promise<void>
   /** Reads graph state through the graph adapter's test-only handle. */
   graph(): Promise<GraphSnapshot>
@@ -30,18 +30,18 @@ export const test = base.extend<{ app: App }>({
       if (!LOCAL_SCHEMES.test(request.url())) networkRequests.push(request.url())
     })
     await page.addInitScript(() => {
-      window.__DEP2_TEST__ = true
+      window.__DEPS_TEST__ = true
     })
-    const graph = () => page.evaluate(() => window.__dep2!.snapshot())
+    const graph = () => page.evaluate(() => window.__deps!.snapshot())
     await use({
       page,
       networkRequests,
       errors,
       graph,
-      apply: (text) => page.evaluate((t) => window.__dep2!.apply(t), text),
+      apply: (text) => page.evaluate((t) => window.__deps!.apply(t), text),
       async open(url = ARTIFACT_URL) {
         await page.goto(url)
-        await page.waitForFunction(() => window.__dep2?.snapshot().ready === true)
+        await page.waitForFunction(() => window.__deps?.snapshot().ready === true)
       },
     })
   },

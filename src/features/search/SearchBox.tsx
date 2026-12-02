@@ -1,6 +1,7 @@
 import { Search, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
-import { matchEntities } from '@/domain'
+import { useShallow } from 'zustand/react/shallow'
+import { listEntitiesByDisplayName, matchEntities } from '@/domain'
 import { useSelectAndCentre } from '@/features/selection'
 import { useAppStore } from '@/store'
 import { SearchResults } from './SearchResults'
@@ -12,12 +13,18 @@ import { SearchResults } from './SearchResults'
  */
 export function SearchBox() {
   const graph = useAppStore((s) => s.graph)
+  const fileExtensions = useAppStore(useShallow((s) => s.settings.fileExtensions))
   const query = useAppStore((s) => s.searchQuery)
   const setQuery = useAppStore((s) => s.setSearchQuery)
   const selectAndCentre = useSelectAndCentre()
   const input = useRef<HTMLInputElement>(null)
   const [focused, setFocused] = useState(false)
-  const matches = useMemo(() => matchEntities(graph, query), [graph, query])
+  const isBlank = query.trim() === ''
+  const items = useMemo(
+    () =>
+      isBlank ? listEntitiesByDisplayName(graph, fileExtensions) : matchEntities(graph, query),
+    [graph, fileExtensions, query, isBlank],
+  )
 
   const pick = (name: string) => {
     selectAndCentre(name)
@@ -42,12 +49,13 @@ export function SearchBox() {
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onKeyDown={(event) => {
-          if (event.key === 'Enter' && matches[0] !== undefined) {
+          if (event.key === 'Enter' && !isBlank && items[0] !== undefined) {
             event.preventDefault()
-            pick(matches[0])
+            pick(items[0])
           } else if (event.key === 'Escape') {
             event.preventDefault()
-            setQuery('')
+            if (query !== '') setQuery('')
+            else input.current?.blur()
           }
         }}
         className="h-8 w-60 rounded-full bg-transparent pr-7 pl-8 text-sm outline-none placeholder:text-muted-foreground focus-visible:bg-muted/60 [&::-webkit-search-cancel-button]:appearance-none"
@@ -65,10 +73,11 @@ export function SearchBox() {
           <X className="size-3.5" aria-hidden />
         </button>
       )}
-      {focused && query.trim() !== '' && (
+      {focused && (
         <SearchResults
           key={query}
-          matches={matches}
+          items={items}
+          isBlank={isBlank}
           onPick={pick}
           className="absolute top-full left-0 mt-3 w-80"
         />

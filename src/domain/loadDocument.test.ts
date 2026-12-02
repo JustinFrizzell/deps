@@ -44,12 +44,26 @@ describe('loadDocument', () => {
     expect(loadDocument(text).graph.entities[0]?.description).toBe('The A table')
   })
 
-  it('loads the default document as raw.orders feeding mart.orders', () => {
+  it('loads the default document cleanly with its demo entities and settings', () => {
     const { graph, diagnostics } = loadDocument(DEFAULT_DOCUMENT_TEXT)
 
     expect(diagnostics).toEqual([])
-    expect(graph.entities.map((e) => e.name).sort()).toEqual(['mart.orders', 'raw.orders'])
-    expect(graph.dependencies).toEqual([{ upstream: 'raw.orders', downstream: 'mart.orders' }])
+    expect(graph.entities.map((e) => e.name).sort()).toEqual([
+      'customise.colour_rules',
+      'customise.edit_data',
+      'explore.detail_card',
+      'explore.focus',
+      'explore.search',
+      'explore.trace_modes',
+      'input.your_data.json',
+      'share.export_png',
+      'share.offline_viewer',
+      'start.welcome',
+    ])
+    expect(graph.dependencies).toContainEqual({
+      upstream: 'input.your_data.json',
+      downstream: 'start.welcome',
+    })
   })
 })
 

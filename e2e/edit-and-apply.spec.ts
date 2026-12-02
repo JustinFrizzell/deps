@@ -66,12 +66,11 @@ test('the editor shows the applied document with line numbers', async ({ app }) 
 
   await edit.open()
 
-  expect(JSON.parse(await edit.text())).toEqual({
-    entities: [
-      expect.objectContaining({ name: 'raw.orders', dependencies: [] }),
-      expect.objectContaining({ name: 'mart.orders', dependencies: ['raw.orders'] }),
-    ],
-  })
+  const parsed = JSON.parse(await edit.text())
+  expect(parsed.entities).toContainEqual(
+    expect.objectContaining({ name: 'start.welcome', dependencies: ['input.your_data.json'] }),
+  )
+  expect(parsed.settings.colourRules).toHaveLength(6)
   await expect(edit.dialog.locator('.cm-lineNumbers')).toContainText('1')
 })
 

@@ -103,9 +103,14 @@ test('each trace toggle has a tooltip', async ({ app }) => {
   await open(app)
   await clickEntity(app, 'stg.a')
 
-  for (const name of TRACE_TOGGLES) {
+  for (const [name, shortcut] of [
+    ['Upstream', 'A'],
+    ['Downstream', 'D'],
+    ['Both directions', 'W'],
+    ['All connected', 'S'],
+  ] as const) {
     await toggle(app, name).hover()
-    await expect(app.page.getByRole('tooltip')).toHaveText(name)
+    await expect(app.page.getByRole('tooltip')).toHaveText(`${name}${shortcut}`)
     await app.page.mouse.move(0, 0, { steps: 5 })
     await expect(app.page.getByRole('tooltip')).toBeHidden()
   }

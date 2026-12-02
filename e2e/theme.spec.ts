@@ -6,7 +6,7 @@ const themeToggle = (page: Page) =>
 
 async function cardFill(app: App) {
   const { nodes } = await app.graph()
-  return nodes.find((n) => n.id === 'raw.orders')!.colours.background
+  return nodes.find((n) => n.id === 'input.your_data.json')!.colours.background
 }
 
 const brightness = (rgb: string) =>
@@ -26,17 +26,24 @@ test.describe('with a light OS preference', () => {
     expect(brightness(await cardFill(app))).toBeGreaterThan(200)
   })
 
+  test('the theme toggle has a tooltip matching the other top-bar buttons', async ({ app }) => {
+    await app.open()
+
+    await themeToggle(app.page).hover()
+    await expect(app.page.getByRole('tooltip')).toHaveText('Switch to dark theme')
+  })
+
   test('the toggle switches to dark and restyles the graph without re-laying out', async ({
     app,
   }) => {
     await app.open()
     const before = await app.graph()
-    const raw = before.nodes.find((n) => n.id === 'raw.orders')!
+    const raw = before.nodes.find((n) => n.id === 'start.welcome')!
     await app.page.mouse.move(raw.renderedPosition.x, raw.renderedPosition.y)
     await app.page.mouse.down()
     await app.page.mouse.move(raw.renderedPosition.x, raw.renderedPosition.y + 60, { steps: 5 })
     await app.page.mouse.up()
-    const dragged = (await app.graph()).nodes.find((n) => n.id === 'raw.orders')!.position
+    const dragged = (await app.graph()).nodes.find((n) => n.id === 'start.welcome')!.position
     expect(dragged.y).not.toBeCloseTo(raw.position.y)
 
     await themeToggle(app.page).click()
@@ -45,7 +52,7 @@ test.describe('with a light OS preference', () => {
     await expect(themeToggle(app.page)).toHaveAccessibleName('Switch to light theme')
     await expect.poll(async () => brightness(await cardFill(app))).toBeLessThan(60)
     const after = await app.graph()
-    expect(after.nodes.find((n) => n.id === 'raw.orders')!.position).toEqual(dragged)
+    expect(after.nodes.find((n) => n.id === 'start.welcome')!.position).toEqual(dragged)
     expect(after.zoom).toBe(before.zoom)
     expect(after.pan).toEqual(before.pan)
     expect(app.errors).toEqual([])
