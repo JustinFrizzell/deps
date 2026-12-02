@@ -9,6 +9,14 @@ test('adding a Colour rule paints a stripe live, and priority picks the winning 
   app,
 }) => {
   await app.open()
+  await app.apply(
+    JSON.stringify({
+      entities: [
+        { name: 'raw.orders', dependencies: [] },
+        { name: 'mart.orders', dependencies: ['raw.orders'] },
+      ],
+    }),
+  )
   const { page } = app
   const uncoloured = await node(app, 'mart.orders')
   expect(uncoloured.colour).toBeNull()

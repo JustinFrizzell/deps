@@ -54,7 +54,7 @@ test('keyboard shortcuts control zoom, fit, focus, and trace modes', async ({ ap
   await expect.poll(() => zoom(app)).toBeCloseTo(initial, 2)
 
   // Select a node and test WASD trace mode shortcuts + toggle off + F for Focus/Exit Focus.
-  const target = await node(app, 'raw.orders')
+  const target = await node(app, 'explore.trace_modes')
   await app.page.mouse.click(target.renderedPosition.x, target.renderedPosition.y)
 
   await app.page.keyboard.press('a')
@@ -93,7 +93,7 @@ test('an entity can be dragged, and Reset to fit fits the viewport without movin
   app,
 }) => {
   await app.open()
-  const before = await node(app, 'raw.orders')
+  const before = await node(app, 'start.welcome')
 
   const { x, y } = before.renderedPosition
   await app.page.mouse.move(x, y)
@@ -101,7 +101,7 @@ test('an entity can be dragged, and Reset to fit fits the viewport without movin
   await app.page.mouse.move(x + 60, y + 120, { steps: 8 })
   await app.page.mouse.up()
 
-  const dragged = await node(app, 'raw.orders')
+  const dragged = await node(app, 'start.welcome')
   expect(dragged.position.y).toBeGreaterThan(before.position.y + 20)
 
   const beforeZoom = await zoom(app)
@@ -110,5 +110,7 @@ test('an entity can be dragged, and Reset to fit fits the viewport without movin
 
   await controls(app).getByRole('button', { name: 'Reset to fit' }).click()
   await expect.poll(() => zoom(app)).toBeCloseTo(beforeZoom, 2)
-  await expect.poll(async () => (await node(app, 'raw.orders')).position).toEqual(dragged.position)
+  await expect
+    .poll(async () => (await node(app, 'start.welcome')).position)
+    .toEqual(dragged.position)
 })
