@@ -231,3 +231,82 @@ test('dragging the header moves the card, persists across close/reopen, and doub
   expect(Math.abs(resetBox.x - initialBox.x)).toBeLessThan(2)
   expect(Math.abs(resetBox.y - initialBox.y)).toBeLessThan(2)
 })
+
+test('editing an entity updates display name, full name, description, and dependencies on save', async ({
+  app,
+}) => {
+  await open(app)
+  await hover(app, 'stg.orders')
+  await card(app).getByRole('button', { name: 'Edit entity' }).click()
+
+  // Display name edits keep namespace and sync the footer full name.
+  const displayInput = card(app).getByLabel('Display name')
+  const fullNameInput = card(app).getByLabel('Full name')
+  await displayInput.fill('orders_v2')
+  await expect(fullNameInput).toHaveValue('stg.orders_v2')
+
+  // Update description.
+  await card(app).getByLabel('Description').fill('Updated cleaned orders')
+
+  // Remove raw.b from Depends on, and add mart.report to Used by via the embedded picker.
+  await card(app).getByRole('button', { name: 'Remove raw.b' }).click()
+  await card(app).getByRole('button', { name: 'Add Used by' }).click()
+  await card(app).getByLabel('Search Used by').fill('report')
+  await card(app).getByRole('list', { name: 'Available Used by' }).getByRole('button').click()
+
+  await card(app).getByRole('button', { name: 'Save' }).click()
+
+  // Card stays open in view mode on the renamed entity with updated details.
+  await expect(card(app).getByRole('heading', { level: 2 })).toHaveText('orders_v2')
+  await expect(card(app)).toContainText('Updated cleaned orders')
+  await expect(card(app)).toContainText('1 in · 2 out')
+  await expect(card(app)).toContainText('stg.orders_v2')
+
+  // Graph reflects the rename cascade and updated edges.
+  await expect
+    .poll(async () => (await app.graph()).nodes.map((n) => n.id))
+    .toContain('stg.orders_v2')
+  await expect
+    .poll(async () => (await app.graph()).nodes.map((n) => n.id))
+    .not.toContain('stg.orders')
+})
+
+test('deleting an entity from edit mode warns with dependent count and removes it', async ({
+  app,
+}) => {
+  await open(app)
+  await hover(app, 'stg.orders')
+  await card(app).getByRole('button', { name: 'Edit entity' }).click()
+  await card(app).getByRole('button', { name: 'Delete entity' }).click()
+
+  const dialog = app.page.getByRole('alertdialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('stg.orders')
+  await expect(dialog).toContainText('1 dependent entity')
+  await dialog.getByRole('button', { name: 'Delete entity' }).click()
+
+  await expect(card(app)).toBeHidden()
+  await expect
+    .poll(async () => (await app.graph()).nodes.map((n) => n.id))
+    .not.toContain('stg.orders')
+})
+
+test('right-clicking empty canvas opens ContextMenu to add a new entity', async ({ app }) => {
+  await open(app)
+
+  // Right-click empty space in the top-left corner of the canvas.
+  await app.page.mouse.click(40, 120, { button: 'right' })
+  await app.page.getByRole('menuitem', { name: 'Add entity' }).click()
+
+  await expect(card(app)).toBeVisible()
+  await card(app).getByLabel('Full name').fill('mart.new_kpi')
+  await expect(card(app).getByLabel('Display name')).toHaveValue('new_kpi')
+  await card(app).getByLabel('Description').fill('Brand new metric')
+  await card(app).getByRole('button', { name: 'Create' }).click()
+
+  await expect(card(app).getByRole('heading', { level: 2 })).toHaveText('new_kpi')
+  await expect(card(app)).toContainText('Brand new metric')
+  await expect
+    .poll(async () => (await app.graph()).nodes.map((n) => n.id))
+    .toContain('mart.new_kpi')
+})

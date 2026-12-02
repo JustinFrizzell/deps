@@ -1,11 +1,14 @@
 import type { StateCreator } from 'zustand'
 import {
   DEFAULT_DOCUMENT_TEXT,
+  deleteEntityText,
   hasErrors,
   loadDocument,
+  patchEntityText,
   patchSettingsText,
   type Diagnostic,
   type Document,
+  type EntityDraft,
   type Graph,
   type Settings,
 } from '@/domain'
@@ -39,6 +42,16 @@ export interface DocumentSlice {
    * Does nothing while the applied document has Validation errors.
    */
   updateSettings(changes: Partial<Settings>): void
+  /**
+   * Applies an entity create/update/rename from the detail card into the applied JSON text,
+   * preserving Focus (adding newly created entities or updating renamed ones).
+   */
+  saveEntity(draft: EntityDraft): boolean
+  /**
+   * Deletes an entity and strips all references to it from other entities' dependencies in the
+   * applied JSON text.
+   */
+  deleteEntity(name: string): boolean
   /** Discards the Local edits, returning to the Original document. */
   resetToOriginal(): void
 }
@@ -84,7 +97,7 @@ export const createDocumentSlice: StateCreator<AppState, [], [], DocumentSlice> 
     const text = get().draftText
     const loaded = loadDocument(text)
     if (hasErrors(loaded.diagnostics)) return false
-    set(appliedState(text, loaded))
+    set({ ...appliedState(text, loaded), cardEdit: null })
     return true
   },
   discardDraft: () => {
@@ -101,7 +114,69 @@ export const createDocumentSlice: StateCreator<AppState, [], [], DocumentSlice> 
     if (hasErrors(diagnostics)) return
     set({ ...appliedState(patchSettingsText(appliedText, changes)), graph })
   },
-  resetToOriginal: () => set(appliedState(get().originalText)),
+  saveEntity: (draft) => {
+    const { appliedText, document, diagnostics, focusedIds, selectedId } = get()
+    if (!document || hasErrors(diagnostics)) return false
+    const nextText = patchEntityText(appliedText, document, draft)
+    const loaded = loadDocument(nextText)
+    if (hasErrors(loaded.diagnostics)) return false
+
+    const isCreate = draft.originalName === null
+    const renamed = draft.originalName !== null && draft.originalName !== draft.fullName
+
+    let nextFocusedIds = focusedIds
+    if (focusedIds !== null) {
+      if (isCreate) {
+        nextFocusedIds = focusedIds.includes(draft.fullName)
+          ? [...focusedIds]
+          : [...focusedIds, draft.fullName]
+      } else if (renamed) {
+        nextFocusedIds = focusedIds.map((id) => (id === draft.originalName ? draft.fullName : id))
+      } else {
+        // Fresh array reference signals the store subscriber to preserve Focus across this update.
+        nextFocusedIds = [...focusedIds]
+      }
+    }
+
+    const nextSelectedId =
+      renamed && selectedId === draft.originalName ? draft.fullName : selectedId
+
+    set({
+      ...appliedState(nextText, loaded),
+      focusedIds: nextFocusedIds,
+      selectedId: nextSelectedId,
+      hoveredId: draft.fullName,
+      cardEdit: null,
+    })
+    return true
+  },
+  deleteEntity: (name) => {
+    const { appliedText, document, diagnostics, focusedIds, selectedId, hoveredId, cardEdit } =
+      get()
+    if (!document || hasErrors(diagnostics)) return false
+    const nextText = deleteEntityText(appliedText, document, name)
+    const loaded = loadDocument(nextText)
+    if (hasErrors(loaded.diagnostics)) return false
+
+    let nextFocusedIds: readonly string[] | null = focusedIds
+    if (focusedIds !== null) {
+      const remaining = focusedIds.filter((id) => id !== name)
+      nextFocusedIds = remaining.length > 0 ? remaining : null
+    }
+
+    const closingCard = hoveredId === name || (cardEdit?.mode === 'edit' && cardEdit.name === name)
+
+    set({
+      ...appliedState(nextText, loaded),
+      focusedIds: nextFocusedIds,
+      ...(selectedId === name ? { selectedId: null, traceMode: null } : {}),
+      ...(closingCard
+        ? { hoveredId: null, card: { locked: false, visible: false }, cardEdit: null }
+        : {}),
+    })
+    return true
+  },
+  resetToOriginal: () => set({ ...appliedState(get().originalText), cardEdit: null }),
 })
 
 /** Whether the applied text differs from the Original document. */
