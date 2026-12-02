@@ -12,12 +12,18 @@ import type { ThemeTokens } from './themeTokens'
 
 export const FONT_FAMILY = 'Geist Variable, sans-serif'
 
+const NODE_FONT_SIZE = 12
+const NODE_LINE_HEIGHT = 1.35
+const NODE_PADDING_Y = 15
+
 export const NODE = {
-  fontSize: 12,
-  lineHeight: 1.35,
+  fontSize: NODE_FONT_SIZE,
+  lineHeight: NODE_LINE_HEIGHT,
   paddingX: 14,
-  paddingY: 15,
+  paddingY: NODE_PADDING_Y,
+  height: Math.ceil(NODE_FONT_SIZE * NODE_LINE_HEIGHT + NODE_PADDING_Y * 2),
   stripe: 10,
+  cornerRadius: 6,
   minWidth: 200,
   maxWidth: 300,
 }
@@ -59,8 +65,16 @@ function truncateLeading(text: string, maxWidth: number, fontSize: number): stri
   return ellipsis
 }
 
+// Cytoscape 3.35's drawOutline() overwrites rs.pathCache with the expanded outline path,
+// so background-clip: 'node' stops clipping to the rounded card corners on selected nodes.
+// Rounding the stripe's left corners in the SVG itself keeps it flush with the card.
 function stripe(colour: string) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="${colour}"/></svg>`
+  const w = NODE.stripe
+  const h = NODE.height
+  const r = NODE.cornerRadius
+  const scale = 4
+  const d = `M${r},0 H${w} V${h} H${r} A${r},${r} 0 0 1 0,${h - r} V${r} A${r},${r} 0 0 1 ${r},0 Z`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}"><path d="${d}" fill="${colour}"/></svg>`
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
 
@@ -100,7 +114,7 @@ export function nodeData(
     id: name,
     label,
     width: Math.min(NODE.maxWidth, Math.max(NODE.minWidth, naturalWidth)),
-    height: Math.ceil(NODE.fontSize * NODE.lineHeight + NODE.paddingY * 2),
+    height: NODE.height,
     fontSize: NODE.fontSize,
     ...nodeAppearance(name, tokens, colourRules),
   }
