@@ -22,7 +22,10 @@ interface Position {
 }
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest('button, a, input, [role="button"]') !== null
+  return (
+    target instanceof Element &&
+    target.closest('button, a, input, textarea, [role="button"]') !== null
+  )
 }
 
 /**

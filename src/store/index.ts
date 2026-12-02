@@ -30,18 +30,19 @@ useAppStore.subscribe((state, previous) => {
   else localEdits.save(state.originalText, state.appliedText)
 })
 
-// However the graph is replaced (Apply, Reset to original), exit Focus and keep the selection
-// only if the entity still exists.
+// However the graph is replaced (Apply, Reset to original), exit Focus unless the update
+// explicitly carried Focus forward (e.g. saveEntity/deleteEntity), and keep the selection only
+// if the entity still exists.
 useAppStore.subscribe((state, previous) => {
   if (state.graph === previous.graph) return
-  if (state.focusedIds !== null) state.exitFocus()
+  if (state.focusedIds !== null && state.focusedIds === previous.focusedIds) state.exitFocus()
   if (state.selectedId === null) return
   const id = state.selectedId
   if (!state.graph.entities.some((entity) => entity.name === id)) state.clearSelection()
 })
 
 export type { DocumentSlice, PreferencesSlice, ViewSlice }
-export { focusTarget, type TraceMode } from './viewSlice'
-export { selectHasLocalEdits } from './documentSlice'
+export { focusTarget, type CardEditState, type TraceMode } from './viewSlice'
+export { selectCanEditDocument, selectHasLocalEdits } from './documentSlice'
 export { selectResolvedTheme } from './preferencesSlice'
 export type { Theme, ThemePreference } from './preferencesSlice'

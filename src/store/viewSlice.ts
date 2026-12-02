@@ -10,6 +10,8 @@ import type { AppState } from './index'
 
 export type { TraceMode }
 
+export type CardEditState = { mode: 'edit'; name: string } | { mode: 'create' } | null
+
 export interface ViewSlice {
   /** The Selected entity: the one the user last clicked. Trace modes act on it. */
   selectedId: string | null
@@ -22,6 +24,10 @@ export interface ViewSlice {
   hoveredId: string | null
   /** Hidden until the first hover; a locked card ignores hovers. */
   card: { locked: boolean; visible: boolean }
+  /** Active edit/create state inside the detail card; freezes hover while non-null. */
+  cardEdit: CardEditState
+  /** Entity pending delete confirmation in DeleteEntityDialog, or null. */
+  deleteTarget: string | null
   editorOpen: boolean
   setEditorOpen(open: boolean): void
   /** Selects an entity, keeping the current trace mode. */
@@ -34,9 +40,19 @@ export interface ViewSlice {
   focus(ids: readonly string[]): void
   /** Returns to the full graph while keeping the current selection and trace mode. */
   exitFocus(): void
-  /** Shows the entity on the detail card, unless the card is locked. */
+  /** Shows the entity on the detail card, unless the card is locked or being edited. */
   hover(id: string): void
   setCardLocked(locked: boolean): void
+  /** Opens the detail card on the given entity in edit mode. */
+  startEditEntity(name: string): void
+  /** Opens the detail card in "New entity" creation mode. */
+  startCreateEntity(): void
+  /** Exits detail card edit/create mode without closing the card. */
+  stopCardEdit(): void
+  /** Opens the delete confirmation dialog for the given entity. */
+  requestDeleteEntity(name: string): void
+  /** Closes the delete confirmation dialog without deleting. */
+  clearDeleteEntity(): void
   /** Hides the detail card and unlocks it until the next hover. */
   closeCard(): void
   setSearchQuery(query: string): void
@@ -79,6 +95,8 @@ export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) 
   searchQuery: '',
   hoveredId: null,
   card: { locked: false, visible: false },
+  cardEdit: null,
+  deleteTarget: null,
   editorOpen: false,
   setEditorOpen: (open) => set({ editorOpen: open }),
   select: (selectedId) => set({ selectedId }),
@@ -95,9 +113,25 @@ export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) 
   exitFocus: () => set({ focusedIds: null }),
   hover: (hoveredId) =>
     set((state) =>
-      state.card.locked ? {} : { hoveredId, card: { locked: false, visible: true } },
+      state.card.locked || state.cardEdit !== null
+        ? {}
+        : { hoveredId, card: { locked: false, visible: true } },
     ),
   setCardLocked: (locked) => set((state) => ({ card: { ...state.card, locked } })),
-  closeCard: () => set({ card: { locked: false, visible: false } }),
+  startEditEntity: (name) =>
+    set((state) => ({
+      hoveredId: name,
+      card: { locked: state.card.locked, visible: true },
+      cardEdit: { mode: 'edit', name },
+    })),
+  startCreateEntity: () =>
+    set((state) => ({
+      card: { locked: state.card.locked, visible: true },
+      cardEdit: { mode: 'create' },
+    })),
+  stopCardEdit: () => set({ cardEdit: null }),
+  requestDeleteEntity: (deleteTarget) => set({ deleteTarget }),
+  clearDeleteEntity: () => set({ deleteTarget: null }),
+  closeCard: () => set({ card: { locked: false, visible: false }, cardEdit: null }),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
 })

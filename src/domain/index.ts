@@ -8,6 +8,19 @@ export { trace, type TraceMode, type TraceResult } from './trace'
 export { subgraph, visibleGraph } from './subgraph'
 export { highlightFor, type Highlight, type HighlightInput } from './highlight'
 export { entityDetails, type EntityDetails } from './entityDetails'
+export {
+  createEntityDraft,
+  createNewEntityDraft,
+  deleteEntityText,
+  eligibleDependencies,
+  isEntityDraftDirty,
+  patchEntityText,
+  updateDraftDisplayName,
+  updateDraftFullName,
+  validateEntityDraft,
+  type EntityDraft,
+  type EntityDraftValidation,
+} from './entityEdits'
 export { listEntitiesByDisplayName, matchEntities } from './search'
 export type * from './types'
 export {

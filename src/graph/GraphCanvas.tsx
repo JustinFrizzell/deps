@@ -1,9 +1,14 @@
 import { useRef } from 'react'
 import { useCytoscape } from './useCytoscape'
 
-export function GraphCanvas() {
+interface GraphCanvasProps {
+  onContextTarget?: (entityId: string | null) => void
+}
+
+export function GraphCanvas({ onContextTarget }: GraphCanvasProps) {
   const container = useRef<HTMLDivElement>(null)
-  const { largeLayoutPending } = useCytoscape(container)
+  const { largeLayoutPending } = useCytoscape(container, onContextTarget)
+
   return (
     <>
       <div

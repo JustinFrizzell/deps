@@ -78,7 +78,14 @@ function fitView(cy: Core, animate: boolean) {
  * classes on selection, trace or search. Returns whether a large layout is pending, for the
  * Laying out overlay.
  */
-export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
+export function useCytoscape(
+  container: RefObject<HTMLDivElement | null>,
+  onContextTarget?: (entityId: string | null) => void,
+) {
+  const onContextTargetRef = useRef(onContextTarget)
+  useEffect(() => {
+    onContextTargetRef.current = onContextTarget
+  }, [onContextTarget])
   const graph = useAppStore((s) => s.graph)
   const theme = useAppStore(selectResolvedTheme)
   const fileExtensions = useAppStore(useShallow((s) => s.settings.fileExtensions))
@@ -160,9 +167,18 @@ export function useCytoscape(container: RefObject<HTMLDivElement | null>) {
     cy.on('tap', (event) => {
       if (event.target === cy) clearSelection()
     })
+    const reportContextTarget = (event: { target: unknown }) => {
+      const target = event.target as { isNode?: () => boolean; id?: () => string }
+      const id = target !== cy && target.isNode?.() ? (target.id?.() ?? null) : null
+      onContextTargetRef.current?.(id)
+    }
+    cy.on('cxttapstart', reportContextTarget)
+    cy.on('cxttap', reportContextTarget)
     return () => {
       cy.removeListener('tap')
       cy.removeListener('mouseover')
+      cy.removeListener('cxttapstart')
+      cy.removeListener('cxttap')
       unregisterController()
       uninstallTestHandle()
     }
