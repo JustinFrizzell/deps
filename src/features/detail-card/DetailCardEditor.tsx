@@ -233,9 +233,7 @@ export function DetailCardEditor({
             aria-invalid={Boolean(validation.displayNameError)}
             value={draft.displayNameInput}
             placeholder="display_name"
-            onChange={(e) =>
-              setDraft(updateDraftDisplayName(draft, e.target.value, fileExtensions))
-            }
+            onChange={(e) => setDraft((prev) => updateDraftDisplayName(prev, e.target.value))}
             className="h-7 bg-background/90 px-2 text-sm font-semibold"
           />
           {validation.displayNameError && (

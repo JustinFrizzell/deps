@@ -10,6 +10,8 @@ export interface EntityDraft {
   wasUndocumented: boolean
   /** Current full name (synced with display name). */
   fullName: string
+  /** Namespace preserved across display-name edits; updated when editing fullName. */
+  namespace: string
   /** Current display-name input value (kept separately so typing stays smooth). */
   displayNameInput: string
   description: string
@@ -37,6 +39,7 @@ export function createEntityDraft(
     originalName: name,
     wasUndocumented: !entity,
     fullName: name,
+    namespace: parts.namespace,
     displayNameInput: parts.displayName,
     description: entity?.description ?? '',
     dependsOn,
@@ -49,6 +52,7 @@ export function createNewEntityDraft(): EntityDraft {
     originalName: null,
     wasUndocumented: false,
     fullName: '',
+    namespace: '',
     displayNameInput: '',
     description: '',
     dependsOn: [],
@@ -56,13 +60,8 @@ export function createNewEntityDraft(): EntityDraft {
   }
 }
 
-export function updateDraftDisplayName(
-  draft: EntityDraft,
-  nextDisplayName: string,
-  fileExtensions: readonly string[],
-): EntityDraft {
-  const { namespace } = displayName(draft.fullName, fileExtensions)
-  const fullName = namespace ? `${namespace}.${nextDisplayName}` : nextDisplayName
+export function updateDraftDisplayName(draft: EntityDraft, nextDisplayName: string): EntityDraft {
+  const fullName = draft.namespace ? `${draft.namespace}.${nextDisplayName}` : nextDisplayName
   return {
     ...draft,
     displayNameInput: nextDisplayName,
@@ -79,6 +78,7 @@ export function updateDraftFullName(
   return {
     ...draft,
     fullName: nextFullName,
+    namespace: parts.namespace,
     displayNameInput: parts.displayName,
   }
 }

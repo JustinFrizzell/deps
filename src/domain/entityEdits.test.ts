@@ -37,11 +37,35 @@ describe('entityEdits', () => {
     let draft = createEntityDraft(document, graph, 'raw.orders.csv', DEFAULT_FILE_EXTENSIONS)
     expect(draft.displayNameInput).toBe('orders.csv')
 
-    draft = updateDraftDisplayName(draft, 'sales.csv', DEFAULT_FILE_EXTENSIONS)
+    draft = updateDraftDisplayName(draft, 'sales.csv')
     expect(draft.fullName).toBe('raw.sales.csv')
 
     draft = updateDraftFullName(draft, 'bronze.sales.csv', DEFAULT_FILE_EXTENSIONS)
     expect(draft.displayNameInput).toBe('sales.csv')
+  })
+
+  it('does not repeat prefix in fullName when typing a dotted display name character by character', () => {
+    const { document, graph } = loaded()
+    let namespaced = createEntityDraft(document, graph, 'stg.orders', DEFAULT_FILE_EXTENSIONS)
+    for (let i = 1; i <= 'home.xlsx'.length; i++) {
+      namespaced = updateDraftDisplayName(namespaced, 'home.xlsx'.slice(0, i))
+    }
+    expect(namespaced.displayNameInput).toBe('home.xlsx')
+    expect(namespaced.fullName).toBe('stg.home.xlsx')
+
+    let plain = createNewEntityDraft()
+    for (let i = 1; i <= 'home.xlsx'.length; i++) {
+      plain = updateDraftDisplayName(plain, 'home.xlsx'.slice(0, i))
+    }
+    expect(plain.displayNameInput).toBe('home.xlsx')
+    expect(plain.fullName).toBe('home.xlsx')
+
+    // Updating fullName updates the namespace preserved by subsequent display-name edits.
+    let rebased = updateDraftFullName(plain, 'bronze.home.xlsx', DEFAULT_FILE_EXTENSIONS)
+    for (let i = 1; i <= 'report.csv'.length; i++) {
+      rebased = updateDraftDisplayName(rebased, 'report.csv'.slice(0, i))
+    }
+    expect(rebased.fullName).toBe('bronze.report.csv')
   })
 
   it('validates empty, padded, and duplicate entity names', () => {
@@ -72,7 +96,7 @@ describe('entityEdits', () => {
   it('patches rename with cascading dependency updates while preserving extra properties', () => {
     const { text, document, graph } = loaded()
     let draft = createEntityDraft(document, graph, 'raw.orders.csv', DEFAULT_FILE_EXTENSIONS)
-    draft = updateDraftDisplayName(draft, 'invoices.csv', DEFAULT_FILE_EXTENSIONS)
+    draft = updateDraftDisplayName(draft, 'invoices.csv')
     draft = { ...draft, description: 'Updated source' }
 
     const nextText = patchEntityText(text, document, draft)

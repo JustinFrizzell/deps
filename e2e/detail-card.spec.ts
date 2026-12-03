@@ -271,6 +271,23 @@ test('editing an entity updates display name, full name, description, and depend
     .not.toContain('stg.orders')
 })
 
+test('typing a dotted display name does not repeat text in the footer full name', async ({
+  app,
+}) => {
+  await open(app)
+  await hover(app, 'stg.orders')
+  await card(app).getByRole('button', { name: 'Edit entity' }).click()
+
+  const displayInput = card(app).getByLabel('Display name')
+  const fullNameInput = card(app).getByLabel('Full name')
+
+  await displayInput.fill('')
+  await displayInput.pressSequentially('home.xlsx')
+
+  await expect(displayInput).toHaveValue('home.xlsx')
+  await expect(fullNameInput).toHaveValue('stg.home.xlsx')
+})
+
 test('deleting an entity from edit mode warns with dependent count and removes it', async ({
   app,
 }) => {
