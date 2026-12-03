@@ -8,7 +8,7 @@ export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
       selector: 'node',
       style: {
         shape: 'round-rectangle',
-        'corner-radius': 6,
+        'corner-radius': NODE.cornerRadius,
         width: 'data(width)',
         height: 'data(height)',
         'background-color': tokens.card,

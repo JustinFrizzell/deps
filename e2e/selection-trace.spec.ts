@@ -80,6 +80,58 @@ test('the selected entity has an outline ring', async ({ app }) => {
   expect(other.outlineWidth).toBe(0)
 })
 
+test('a selected entity stripe stays inside its rounded corners', async ({ app }) => {
+  await open(app, {
+    entities: [{ name: 'gold.orders', dependencies: [] }],
+    settings: { colourRules: [{ match: 'gold', colour: 'gold', enabled: true }] },
+  })
+  await clickEntity(app, 'gold.orders')
+  await expect
+    .poll(async () => (await app.graph()).nodes.find((n) => n.id === 'gold.orders')!.outlineWidth)
+    .toBeGreaterThan(0)
+
+  const snapshot = await app.graph()
+  const node = snapshot.nodes.find((n) => n.id === 'gold.orders')!
+  const [sr, sg, sb] = node.colours.stripe.match(/\d+/g)!.map(Number)
+
+  const sample = async (x: number, y: number): Promise<[number, number, number, number]> =>
+    app.page.evaluate(
+      ({ px, py }) => {
+        const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-id="layer2-node"]')!
+        const rect = canvas.getBoundingClientRect()
+        const cx = Math.round(((px - rect.left) / rect.width) * canvas.width)
+        const cy = Math.round(((py - rect.top) / rect.height) * canvas.height)
+        const [r, g, b, a] = canvas.getContext('2d')!.getImageData(cx, cy, 1, 1).data
+        return [r!, g!, b!, a!]
+      },
+      { px: x, py: y },
+    )
+
+  const left = node.renderedPosition.x - node.renderedWidth / 2
+  const top = node.renderedPosition.y - node.renderedHeight / 2
+  const bottom = node.renderedPosition.y + node.renderedHeight / 2
+
+  const isStripeColour = ([r, g, b, a]: [number, number, number, number]) =>
+    a > 20 && Math.abs(r - sr!) <= 30 && Math.abs(g - sg!) <= 30 && Math.abs(b - sb!) <= 30
+
+  // Inside the stripe body: confirms we are sampling the drawn stripe.
+  await expect
+    .poll(async () => {
+      const pixel = await sample(left + 4 * snapshot.zoom, node.renderedPosition.y)
+      return pixel[3] > 200 && isStripeColour(pixel)
+    })
+    .toBe(true)
+
+  // Outside the 6px rounded card corners, inside the bounding box: an unclipped
+  // rectangular stripe paints solid stripe colour here.
+  for (const [cx, cy] of [
+    [left + 1 * snapshot.zoom, top + 1 * snapshot.zoom],
+    [left + 1 * snapshot.zoom, bottom - 1 * snapshot.zoom],
+  ]) {
+    expect(isStripeColour(await sample(cx!, cy!))).toBe(false)
+  }
+})
+
 const TRACE_TOGGLES = ['Upstream', 'Downstream', 'Both directions', 'All connected']
 
 test('trace toggles are disabled until an entity is selected and appear in order', async ({
