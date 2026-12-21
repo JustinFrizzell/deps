@@ -60,6 +60,7 @@ for (const size of SIZES) {
       const blocked = median(runs.map((r) => r.blocked))
       add(scenario, 'response', response, response <= RESPONSE_TARGET)
       add(scenario, 'blocked', blocked, blocked <= BLOCKED_TARGET)
+      return runs
     }
 
     /**
@@ -188,12 +189,24 @@ for (const size of SIZES) {
     )
     await page.keyboard.press('Escape')
     await search.click()
-    await respond(
+    const keystrokes = await respond(
       'search keystroke',
       'keydown',
       () => page.keyboard.press('d'),
-      () => page.keyboard.press('Backspace'),
+      async () => {
+        await page.keyboard.press('Backspace')
+        // The highlight follows the letter, so let it clear before the next run.
+        await page.waitForTimeout(1000)
+      },
     )
+    // The response is the letter; this is the highlight on the graph.
+    const highlighted = median(
+      keystrokes.map(({ redrawn }) => {
+        if (redrawn === null) throw new Error('The search did not redraw the graph')
+        return redrawn
+      }),
+    )
+    add('search keystroke', 'highlight', highlighted, highlighted <= RESPONSE_TARGET)
     await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
 

@@ -49,6 +49,24 @@ function centreNode(cy: Core, id: string): boolean {
   return true
 }
 
+/** Highlights what is drawn, from the store's current selection, trace and search. */
+function highlightDrawn(cy: Core, drawn: LayoutKey) {
+  const activeGraph = visibleGraph(drawn.graph, drawn.focusedIds)
+  applyHighlight(cy, highlightFor(activeGraph, useAppStore.getState()))
+}
+
+/** Runs `callback` once the browser has painted the next frame; returns a canceller. */
+function afterNextPaint(callback: () => void): () => void {
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  const frame = requestAnimationFrame(() => {
+    timeout = setTimeout(callback)
+  })
+  return () => {
+    cancelAnimationFrame(frame)
+    clearTimeout(timeout)
+  }
+}
+
 function fitView(cy: Core, animate: boolean) {
   // Edges run between ranks, inside the nodes' box. Measuring them would compute every path here
   // and again on the next frame.
@@ -270,10 +288,14 @@ export function useCytoscape(
 
   // Highlight: classes only, so the viewport never moves.
   useEffect(() => {
-    if (!cy || !drawn) return
-    const activeGraph = visibleGraph(drawn.graph, drawn.focusedIds)
-    applyHighlight(cy, highlightFor(activeGraph, { selectedId, traceMode, searchQuery }))
-  }, [cy, drawn, selectedId, traceMode, searchQuery])
+    if (cy && drawn) highlightDrawn(cy, drawn)
+  }, [cy, drawn, selectedId, traceMode])
+
+  // A search restyles most of the graph, so show the typed letter first. Typing on before then
+  // drops the outdated highlight.
+  useEffect(() => {
+    if (cy && drawn) return afterNextPaint(() => highlightDrawn(cy, drawn))
+  }, [cy, drawn, searchQuery])
 
   const layoutPending = !isDrawn(drawn, { graph, fileExtensions, focusedIds })
   const activeCount = focusedIds === null ? graph.entities.length : focusedIds.length

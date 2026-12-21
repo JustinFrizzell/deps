@@ -5,6 +5,8 @@ export interface Timing {
   response: number
   /** The longest the main thread was blocked, from the input until the page went quiet. */
   blocked: number
+  /** From the input event to the end of the first frame that redraws the graph, if any did. */
+  redrawn: number | null
 }
 
 export interface FrameTiming {
@@ -73,6 +75,14 @@ export async function installProbe(page: Page) {
       postMessage.call(this, message)
     }
 
+    // Cytoscape clears its canvases whenever it redraws.
+    let onRedraw: (() => void) | null = null
+    const { clearRect } = CanvasRenderingContext2D.prototype
+    CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+      if (this.canvas.isConnected) onRedraw?.()
+      clearRect.apply(this, args)
+    }
+
     let pending: Promise<Timing> | null = null
     const canvas = () => document.querySelector('canvas')!.parentElement!
     const frames = async (count: number, step: (i: number) => void) => {
@@ -91,9 +101,20 @@ export async function installProbe(page: Page) {
             type,
             (event) => {
               const start = event.timeStamp
+              let redrawn: number | null = null
+              onRedraw = () => {
+                onRedraw = null
+                // Already inside the frame that draws, so the next task follows its paint.
+                const channel = new MessageChannel()
+                channel.port1.onmessage = () => (redrawn = performance.now() - start)
+                channel.port2.postMessage(null)
+              }
               afterPaint(() => {
                 const response = performance.now() - start
-                void longestTask(start).then((blocked) => resolve({ response, blocked }))
+                void longestTask(start).then((blocked) => {
+                  onRedraw = null
+                  resolve({ response, blocked, redrawn })
+                })
               })
             },
             { capture: true, once: true },
