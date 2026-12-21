@@ -16,7 +16,10 @@ _Avoid_: missing entity, unknown dependency
 **Both directions**: An entity's **Upstream** and **Downstream** entities together.
 _Avoid_: connected
 
-**All connected**: Every entity reachable from a given entity by following **Dependency** links in either direction, forming its connected island.
+**All connected**: Every entity reachable from a given entity by following **Dependency** links in either direction, forming its **Island**.
+
+**Island**: A group of entities joined to each other by **Dependency** links in either direction, with no dependency linking them to any entity outside the group. A graph may have one or many; an entity with no dependencies and no dependents is an island of one.
+_Avoid_: subgraph, cluster, component
 
 **Display name**: The part of an entity's name after the last `.`. A known file extension (for example `.xlsx`) does not count as that `.`.
 
