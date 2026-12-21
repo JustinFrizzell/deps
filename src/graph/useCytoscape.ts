@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { shallow } from 'zustand/shallow'
 import { useShallow } from 'zustand/react/shallow'
-import { visibleGraph, type Graph } from '@/domain'
+import { drawsSame, visibleGraph, type Graph } from '@/domain'
 import { selectResolvedTheme, useAppStore } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
@@ -40,7 +40,7 @@ interface LayoutKey {
 
 const isDrawn = (drawn: LayoutKey | null, wanted: LayoutKey) =>
   drawn !== null &&
-  drawn.graph === wanted.graph &&
+  drawsSame(drawn.graph, wanted.graph) &&
   shallow(drawn.fileExtensions, wanted.fileExtensions) &&
   shallow(drawn.focusedIds, wanted.focusedIds)
 
@@ -102,9 +102,12 @@ export function useCytoscape(
     positions: Positions
   } | null>(null)
   const pendingCentreId = useRef<string | null>(null)
-  /** What is currently drawn and laid out; a new object on every rebuild. */
+  /**
+   * What is currently drawn and laid out; a new object on every rebuild. Its graph can be older
+   * than the store's when only descriptions have changed since.
+   */
   const [drawn, setDrawn] = useState<LayoutKey | null>(null)
-  // The same, for the test handle's readiness check, which outlives renders.
+  // The same, for the rebuild effect and the test handle's readiness check.
   const drawnNow = useRef<LayoutKey | null>(null)
 
   // Mount: Cytoscape measures labels, so wait for the inlined fonts first.
@@ -132,6 +135,9 @@ export function useCytoscape(
       resizeObserver?.disconnect()
       instance?.destroy()
       setCy(null)
+      // A new instance starts empty, so nothing is drawn any more.
+      drawnNow.current = null
+      setDrawn(null)
     }
   }, [container])
 
@@ -196,9 +202,19 @@ export function useCytoscape(
     })
   }, [cy, theme, colourRules])
 
-  // Rebuild: replace the elements, lay out (or restore cached full layout), then fit.
+  // Rebuild: replace the elements, lay out (or restore cached full layout), then fit. Skipped
+  // when the same graph is already drawn, such as after saving only a description.
   useEffect(() => {
     if (!cy) return
+    const centrePending = () => {
+      const id = pendingCentreId.current
+      pendingCentreId.current = null
+      if (id !== null) centreNode(cy, id)
+    }
+    if (isDrawn(drawnNow.current, { graph, fileExtensions, focusedIds })) {
+      centrePending()
+      return
+    }
     let cancelled = false
     const tokens = readThemeTokens()
     // Colour rules only restyle, so read them here rather than re-laying out when they change.
@@ -214,7 +230,7 @@ export function useCytoscape(
     const cachedFull =
       focusedIds === null &&
       fullLayoutCache.current !== null &&
-      fullLayoutCache.current.graph === graph &&
+      drawsSame(fullLayoutCache.current.graph, graph) &&
       shallow(fullLayoutCache.current.fileExtensions, fileExtensions)
         ? fullLayoutCache.current.positions
         : null
@@ -225,11 +241,7 @@ export function useCytoscape(
         cy.add(toElements(activeGraph, nodes, structuredClone(positions)))
       })
       fitView(cy, false)
-      const centreId = pendingCentreId.current
-      if (centreId !== null) {
-        pendingCentreId.current = null
-        centreNode(cy, centreId)
-      }
+      centrePending()
       drawnNow.current = { graph, fileExtensions, focusedIds }
       setDrawn(drawnNow.current)
     }

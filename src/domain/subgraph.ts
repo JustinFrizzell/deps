@@ -17,3 +17,23 @@ export function subgraph(graph: Graph, entityIds: ReadonlySet<string>): Graph {
 export function visibleGraph(graph: Graph, focusedIds: readonly string[] | null): Graph {
   return focusedIds === null ? graph : subgraph(graph, new Set(focusedIds))
 }
+
+/**
+ * Whether two graphs draw identically: the same entities and dependencies in the same order.
+ * Descriptions are not drawn, so they are ignored. Order counts because layout depends on it.
+ */
+export function drawsSame(a: Graph, b: Graph): boolean {
+  if (a === b) return true
+  return (
+    a.entities.length === b.entities.length &&
+    a.dependencies.length === b.dependencies.length &&
+    a.entities.every((entity, i) => {
+      const other = b.entities[i]!
+      return entity.name === other.name && entity.undocumented === other.undocumented
+    }) &&
+    a.dependencies.every((dependency, i) => {
+      const other = b.dependencies[i]!
+      return dependency.upstream === other.upstream && dependency.downstream === other.downstream
+    })
+  )
+}
