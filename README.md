@@ -91,7 +91,7 @@ Requires Node 24+ and pnpm (the version is pinned in `package.json`).
 | `pnpm install`                                         | Install dependencies.                                                          |
 | `pnpm dev`                                             | Start the Vite dev server with hot reload (no CSP in dev).                     |
 | `pnpm build`                                           | Build `dist/deps.html`. Fails unless the output is one self-contained file.    |
-| `pnpm test`                                            | Run the Vitest unit tests (the domain interface and the layout interface).     |
+| `pnpm test`                                            | Run the Vitest unit tests (the domain interface and the layout calculation).   |
 | `pnpm e2e`                                             | Run Playwright against the built `dist/deps.html` over `file://`. Build first. |
 | `pnpm bench`                                           | Build, then time the main interactions on a realistic document. Not run in CI. |
 | `pnpm lint`                                            | ESLint (including the architecture boundaries) and a Prettier check.           |

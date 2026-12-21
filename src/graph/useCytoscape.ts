@@ -49,7 +49,7 @@ function centreNode(cy: Core, id: string): boolean {
   return true
 }
 
-/** Highlights what is drawn, from the store's current selection, trace and search. */
+/** Highlights the drawn graph, from the store's current selection, trace and search. */
 function highlightDrawn(cy: Core, drawn: LayoutKey) {
   const activeGraph = visibleGraph(drawn.graph, drawn.focusedIds)
   applyHighlight(cy, highlightFor(activeGraph, useAppStore.getState()))
@@ -249,6 +249,7 @@ export function useCytoscape(
         : null
 
     const applyPositions = (positions: Positions) => {
+      const next: LayoutKey = { graph, fileExtensions, focusedIds }
       // Read now, as the theme or Colour rules may have changed while the layout ran.
       const tokens = readThemeTokens()
       const { colourRules } = useAppStore.getState().settings
@@ -260,12 +261,12 @@ export function useCytoscape(
         cy.elements().remove()
         cy.add(toElements(activeGraph, nodes, structuredClone(positions)))
         // In the same batch, so each element is styled once.
-        applyHighlight(cy, highlightFor(activeGraph, useAppStore.getState()))
+        highlightDrawn(cy, next)
       })
       fitView(cy, false)
       centrePending()
-      drawnNow.current = { graph, fileExtensions, focusedIds }
-      setDrawn(drawnNow.current)
+      drawnNow.current = next
+      setDrawn(next)
     }
 
     if (cachedFull !== null) {

@@ -1,5 +1,8 @@
 import fs from 'node:fs'
-import { enterpriseDocument } from '../e2e/support/enterprise/enterpriseDocument'
+import {
+  ENTERPRISE_UNIT_SIZE,
+  enterpriseDocument,
+} from '../e2e/support/enterprise/enterpriseDocument'
 import { editor } from '../e2e/support/editor'
 import { expect, test, type App } from '../e2e/support/fixtures'
 import { injectedArtifact } from '../e2e/support/inject'
@@ -96,7 +99,7 @@ for (const size of SIZES) {
     const url = injectedArtifact(
       testInfo,
       'enterprise.html',
-      JSON.stringify(enterpriseDocument(size / 500), null, 2),
+      JSON.stringify(enterpriseDocument(size / ENTERPRISE_UNIT_SIZE), null, 2),
     )
 
     const opens: number[] = []
