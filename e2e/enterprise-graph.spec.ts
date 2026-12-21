@@ -107,3 +107,24 @@ test('a theme changed during a layout applies to the new graph', async ({ app })
 
   expect(await colours()).toEqual(dark)
 })
+
+test('a new graph is fitted even while the view is still animating', async ({ app }) => {
+  const view = async () => {
+    const { zoom, pan } = await app.graph()
+    return { zoom, pan }
+  }
+  await app.open()
+  await app.apply(JSON.stringify(CHAIN))
+  const fitted = await view()
+
+  await app.apply(JSON.stringify(SINGLE))
+  const release = await holdLayouts(app)
+  const drawn = await startApplying(app, CHAIN)
+  await app.page.keyboard.press('0')
+  await release()
+  await drawn()
+  // Longer than the animation, which would otherwise end on the old graph's fit.
+  await app.page.waitForTimeout(500)
+
+  expect(await view()).toEqual(fitted)
+})

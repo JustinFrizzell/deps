@@ -82,7 +82,11 @@ function fitView(cy: Core, animate: boolean) {
     y: cy.height() / 2 - zoom * (box.y1 + box.h / 2),
   }
   if (animate) cy.animate({ zoom, pan, duration: 250 })
-  else cy.viewport({ zoom, pan })
+  else {
+    // A running animation would overwrite the new viewport.
+    cy.stop(true)
+    cy.viewport({ zoom, pan })
+  }
 }
 
 /**
