@@ -28,6 +28,12 @@ describe('the enterprise document', () => {
     expect(islandSizes(loaded)).toEqual([340, 60, 45, 30, 6, 5, 4, 3, 2, 1, 1, 1, 1, 1])
   })
 
+  // After changing the document, run `pnpm test -u` to export it again.
+  it('matches the exported copy', async () => {
+    const json = `${JSON.stringify(enterpriseDocument(), null, 2)}\n`
+    await expect(json).toMatchFileSnapshot('../../examples/enterprise-500.json')
+  })
+
   it('scales by business unit, joining the core Islands', () => {
     const loaded = load(2)
 
