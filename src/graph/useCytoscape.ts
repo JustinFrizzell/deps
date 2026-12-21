@@ -50,8 +50,10 @@ function centreNode(cy: Core, id: string): boolean {
 }
 
 function fitView(cy: Core, animate: boolean) {
-  const box = cy.elements().boundingBox()
-  if (cy.elements().empty() || box.w === 0) return
+  // Edges run between ranks, inside the nodes' box. Measuring them would compute every path here
+  // and again on the next frame.
+  const box = cy.nodes().boundingBox()
+  if (cy.nodes().empty() || box.w === 0) return
   const fitZoom = Math.min(
     (cy.width() - 2 * FIT_PADDING) / box.w,
     (cy.height() - 2 * FIT_PADDING) / box.h,
@@ -233,6 +235,8 @@ export function useCytoscape(
       cy.batch(() => {
         cy.elements().remove()
         cy.add(toElements(activeGraph, nodes, structuredClone(positions)))
+        // In the same batch, so each element is styled once.
+        applyHighlight(cy, highlightFor(activeGraph, useAppStore.getState()))
       })
       fitView(cy, false)
       centrePending()
