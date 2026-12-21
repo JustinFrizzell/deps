@@ -5,7 +5,7 @@ import { drawsSame, visibleGraph, type Graph } from '@/domain'
 import { selectResolvedTheme, useAppStore } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
-import { nodeAppearance, nodeData, toElements } from './elements'
+import { nodeAppearance, nodeCard, toElements } from './elements'
 import { exportGraphPng, getExportBounds } from './exportPng'
 import { applyHighlight, highlightFor } from './highlight'
 import { installTestHandle } from './installTestHandle'
@@ -230,13 +230,8 @@ export function useCytoscape(
       centrePending()
       return
     }
-    const tokens = readThemeTokens()
-    // Colour rules only restyle, so read them here rather than re-laying out when they change.
-    const { colourRules } = useAppStore.getState().settings
     const activeGraph = visibleGraph(graph, focusedIds)
-    const nodes = activeGraph.entities.map((entity) =>
-      nodeData(entity.name, tokens, { fileExtensions, colourRules }),
-    )
+    const cards = activeGraph.entities.map((entity) => nodeCard(entity.name, fileExtensions))
     const edges = activeGraph.dependencies.map((d) => ({
       source: d.upstream,
       target: d.downstream,
@@ -250,6 +245,13 @@ export function useCytoscape(
         : null
 
     const applyPositions = (positions: Positions) => {
+      // Read now, as the theme or Colour rules may have changed while the layout ran.
+      const tokens = readThemeTokens()
+      const { colourRules } = useAppStore.getState().settings
+      const nodes = cards.map((card) => ({
+        ...card,
+        ...nodeAppearance(card.id, tokens, colourRules),
+      }))
       cy.batch(() => {
         cy.elements().remove()
         cy.add(toElements(activeGraph, nodes, structuredClone(positions)))
@@ -269,7 +271,7 @@ export function useCytoscape(
 
     const abort = new AbortController()
     void layout(
-      { nodes: nodes.map(({ id, width, height }) => ({ id, width, height })), edges },
+      { nodes: cards.map(({ id, width, height }) => ({ id, width, height })), edges },
       abort.signal,
     ).then(
       (positions) => {

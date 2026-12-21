@@ -1,4 +1,4 @@
-import { expect, test } from './support/fixtures'
+import { expect, test, type App } from './support/fixtures'
 import { enterpriseDocument } from './support/enterprise/enterpriseDocument'
 
 // Generous, because shared CI machines are noisy. `pnpm bench` measures the real numbers.
@@ -54,4 +54,56 @@ test('a newer document replaces one that is still being laid out', async ({ app 
   )
   expect((await app.graph()).nodes.map((n) => n.id)).toEqual(['only'])
   expect(app.errors).toEqual([])
+})
+
+/** Holds layouts back from now on, so a test can act while one is running. Returns the release. */
+async function holdLayouts({ page }: App) {
+  const release = await page.evaluateHandle(() => {
+    const held: (() => void)[] = []
+    const { postMessage } = Worker.prototype
+    Worker.prototype.postMessage = function (this: Worker, message: unknown) {
+      held.push(() => postMessage.call(this, message))
+    }
+    return () => {
+      Worker.prototype.postMessage = postMessage
+      for (const send of held) send()
+    }
+  })
+  return () => release.evaluate((send) => send())
+}
+
+/** Applies a document without waiting for the layout; returns a wait for the drawn graph. */
+async function startApplying({ page }: App, document: unknown) {
+  const applied = await page.evaluateHandle(
+    (text) => ({ done: window.__deps!.apply(text) }),
+    JSON.stringify(document),
+  )
+  return () => applied.evaluate(({ done }) => done)
+}
+
+const SINGLE = { entities: [{ name: 'only', dependencies: [] }] }
+const CHAIN = {
+  entities: Array.from({ length: 40 }, (_, i) => ({
+    name: `chain.step_${i}`,
+    dependencies: i === 0 ? [] : [`chain.step_${i - 1}`],
+  })),
+}
+
+test('a theme changed during a layout applies to the new graph', async ({ app }) => {
+  const colours = async () => (await app.graph()).nodes.map(({ id, colours }) => ({ id, colours }))
+  await app.page.emulateMedia({ colorScheme: 'dark' })
+  await app.open()
+  await app.apply(JSON.stringify(CHAIN))
+  const dark = await colours()
+
+  await app.page.emulateMedia({ colorScheme: 'light' })
+  await app.apply(JSON.stringify(SINGLE))
+  const release = await holdLayouts(app)
+  const drawn = await startApplying(app, CHAIN)
+  await app.page.emulateMedia({ colorScheme: 'dark' })
+  await expect(app.page.locator('html')).toHaveClass(/\bdark\b/)
+  await release()
+  await drawn()
+
+  expect(await colours()).toEqual(dark)
 })
