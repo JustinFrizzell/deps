@@ -48,6 +48,8 @@ export interface GraphSnapshot {
 }
 
 export interface DepsTestHandle {
+  /** The same as `snapshot().ready`, without the cost of a snapshot. */
+  isReady(): boolean
   snapshot(): GraphSnapshot
   /**
    * Applies `text` through the store, as the editor's Apply does, without driving the dialog.

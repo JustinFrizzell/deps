@@ -93,6 +93,7 @@ Requires Node 24+ and pnpm (the version is pinned in `package.json`).
 | `pnpm build`                                           | Build `dist/deps.html`. Fails unless the output is one self-contained file.    |
 | `pnpm test`                                            | Run the Vitest unit tests (the domain interface and the layout interface).     |
 | `pnpm e2e`                                             | Run Playwright against the built `dist/deps.html` over `file://`. Build first. |
+| `pnpm bench`                                           | Build, then time the main interactions on a realistic document. Not run in CI. |
 | `pnpm lint`                                            | ESLint (including the architecture boundaries) and a Prettier check.           |
 | `pnpm typecheck`                                       | Type-check all projects, including the DOM-free domain core.                   |
 | `pnpm format`                                          | Format everything with Prettier.                                               |
@@ -126,3 +127,13 @@ snapshot of nodes, edges and the viewport through the graph adapter's test-only 
 `app.apply(text)` applies a document through the same handle (bypassing the editor) and
 waits for the layout, and `app.networkRequests` / `app.errors` collect network requests and console errors.
 `e2e/support/largeDocument.ts` generates a deterministic large document for layout budget tests.
+`e2e/support/enterprise/` generates a realistic 500-entity analytics estate from a hand-written
+catalogue.
+
+### Performance benchmark
+
+`pnpm bench` opens the built file with the enterprise document injected, in Chromium with a 4x CPU
+slowdown, and prints median timings against their targets (also written to
+`test-results/bench.json`). Compare runs only from the same machine, with nothing else running. Set
+`BENCH_SIZES` (multiples of 500, default `500,1000,2000`), `BENCH_REPEATS` (default 5) or
+`BENCH_CPU` (default 4) to change a run.

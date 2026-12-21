@@ -6,6 +6,7 @@ import type { GraphSnapshot } from './testHandle'
 export function installTestHandle(cy: Core, isReady: () => boolean): () => void {
   if (!window.__DEPS_TEST__) return () => {}
   window.__deps = {
+    isReady,
     snapshot: (): GraphSnapshot => ({
       ready: isReady(),
       nodes: cy.nodes().map((node) => ({
