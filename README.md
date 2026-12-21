@@ -110,7 +110,9 @@ push and pull request.
   `useCytoscape` hook, `GraphController` (via `GraphProvider`/`useGraphController`), the async
   `layout(graph) → Promise<positions>` interface, and the test-only handle. Layout uses dagre's
   `network-simplex` ranker up to 500 entities (Undocumented entities included) and `tight-tree`
-  above that, with a "Laying out…" overlay.
+  above that, with a "Laying out…" overlay. It runs in an inlined web worker, or on the main
+  thread where workers are blocked. `@dagrejs/dagre` is pinned because newer versions arrange
+  some graphs differently.
 - `src/store/`: the Zustand store (`useAppStore`) with document, view and preferences slices.
 - `src/features/`: one folder per feature (top bar, editor, settings, …). Features drive the
   graph only through `GraphController` and the store.

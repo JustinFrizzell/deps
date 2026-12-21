@@ -7,7 +7,7 @@ import {
   type PaletteColour,
 } from '@/domain'
 import type { ElementDefinition } from './cytoscape'
-import type { Positions } from './layout'
+import type { Positions } from './dagreLayout'
 import type { ThemeTokens } from './themeTokens'
 
 export const FONT_FAMILY = 'Geist Variable, sans-serif'

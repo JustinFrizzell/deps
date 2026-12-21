@@ -29,7 +29,7 @@ test.afterAll(() => {
   const line = (r: Row) =>
     `${String(r.size).padStart(5)}  ${r.scenario.padEnd(24)} ${r.metric.padEnd(10)} ${r.value.toFixed(0).padStart(7)}  ${r.pass ? 'ok' : 'MISS'}`
   console.log(
-    `\n${CPU_SLOWDOWN}x CPU slowdown, median of ${REPEATS}\n${rows.map(line).join('\n')}\n`,
+    `\n${CPU_SLOWDOWN}x CPU slowdown, median of ${REPEATS}, totals corrected for the unslowed worker\n${rows.map(line).join('\n')}\n`,
   )
   fs.mkdirSync('test-results', { recursive: true })
   fs.writeFileSync('test-results/bench.json', JSON.stringify(rows, null, 2))
@@ -62,6 +62,14 @@ for (const size of SIZES) {
       add(scenario, 'blocked', blocked, blocked <= BLOCKED_TARGET)
     }
 
+    /**
+     * The time a redraw would take if the slowdown reached workers too. A little pessimistic:
+     * it assumes the page only waits while the worker runs, and includes starting the worker.
+     */
+    const corrected = async (elapsed: number, since: number) =>
+      elapsed +
+      (CPU_SLOWDOWN - 1) * (await page.evaluate((t) => window.__probe.workerTime(t), since))
+
     /** Repeats an action that redraws the graph, timing it until the graph is ready. */
     const redraw = async (
       scenario: string,
@@ -74,7 +82,7 @@ for (const size of SIZES) {
         const start = await page.evaluate(() => performance.now())
         await act()
         const end = await ready(app)
-        total.push(end - start)
+        total.push(await corrected(end - start, start))
         blocked.push(await page.evaluate((since) => window.__probe.longestTask(since), start))
         await reset()
       }
@@ -94,7 +102,7 @@ for (const size of SIZES) {
     const openBlocked: number[] = []
     for (let i = 0; i < REPEATS; i++) {
       await page.goto(url)
-      opens.push(await ready(app))
+      opens.push(await corrected(await ready(app), 0))
       openBlocked.push(await page.evaluate(() => window.__probe.longestTask(0)))
     }
     add('open', 'total', median(opens), median(opens) <= LAYOUT_TARGET)

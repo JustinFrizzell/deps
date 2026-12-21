@@ -17,6 +17,8 @@ interface Probe {
   arm(type: string): void
   result(): Promise<Timing>
   longestTask(since: number): Promise<number>
+  /** How long workers have spent answering messages sent since then. */
+  workerTime(since: number): number
   drag(frames: number): Promise<number[]>
   wheel(frames: number): Promise<number[]>
 }
@@ -58,6 +60,19 @@ export async function installProbe(page: Page) {
       )
     }
 
+    // CPU throttling does not reach workers, so time them separately.
+    const jobs: { start: number; duration: number }[] = []
+    const { postMessage } = Worker.prototype
+    Worker.prototype.postMessage = function (this: Worker, message: unknown) {
+      const start = performance.now()
+      this.addEventListener(
+        'message',
+        (event) => jobs.push({ start, duration: event.timeStamp - start }),
+        { once: true },
+      )
+      postMessage.call(this, message)
+    }
+
     let pending: Promise<Timing> | null = null
     const canvas = () => document.querySelector('canvas')!.parentElement!
     const frames = async (count: number, step: (i: number) => void) => {
@@ -87,6 +102,8 @@ export async function installProbe(page: Page) {
       },
       result: () => pending!,
       longestTask,
+      workerTime: (since) =>
+        jobs.filter((job) => job.start >= since).reduce((sum, job) => sum + job.duration, 0),
       async drag(count) {
         const target = canvas()
         const fire = (type: string, x: number, y: number) =>

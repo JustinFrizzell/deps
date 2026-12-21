@@ -9,27 +9,14 @@ import { nodeAppearance, nodeData, toElements } from './elements'
 import { exportGraphPng, getExportBounds } from './exportPng'
 import { applyHighlight, highlightFor } from './highlight'
 import { installTestHandle } from './installTestHandle'
-import { isLargeLayout, layout, type Positions } from './layout'
+import { isLargeLayout, type Positions } from './dagreLayout'
+import { layout } from './layout'
 import { buildStylesheet } from './stylesheet'
 import { readThemeTokens } from './themeTokens'
 
 const FIT_PADDING = 80
 /** Small graphs fit at no more than this zoom, so cards stay at a readable size. */
 const MAX_FIT_ZOOM = 1.25
-
-/** Resolves once the browser has painted, so an overlay shows before the main thread blocks. */
-function afterNextPaint(): Promise<void> {
-  return new Promise((resolve) => {
-    // rAF never fires in a hidden tab, so fall back to a timeout.
-    const fallback = setTimeout(resolve, 200)
-    requestAnimationFrame(() =>
-      setTimeout(() => {
-        clearTimeout(fallback)
-        resolve()
-      }, 0),
-    )
-  })
-}
 
 /** The inputs to a rebuild and layout. */
 interface LayoutKey {
@@ -47,6 +34,12 @@ const isDrawn = (drawn: LayoutKey | null, wanted: LayoutKey) =>
 const wantedLayout = (): LayoutKey => {
   const { graph, settings, focusedIds } = useAppStore.getState()
   return { graph, fileExtensions: settings.fileExtensions, focusedIds }
+}
+
+/** False for an entity still on screen only because the layout that removes it is running. */
+function isWanted(id: string): boolean {
+  const { graph, focusedIds } = useAppStore.getState()
+  return visibleGraph(graph, focusedIds).entities.some((entity) => entity.name === id)
 }
 
 function centreNode(cy: Core, id: string): boolean {
@@ -154,12 +147,10 @@ export function useCytoscape(
           duration: 150,
         }),
       centre: (id) => {
-        if (centreNode(cy, id)) {
-          pendingCentreId.current = null
-        } else {
-          // Exiting Focus restores the full graph on the next effect; centre once it is drawn.
-          pendingCentreId.current = id
-        }
+        const centred = centreNode(cy, id)
+        // Exiting Focus or a running layout is about to redraw and refit; centre after that.
+        const settled = centred && isDrawn(drawnNow.current, wantedLayout())
+        pendingCentreId.current = settled ? null : id
       },
       exportBounds: () => getExportBounds(cy),
       exportPng: (options) => exportGraphPng(cy, options),
@@ -168,15 +159,19 @@ export function useCytoscape(
       isDrawn(drawnNow.current, wantedLayout()),
     )
     const { select, clearSelection, hover } = useAppStore.getState()
-    cy.on('tap', 'node', (event) => select(event.target.id() as string))
-    cy.on('mouseover', 'node', (event) => hover(event.target.id() as string))
+    const ifWanted = (act: (id: string) => void) => (event: { target: { id(): string } }) => {
+      const id = event.target.id()
+      if (isWanted(id)) act(id)
+    }
+    cy.on('tap', 'node', ifWanted(select))
+    cy.on('mouseover', 'node', ifWanted(hover))
     cy.on('tap', (event) => {
       if (event.target === cy) clearSelection()
     })
     const reportContextTarget = (event: { target: unknown }) => {
       const target = event.target as { isNode?: () => boolean; id?: () => string }
       const id = target !== cy && target.isNode?.() ? (target.id?.() ?? null) : null
-      onContextTargetRef.current?.(id)
+      onContextTargetRef.current?.(id !== null && isWanted(id) ? id : null)
     }
     cy.on('cxttapstart', reportContextTarget)
     cy.on('cxttap', reportContextTarget)
@@ -215,7 +210,6 @@ export function useCytoscape(
       centrePending()
       return
     }
-    let cancelled = false
     const tokens = readThemeTokens()
     // Colour rules only restyle, so read them here rather than re-laying out when they change.
     const { colourRules } = useAppStore.getState().settings
@@ -251,19 +245,23 @@ export function useCytoscape(
       return
     }
 
-    const painted = isLargeLayout(nodes.length) ? afterNextPaint() : Promise.resolve()
-    void painted.then(async () => {
-      if (cancelled) return
-      const positions = await layout({ nodes, edges })
-      if (cancelled) return
-      if (focusedIds === null) {
-        fullLayoutCache.current = { graph, fileExtensions, positions }
-      }
-      applyPositions(positions)
-    })
-    return () => {
-      cancelled = true
-    }
+    const abort = new AbortController()
+    void layout(
+      { nodes: nodes.map(({ id, width, height }) => ({ id, width, height })), edges },
+      abort.signal,
+    ).then(
+      (positions) => {
+        if (abort.signal.aborted) return
+        if (focusedIds === null) {
+          fullLayoutCache.current = { graph, fileExtensions, positions }
+        }
+        applyPositions(positions)
+      },
+      (error: unknown) => {
+        if (!abort.signal.aborted) throw error
+      },
+    )
+    return () => abort.abort()
   }, [cy, graph, fileExtensions, focusedIds])
 
   // Highlight: classes only, so the viewport never moves.

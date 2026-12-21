@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { largeEntities } from '../../e2e/support/largeDocument'
-import { layout, rankerFor } from './layout'
+import { dagreLayout, rankerFor } from './dagreLayout'
 
-describe('layout', () => {
-  it('places each entity to the right of the entities it depends on', async () => {
-    const positions = await layout({
+describe('dagreLayout', () => {
+  it('places each entity to the right of the entities it depends on', () => {
+    const positions = dagreLayout({
       nodes: [
         { id: 'mart.orders', width: 120, height: 40 },
         { id: 'raw.orders', width: 120, height: 40 },
@@ -20,8 +20,8 @@ describe('layout', () => {
     expect(positions['staging.orders']!.x).toBeLessThan(positions['mart.orders']!.x)
   })
 
-  it('leaves room between ranks for each entity width', async () => {
-    const positions = await layout({
+  it('leaves room between ranks for each entity width', () => {
+    const positions = dagreLayout({
       nodes: [
         { id: 'a', width: 300, height: 40 },
         { id: 'b', width: 300, height: 40 },
@@ -32,12 +32,12 @@ describe('layout', () => {
     expect(positions.b!.x - positions.a!.x).toBeGreaterThanOrEqual(300)
   })
 
-  it('lays out 2,000 entities within a few seconds', async () => {
+  it('lays out 2,000 entities within a few seconds', () => {
     const entities = largeEntities(2000)
     const names = new Set(entities.flatMap((e) => [e.name, ...e.dependencies]))
     const started = performance.now()
 
-    const positions = await layout({
+    const positions = dagreLayout({
       nodes: [...names].map((id) => ({ id, width: 180, height: 44 })),
       edges: entities.flatMap((e) => e.dependencies.map((source) => ({ source, target: e.name }))),
     })
