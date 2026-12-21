@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { subgraph } from './subgraph'
+import { drawsSame, subgraph } from './subgraph'
 import type { Graph } from './types'
 
 const GRAPH: Graph = {
@@ -34,5 +34,41 @@ describe('subgraph', () => {
 
   it('returns an empty graph when no entity ids match', () => {
     expect(subgraph(GRAPH, new Set(['missing']))).toEqual({ entities: [], dependencies: [] })
+  })
+})
+
+describe('drawsSame', () => {
+  it('ignores descriptions', () => {
+    const described: Graph = {
+      ...GRAPH,
+      entities: GRAPH.entities.map((e) => ({ ...e, description: 'New' })),
+    }
+    expect(drawsSame(GRAPH, described)).toBe(true)
+  })
+
+  it.each<[string, Graph]>([
+    ['a renamed entity', { ...GRAPH, entities: [{ name: 'x' }, ...GRAPH.entities.slice(1)] }],
+    ['a removed entity', { ...GRAPH, entities: GRAPH.entities.slice(1) }],
+    ['a reordered entity', { ...GRAPH, entities: GRAPH.entities.toReversed() }],
+    [
+      'an Undocumented entity',
+      {
+        ...GRAPH,
+        entities: [{ name: 'raw.orders', undocumented: true }, ...GRAPH.entities.slice(1)],
+      },
+    ],
+    ['a removed dependency', { ...GRAPH, dependencies: GRAPH.dependencies.slice(1) }],
+    [
+      'a changed dependency',
+      {
+        ...GRAPH,
+        dependencies: [
+          { upstream: 'raw.payments', downstream: 'staging.orders' },
+          ...GRAPH.dependencies.slice(1),
+        ],
+      },
+    ],
+  ])('notices %s', (_, changed) => {
+    expect(drawsSame(GRAPH, changed)).toBe(false)
   })
 })

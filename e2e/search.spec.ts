@@ -54,6 +54,32 @@ test('matches are highlighted and the rest faded until the search is cleared', a
   expect(await border('raw.orders')).toEqual(plainBorder)
 })
 
+test('the typed letter is painted before the graph is highlighted', async ({ app }) => {
+  await open(app)
+  await searchBox(app).focus()
+  const nextFrame = app.page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        window.addEventListener(
+          'input',
+          (event) =>
+            requestAnimationFrame(() =>
+              resolve({
+                value: (event.target as HTMLInputElement).value,
+                faded: window.__deps!.snapshot().nodes.some((n) => n.classes.includes('faded')),
+              }),
+            ),
+          { once: true },
+        ),
+      ),
+  )
+
+  await app.page.keyboard.press('c')
+
+  expect(await nextFrame).toEqual({ value: 'c', faded: false })
+  await expect.poll(() => unfadedNodes(app)).toEqual(['raw.customers', 'stg.customers'])
+})
+
 test('search highlighting overrides trace fading while a query is present', async ({ app }) => {
   await open(app)
   const node = (await app.graph()).nodes.find((n) => n.id === 'raw.orders')!

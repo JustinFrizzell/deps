@@ -1,13 +1,6 @@
-import {
-  colourFor,
-  DEFAULT_SETTINGS,
-  displayName,
-  type ColourRule,
-  type Graph,
-  type PaletteColour,
-} from '@/domain'
+import { colourFor, displayName, type ColourRule, type Graph, type PaletteColour } from '@/domain'
 import type { ElementDefinition } from './cytoscape'
-import type { Positions } from './layout'
+import type { Positions } from './dagreLayout'
 import type { ThemeTokens } from './themeTokens'
 
 export const FONT_FAMILY = 'Geist Variable, sans-serif'
@@ -30,12 +23,17 @@ export const NODE = {
 
 const MAX_TEXT_WIDTH = NODE.maxWidth - NODE.paddingX * 2 - NODE.stripe
 
-export interface NodeData {
+/** What a node's layout depends on: its label and size. */
+export interface NodeCard {
   id: string
   label: string
   width: number
   height: number
   fontSize: number
+}
+
+/** What a node looks like under the current theme and Colour rules. */
+export interface NodeAppearance {
   /** The Palette colour from the first matching Colour rule, or null. */
   colour: PaletteColour | null
   /** The stripe's colour as rgb(), for the test handle. */
@@ -43,6 +41,8 @@ export interface NodeData {
   /** SVG data URI for the card's left colour stripe. */
   stripe: string
 }
+
+export type NodeData = NodeCard & NodeAppearance
 
 let measureContext: CanvasRenderingContext2D | null = null
 
@@ -86,25 +86,13 @@ export function nodeAppearance(
   name: string,
   tokens: ThemeTokens,
   colourRules: readonly ColourRule[],
-): Pick<NodeData, 'colour' | 'stripeColour' | 'stripe'> {
+): NodeAppearance {
   const colour = colourFor(name, colourRules)
   const stripeColour = colour ? tokens.palette[colour] : tokens.border
   return { colour, stripeColour, stripe: stripe(stripeColour) }
 }
 
-/** Settings that change a node's label or size, and so need a fresh layout. */
-export interface LayoutSettings {
-  fileExtensions: readonly string[]
-}
-
-export function nodeData(
-  name: string,
-  tokens: ThemeTokens,
-  {
-    fileExtensions,
-    colourRules,
-  }: LayoutSettings & { colourRules: readonly ColourRule[] } = DEFAULT_SETTINGS,
-): NodeData {
+export function nodeCard(name: string, fileExtensions: readonly string[]): NodeCard {
   const { displayName: labelText } = displayName(name, fileExtensions)
   const label = truncateLeading(labelText, MAX_TEXT_WIDTH, NODE.fontSize)
   const naturalWidth = Math.ceil(
@@ -116,7 +104,6 @@ export function nodeData(
     width: Math.min(NODE.maxWidth, Math.max(NODE.minWidth, naturalWidth)),
     height: NODE.height,
     fontSize: NODE.fontSize,
-    ...nodeAppearance(name, tokens, colourRules),
   }
 }
 

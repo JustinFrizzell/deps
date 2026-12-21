@@ -271,6 +271,25 @@ test('editing an entity updates display name, full name, description, and depend
     .not.toContain('stg.orders')
 })
 
+test('saving only a description updates the card without moving the view', async ({ app }) => {
+  await open(app)
+  await hover(app, 'stg.orders')
+  await app.page.mouse.wheel(0, -200)
+  await expect(card(app)).toBeVisible()
+  await card(app).getByRole('button', { name: 'Edit entity' }).click()
+  const before = await app.graph()
+
+  for (const description of ['First description', 'Second description']) {
+    await card(app).getByLabel('Description').fill(description)
+    await card(app).getByRole('button', { name: 'Save' }).click()
+    await expect(card(app)).toContainText(description)
+    const after = await app.graph()
+    expect(after.ready).toBe(true)
+    expect({ zoom: after.zoom, pan: after.pan }).toEqual({ zoom: before.zoom, pan: before.pan })
+    await card(app).getByRole('button', { name: 'Edit entity' }).click()
+  }
+})
+
 test('typing a dotted display name does not repeat text in the footer full name', async ({
   app,
 }) => {
