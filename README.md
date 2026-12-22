@@ -139,7 +139,8 @@ Requires Node 24+ and pnpm (the version is pinned in `package.json`).
 
 CI (`.github/workflows/ci.yml`) runs lint, type-check, Vitest, the build and Playwright on every
 pull request and push to `main`. Pull requests run Playwright in Chromium only; pushes to `main` and
-releases run it in all three browsers. Before merging a change that may behave differently between
+releases run it in all three browsers, as parallel jobs. A new push to a pull request cancels its
+previous run. Before merging a change that may behave differently between
 browsers, run `pnpm e2e:all`.
 
 ### Module layout (ADR 0002)
