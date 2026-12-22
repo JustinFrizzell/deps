@@ -10,7 +10,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { hasErrors } from '@/domain'
 import { ExportPngOptions } from '@/features/export'
-import { useOpenFile } from '@/features/open-file'
+import { refuseDuringEdit, useOpenFile } from '@/features/open-file'
 import { downloadFile, downloadFilename, viewerCopy } from '@/platform'
 import { useAppStore } from '@/store'
 
@@ -80,6 +80,7 @@ export function FileMenu() {
           >
             <DropdownMenuItem
               onSelect={() => {
+                if (refuseDuringEdit()) return
                 // Not once the menu has closed: browsers only show a picker on a user action.
                 pickerRef.current?.click()
               }}

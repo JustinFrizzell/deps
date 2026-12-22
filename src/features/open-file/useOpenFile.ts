@@ -1,6 +1,7 @@
 import { useGraphController } from '@/graph'
 import { readDocumentFile } from '@/platform'
 import { useAppStore } from '@/store'
+import { refuseDuringEdit } from './refuseDuringEdit'
 
 const PROBLEMS = {
   'unsupported-type': (name: string) => `“${name}” isn't a JSON or HTML file.`,
@@ -19,8 +20,13 @@ export function useOpenFile(): (file: File) => Promise<void> {
   return async (file) => {
     setOpenMessage(null)
     const result = await readDocumentFile(file)
-    if ('problem' in result) setOpenMessage(PROBLEMS[result.problem](file.name))
+    if ('problem' in result) {
+      setOpenMessage(PROBLEMS[result.problem](file.name))
+      return
+    }
+    // Checked again here, because an edit can be started while a slow file is read.
+    if (refuseDuringEdit()) return
     // Redrawing fits the graph, but opening the graph already shown doesn't redraw it.
-    else if (openDocument(result.text)) graph.fit()
+    if (openDocument(result.text)) graph.fit()
   }
 }

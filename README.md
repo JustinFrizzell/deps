@@ -19,8 +19,8 @@ system and shows a left-to-right graph of your entities and their dependencies. 
 The File menu in the top bar opens and saves files, all offline:
 
 - **Open…** shows the Document from a `.json` file, or the one injected into a viewer `.html` file.
-  You can also drop a file anywhere on the window, unless a dialog or an entity edit is open.
-  Scripts in an opened HTML file never run.
+  You can also drop a file anywhere on the window. Neither works during an entity edit or while a
+  dialog is open: finish or cancel that first. Scripts in an opened HTML file never run.
 - **Download JSON** saves the applied Document as `graph-<date>-<time>.json`, with its text and
   formatting exactly as applied.
 - **Download as HTML viewer** saves a copy of the viewer with the applied Document injected, as

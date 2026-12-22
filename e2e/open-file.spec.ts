@@ -2,10 +2,17 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
 import { ARTIFACT_PATH } from './support/artifact'
+import { dropFiles } from './support/dropFile'
 import { editor } from './support/editor'
 import { downloadFrom, fileMenu, openFile } from './support/fileMenu'
 import { expect, test, type App } from './support/fixtures'
 import { injectedArtifact } from './support/inject'
+
+declare global {
+  interface Window {
+    __finishRead?: () => void
+  }
+}
 
 const doc = (...entities: [string, string[]][]) =>
   JSON.stringify(
@@ -227,6 +234,89 @@ test('a file from Download as HTML viewer can be opened', async ({ app }, info) 
   expect(await edit.text()).toBe(text)
   expect(app.errors).toEqual([])
 })
+
+async function startEdit(app: App) {
+  const { page } = app
+  const card = page.getByRole('complementary', { name: 'Entity details' })
+  const { x, y } = (await app.graph()).nodes[0]!.renderedPosition
+  await page.mouse.move(x, y, { steps: 5 })
+  await card.getByRole('button', { name: 'Edit' }).click()
+  const description = card.getByRole('textbox', { name: 'Description' })
+  await description.fill('Unsaved')
+  return { description, cancel: card.getByRole('button', { name: 'Cancel' }) }
+}
+
+test('Open… while an entity is being edited is refused and keeps the edit', async ({
+  app,
+}, info) => {
+  await app.open(injectedArtifact(info, 'original.html', ORIGINAL))
+  const { page } = app
+  const alert = page.getByRole('alert')
+  const { description, cancel } = await startEdit(app)
+  let pickers = 0
+  page.on('filechooser', () => pickers++)
+
+  await fileMenu(page).choose('Open…')
+
+  await expect(alert).toContainText('Finish or cancel your edit first')
+  await expect(description).toHaveValue('Unsaved')
+  expect(pickers).toBe(0)
+
+  await cancel.click()
+  await openFile(page, file('budget.json', OPENED))
+  await expect.poll(() => nodeIds(app)).toEqual(['files.budget', 'report.budget'])
+  await expect(alert).toHaveCount(0)
+  expect(app.errors).toEqual([])
+})
+
+/** Makes the next file read wait until the returned function is called. */
+async function holdNextRead(page: Page) {
+  await page.evaluate(() => {
+    const read = Blob.prototype.text
+    Blob.prototype.text = async function () {
+      Blob.prototype.text = read
+      await new Promise<void>((resolve) => (window.__finishRead = resolve))
+      return read.call(this)
+    }
+  })
+  return () => page.evaluate(() => window.__finishRead!())
+}
+
+const WAYS_TO_OPEN: { way: string; open: (page: Page, name: string, text: string) => unknown }[] = [
+  { way: 'chosen', open: (page, name, text) => openFile(page, file(name, text)) },
+  { way: 'dropped', open: (page, name, text) => dropFiles(page, [{ name, text }]) },
+]
+for (const { way, open } of WAYS_TO_OPEN) {
+  test(`an entity edit started while a ${way} file loads is kept`, async ({ app }, info) => {
+    await app.open(injectedArtifact(info, 'original.html', ORIGINAL))
+    const { page } = app
+    const finishRead = await holdNextRead(page)
+
+    await open(page, 'budget.json', OPENED)
+    const { description } = await startEdit(app)
+    await finishRead()
+
+    await expect(page.getByRole('alert')).toContainText('Finish or cancel your edit first')
+    await expect(description).toHaveValue('Unsaved')
+    expect(await nodeIds(app)).toEqual(['mart.customers', 'src.customers'])
+  })
+
+  test(`a draft started while a ${way} file loads is kept`, async ({ app }, info) => {
+    await app.open(injectedArtifact(info, 'original.html', ORIGINAL))
+    const { page } = app
+    const finishRead = await holdNextRead(page)
+
+    // With Validation errors, which would otherwise replace the draft.
+    await open(page, 'invalid.json', '{ "entities": [ }')
+    const edit = editor(page)
+    await edit.open()
+    await edit.replaceText(EDITED)
+    await finishRead()
+
+    await expect(page.getByRole('alert')).toContainText('Finish or cancel your edit first')
+    expect(await edit.text()).toBe(EDITED)
+  })
+}
 
 const UNUSABLE = [
   { what: 'an unsupported file type', opened: file('notes.json.txt', OPENED), message: /JSON/ },

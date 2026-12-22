@@ -2,19 +2,10 @@ import { FolderOpen } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store'
+import { refuseDuringEdit } from './refuseDuringEdit'
 import { useOpenFile } from './useOpenFile'
 
 const carriesFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false
-
-/**
- * Whether the user has something open that a new Document could discard. Several dialogs keep their
- * open state to themselves, so this looks for them on the page.
- */
-const isEditing = () =>
-  useAppStore.getState().cardEdit !== null ||
-  document.querySelector(
-    '[data-slot="dialog-content"][data-state="open"], [data-slot="alert-dialog-content"][data-state="open"]',
-  ) !== null
 
 /**
  * Makes the whole window a place to drop a file to open it, with a cue while a file is over it.
@@ -28,8 +19,8 @@ export function FileDropArea() {
   const dropFiles = useEffectEvent((files: File[]) => {
     const [file] = files
     if (!file) return
-    if (isEditing()) setOpenMessage('Finish or cancel your edit first.')
-    else if (files.length > 1) setOpenMessage('Only one file can be opened at a time.')
+    if (refuseDuringEdit()) return
+    if (files.length > 1) setOpenMessage('Only one file can be opened at a time.')
     else void openFile(file)
   })
 
