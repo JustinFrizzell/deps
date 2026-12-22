@@ -112,13 +112,26 @@ test('a file with Validation errors opens in the editor, changing nothing until 
   await edit.cancel.click()
   await edit.open()
   expect(await edit.text()).toBe(EDITED)
-  await edit.cancel.click()
+})
 
-  await openFile(page, file('invalid.json', invalid))
+test('fixing a file with Validation errors in the editor is an ordinary Apply', async ({
+  app,
+}, info) => {
+  await app.open(injectedArtifact(info, 'original.html', ORIGINAL))
+  await app.apply(EDITED)
+  const { page } = app
+  const search = page.getByRole('searchbox', { name: 'Search entities' })
+  await search.fill('budget')
+  await openFile(page, file('invalid.json', '{ "entities": [ }'))
+
+  const edit = editor(page)
+  await expect(edit.apply).toBeDisabled()
   await edit.replaceText(OPENED)
   await edit.apply.click()
   await expect(edit.dialog).toBeHidden()
   await expect.poll(() => nodeIds(app)).toEqual(['files.budget', 'report.budget'])
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(search).toHaveValue('budget')
 })
 
 test('opening a file starts with a clean view, even for entities that are still there', async ({
