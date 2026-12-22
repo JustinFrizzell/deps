@@ -1,17 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatExportFilename, resolveValidScale, scaledDimensions } from './exportFilename'
-
-describe('formatExportFilename', () => {
-  it('formats local date and time as graph-YYYY-MM-DD-HHMM.png with zero-padding', () => {
-    const date = new Date(2026, 0, 5, 9, 7)
-    expect(formatExportFilename(date)).toBe('graph-2026-01-05-0907.png')
-  })
-
-  it('handles midnight and two-digit months/days', () => {
-    const date = new Date(2026, 11, 31, 0, 0)
-    expect(formatExportFilename(date)).toBe('graph-2026-12-31-0000.png')
-  })
-})
+import { resolveValidScale, scaledDimensions } from './exportScale'
 
 describe('scaledDimensions and resolveValidScale', () => {
   it('flags dimensions above 16,384 px per side', () => {

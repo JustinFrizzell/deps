@@ -1,1 +1,1 @@
-export { ExportButton } from './ExportButton'
+export { ExportPngOptions } from './ExportPngOptions'

@@ -29,10 +29,10 @@ function isEditable(target: EventTarget | null) {
   )
 }
 
-function isModalOpen() {
+function isModalOrMenuOpen() {
   return (
     useAppStore.getState().editorOpen ||
-    document.querySelector('[role="dialog"], [role="alertdialog"]') !== null
+    document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]') !== null
   )
 }
 
@@ -48,7 +48,7 @@ export function useCanvasShortcuts() {
         event.metaKey ||
         event.altKey ||
         isEditable(event.target) ||
-        isModalOpen()
+        isModalOrMenuOpen()
       ) {
         return
       }

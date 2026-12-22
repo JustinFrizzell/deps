@@ -1,8 +1,9 @@
 // Platform: browser integration that the domain core must not touch: localStorage (through the
-// storage wrapper), reading the injected document and content hashing.
+// storage wrapper), reading the injected document, downloading files and content hashing.
 import { createLocalEdits } from './localEdits'
 import { storage } from './storage'
 
+export { downloadFile, downloadFilename } from './download'
 export { readInjectedDocument } from './injectedDocument'
 export { MAX_LOCAL_EDITS, type LocalEdits } from './localEdits'
 export { storage, type AppStorage } from './storage'

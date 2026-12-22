@@ -1,35 +1,29 @@
-import { Download, ImageDown } from 'lucide-react'
-import { useState } from 'react'
+import { Download } from 'lucide-react'
+import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useGraphController, type ExportScale, type GraphExportBounds } from '@/graph'
+import { downloadFile, downloadFilename } from '@/platform'
 import { useAppStore } from '@/store'
 import {
   EXPORT_SCALES,
   MAX_PNG_DIMENSION,
-  formatExportFilename,
   resolveValidScale,
   scaledDimensions,
-} from './exportFilename'
+} from './exportScale'
 
-function triggerDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+interface ExportPngOptionsProps {
+  /** What the options open next to, and where the focus returns when they close. */
+  anchorRef: RefObject<HTMLButtonElement | null>
+  children: (openOptions: () => void) => ReactNode
 }
 
 /**
- * The top bar's Export PNG button and popover. Exports the full currently-drawn graph
+ * The Export PNG options, opened from the File menu. Exports the full currently-drawn graph
  * (respecting Focus and active highlights) as a PNG download. Choices persist for the session.
  */
-export function ExportButton() {
+export function ExportPngOptions({ anchorRef, children }: ExportPngOptionsProps) {
   const controller = useGraphController()
   const graph = useAppStore((s) => s.graph)
   const focusedIds = useAppStore((s) => s.focusedIds)
@@ -38,20 +32,18 @@ export function ExportButton() {
   const [scale, setScale] = useState<ExportScale>(2)
   const [transparent, setTransparent] = useState(false)
   const [bounds, setBounds] = useState<GraphExportBounds | null>(null)
-  const [filename, setFilename] = useState(() => formatExportFilename())
+  const [filename, setFilename] = useState(() => downloadFilename('png'))
   const [exporting, setExporting] = useState(false)
 
   const entityCount = focusedIds ? focusedIds.length : graph.entities.length
-  const isEmpty = entityCount === 0
+  const interactedOutside = useRef(false)
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (nextOpen) {
-      const freshBounds = controller.exportBounds()
-      setBounds(freshBounds)
-      setScale((prev) => resolveValidScale(freshBounds, prev))
-      setFilename(formatExportFilename())
-    }
-    setOpen(nextOpen)
+  const openOptions = () => {
+    const freshBounds = controller.exportBounds()
+    setBounds(freshBounds)
+    setScale((prev) => resolveValidScale(freshBounds, prev))
+    setFilename(downloadFilename('png'))
+    setOpen(true)
   }
 
   const activeDims = bounds ? scaledDimensions(bounds, scale) : null
@@ -62,10 +54,10 @@ export function ExportButton() {
     if (exporting || activeDims?.exceedsLimit) return
     setExporting(true)
     try {
-      const downloadName = formatExportFilename()
+      const downloadName = downloadFilename('png')
       const blob = await controller.exportPng({ scale, transparent })
       if (blob) {
-        triggerDownload(blob, downloadName)
+        downloadFile(blob, downloadName)
         setOpen(false)
       }
     } finally {
@@ -74,24 +66,23 @@ export function ExportButton() {
   }
 
   return (
-    <Popover open={open} onOpenChange={handleOpenChange}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="rounded-full"
-              aria-label="Export PNG"
-              disabled={isEmpty}
-            >
-              <ImageDown />
-            </Button>
-          </PopoverTrigger>
-        </TooltipTrigger>
-        <TooltipContent>Export PNG</TooltipContent>
-      </Tooltip>
-      <PopoverContent align="end" aria-label="Export PNG" className="w-72 gap-4 p-4">
+    <Popover open={open} onOpenChange={setOpen}>
+      {children(openOptions)}
+      <PopoverAnchor virtualRef={anchorRef} />
+      <PopoverContent
+        align="end"
+        aria-label="Export PNG"
+        className="w-72 gap-4 p-4"
+        onInteractOutside={() => {
+          interactedOutside.current = true
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          // Like a popover with its own trigger: a click elsewhere keeps the focus it moved.
+          if (!interactedOutside.current) anchorRef.current?.focus()
+          interactedOutside.current = false
+        }}
+      >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold">Export PNG</h3>
           <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
