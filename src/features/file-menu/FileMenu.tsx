@@ -1,4 +1,4 @@
-import { Braces, File, ImageDown } from 'lucide-react'
+import { Braces, File, FileCode, ImageDown } from 'lucide-react'
 import { useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,13 +10,19 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { hasErrors } from '@/domain'
 import { ExportPngOptions } from '@/features/export'
-import { downloadFile, downloadFilename } from '@/platform'
+import { downloadFile, downloadFilename, viewerCopy } from '@/platform'
 import { useAppStore } from '@/store'
 
 /** Saves the whole applied Document, with its text exactly as applied. */
 function downloadJson() {
   const { appliedText } = useAppStore.getState()
   downloadFile(new Blob([appliedText], { type: 'application/json' }), downloadFilename('json'))
+}
+
+/** Saves a copy of this viewer with the whole applied Document injected. */
+function downloadHtmlViewer() {
+  const { appliedText } = useAppStore.getState()
+  downloadFile(new Blob([viewerCopy(appliedText)], { type: 'text/html' }), downloadFilename('html'))
 }
 
 /** The top bar's File menu: every action that saves the Document or graph to a file. */
@@ -60,6 +66,10 @@ export function FileMenu() {
             <DropdownMenuItem disabled={invalid} onSelect={downloadJson}>
               <Braces aria-hidden className="size-3.5" />
               Download JSON
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={invalid} onSelect={downloadHtmlViewer}>
+              <FileCode aria-hidden className="size-3.5" />
+              Download as HTML viewer
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={isEmpty}
