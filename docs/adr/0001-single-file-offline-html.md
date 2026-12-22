@@ -5,5 +5,5 @@ The viewer has to open by double-clicking a file, with no server and no network 
 ## Consequences
 
 - Nothing can be lazy-loaded from sibling files and no CDN can be used. Any web worker must be inlined (`?worker&inline`).
-- localStorage is shared by every `file://` page, so local edits are keyed by a content hash of the original document.
+- localStorage is shared by every `file://` page, so local edits are keyed by a content hash of the original document, plus a unique ID in each copy the viewer downloads of itself.
 - The real artifact is tested by opening `dist/index.html` over `file://` (Playwright), not through `vite preview`.

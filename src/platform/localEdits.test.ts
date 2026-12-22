@@ -47,6 +47,31 @@ describe('Local edits', () => {
     expect(edits.load('{"entities":[{"name":"c","dependencies":[]}]}')).toBeNull()
   })
 
+  it('are kept apart for each downloaded copy, even of the same Original document', () => {
+    const backing = memoryStorage()
+    const editsIn = (copyId: string | null) =>
+      createLocalEdits(
+        createStorage(() => backing),
+        copyId,
+      )
+    editsIn(null).save('original', 'edited')
+    editsIn('a').save('original', 'edited in a')
+
+    expect(editsIn('b').load('original')).toBeNull()
+    editsIn('b').save('original', 'edited in b')
+    editsIn('b').discard('original')
+
+    expect(editsIn(null).load('original')).toBe('edited')
+    expect(editsIn('a').load('original')).toBe('edited in a')
+  })
+
+  it('still load from the key used for a file without a copy ID', () => {
+    const backing = memoryStorage()
+    backing.setItem('deps:local-edits:1ead7bb0e5d9d8', 'edited')
+
+    expect(createLocalEdits(createStorage(() => backing)).load('{"entities":[]}')).toBe('edited')
+  })
+
   it('survive a new page on the same storage', () => {
     const backing = memoryStorage()
     createLocalEdits(createStorage(() => backing)).save('original', 'edited')

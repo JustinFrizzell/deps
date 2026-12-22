@@ -37,7 +37,7 @@ Both downloads contain the whole Document, even in Focus, including `settings` a
 properties, but not the theme, selection, Trace mode or Focus. Downloading keeps your Local edits.
 Both are disabled while the applied Document has Validation errors. Use the JSON download when the
 exact text matters: opening an HTML viewer shows any `\u003c` in the Document as `<`, which means the
-same in JSON, and trims whitespace around the Document.
+same in JSON, trims whitespace around the Document and turns Windows line endings (CRLF) into LF.
 
 ## Injecting a Document
 
@@ -83,7 +83,8 @@ empty graph.
 Applied changes, and Documents you open from a file, are saved in the browser as Local edits, so
 they survive a reload. They're kept per Original document (the injected Document, or the default),
 keyed by a hash of its content, for the 20 most recently used documents. A file injected with new
-data therefore starts fresh.
+data therefore starts fresh. Each file from Download as HTML viewer also has an ID of its own in the
+key, so it starts without Local edits even in the browser it was downloaded from.
 
 When a file opens with Local edits, a "Local edits · Reset to original" indicator shows at the
 bottom left. Reset to original asks for confirmation, then discards the Local edits. The theme

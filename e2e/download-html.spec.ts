@@ -37,6 +37,9 @@ function save(info: TestInfo, fileName: string, { buffer }: { buffer: Buffer }) 
   return pathToFileURL(file).href
 }
 
+/** Everything but the ID each downloaded copy gets, which is all that two may differ by. */
+const withoutCopyId = (html: string) => html.replace(/ data-copy-id="[0-9a-f]{32}"/, '')
+
 async function expectOriginal(app: App, text: string) {
   await expect(localEdits(app)).toHaveCount(0)
   const edit = editor(app.page)
@@ -79,6 +82,33 @@ test('a downloaded viewer opens with the applied Document as its original, again
   expect(app.networkRequests).toEqual([])
 })
 
+test("a downloaded viewer doesn't show edits made later in the viewer it came from", async ({
+  app,
+}, info) => {
+  await app.open()
+  const first = save(info, 'first.html', await downloadHtml(app))
+  await app.apply(EDITED)
+
+  await app.open(first)
+  await expect(localEdits(app)).toHaveCount(0)
+  expect(await nodeIds(app)).not.toContain('mart.invoices')
+
+  // Nor does a copy of the copy, while the copy itself keeps its own edits.
+  const second = save(info, 'second.html', await downloadHtml(app))
+  await app.apply(EDITED_AGAIN)
+  await app.open(second)
+  await expect(localEdits(app)).toHaveCount(0)
+  expect(await nodeIds(app)).not.toContain('mart.payments')
+  await app.open(first)
+  await expect(localEdits(app)).toBeVisible()
+  expect(await nodeIds(app)).toEqual(['mart.orders', 'mart.payments', 'raw.orders'])
+
+  await app.open()
+  await expect(localEdits(app)).toBeVisible()
+  expect(await nodeIds(app)).toEqual(['mart.invoices', 'mart.orders', 'raw.orders'])
+  expect(app.errors).toEqual([])
+})
+
 test('Reset to original in a downloaded viewer returns to the Document it was downloaded with', async ({
   app,
 }, info) => {
@@ -111,8 +141,8 @@ test('a downloaded viewer has the whole Document but none of the current view', 
 
   const { buffer } = await downloadHtml(app)
 
-  expect(buffer.equals(untouched.buffer)).toBe(true)
   const html = buffer.toString('utf8')
+  expect(withoutCopyId(html)).toBe(withoutCopyId(untouched.buffer.toString('utf8')))
   expect(html).toMatch(/^<!doctype html>\n<html lang="en">/i)
   expect(html).toContain('<div id="root"></div>')
   await app.open(save(info, 'downloaded.html', { buffer }))
