@@ -1,5 +1,5 @@
 import { TriangleAlert, X } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,15 +12,21 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { OpenFileMessage } from '@/features/open-file'
 import { selectHasLocalEdits, useAppStore } from '@/store'
 
-/** Bottom-left status: the Local edits indicator, the storage-unavailable warning and file messages. */
+/**
+ * Bottom-left status: the Local edits indicator, the storage warnings and why a file couldn't be
+ * opened. The messages' live region is always present, so they are announced even when a dialog
+ * hides the rest of the page.
+ */
 export function LocalEditsStatus() {
   return (
     <div className="pointer-events-none absolute bottom-4 left-4 flex max-w-sm flex-col items-start gap-2">
-      <StorageWarning />
-      <OpenFileMessage />
+      <div aria-live="assertive" className="flex flex-col items-start gap-2">
+        <StorageWarning />
+        <SaveWarning />
+        <OpenFileMessage />
+      </div>
       <LocalEditsIndicator />
     </div>
   )
@@ -68,21 +74,41 @@ function StorageWarning() {
   const [dismissed, setDismissed] = useState(false)
   if (storageAvailable || dismissed) return null
   return (
+    <WarningMessage onDismiss={() => setDismissed(true)}>
+      This browser blocks storage, so your edits won't be saved. They'll be lost when you close or
+      reload the page.
+    </WarningMessage>
+  )
+}
+
+function SaveWarning() {
+  const saveWarning = useAppStore((s) => s.saveWarning)
+  const dismiss = useAppStore((s) => s.dismissSaveWarning)
+  if (!saveWarning) return null
+  return (
+    <WarningMessage onDismiss={dismiss}>
+      Your latest edits couldn't be saved in this browser. Download a copy to keep them.
+    </WarningMessage>
+  )
+}
+
+/** Says why the last file couldn't be opened, until dismissed or another file is opened. */
+function OpenFileMessage() {
+  const message = useAppStore((s) => s.openMessage)
+  const setOpenMessage = useAppStore((s) => s.setOpenMessage)
+  if (message === null) return null
+  return <WarningMessage onDismiss={() => setOpenMessage(null)}>{message}</WarningMessage>
+}
+
+function WarningMessage({ onDismiss, children }: { onDismiss: () => void; children: ReactNode }) {
+  return (
     <div
       role="alert"
       className="pointer-events-auto flex items-start gap-2 rounded-lg border bg-background/95 p-3 text-sm shadow-lg backdrop-blur-md"
     >
       <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
-      <p>
-        This browser blocks storage, so your edits won't be saved. They'll be lost when you close or
-        reload the page.
-      </p>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label="Dismiss"
-        onClick={() => setDismissed(true)}
-      >
+      <p className="min-w-0 wrap-anywhere">{children}</p>
+      <Button variant="ghost" size="icon-xs" aria-label="Dismiss" onClick={onDismiss}>
         <X aria-hidden />
       </Button>
     </div>

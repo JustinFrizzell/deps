@@ -52,6 +52,9 @@ export interface DocumentSlice {
    * applied JSON text.
    */
   deleteEntity(name: string): boolean
+  /** Whether to warn that the latest edits couldn't be saved. Set again by each failed save. */
+  saveWarning: boolean
+  dismissSaveWarning(): void
   /** Discards the Local edits, returning to the Original document. */
   resetToOriginal(): void
 }
@@ -177,6 +180,8 @@ export const createDocumentSlice: StateCreator<AppState, [], [], DocumentSlice> 
     })
     return true
   },
+  saveWarning: false,
+  dismissSaveWarning: () => set({ saveWarning: false }),
   resetToOriginal: () =>
     set({ ...appliedState(get().originalText), cardEdit: null, deleteTarget: null }),
 })

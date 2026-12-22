@@ -173,8 +173,11 @@ test.describe('when the browser blocks storage', () => {
     await expect(warning).toBeVisible()
     await app.apply(EDITED_PIPELINE)
     expect(await nodeIds(app)).toEqual(['mart.customers', 'src.customers', 'stg.customers'])
+    // The failed save adds no second warning.
+    await expect(app.page.getByRole('alert')).toHaveCount(1)
 
     await warning.getByRole('button', { name: 'Dismiss' }).click()
     await expect(warning).toBeHidden()
+    await expect(app.page.getByRole('alert')).toHaveCount(0)
   })
 })

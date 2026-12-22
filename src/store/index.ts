@@ -26,10 +26,14 @@ useAppStore.subscribe((state, previous) => {
 })
 
 // Keep the applied text as this Original document's Local edits, or drop them once it matches.
+// Blocked storage has its own warning, so a failed save adds none.
 useAppStore.subscribe((state, previous) => {
   if (state.appliedText === previous.appliedText) return
+  let saved = true
   if (state.appliedText === state.originalText) localEdits.discard(state.originalText)
-  else localEdits.save(state.originalText, state.appliedText)
+  else saved = localEdits.save(state.originalText, state.appliedText)
+  const saveWarning = !saved && state.storageAvailable
+  if (saveWarning !== state.saveWarning) useAppStore.setState({ saveWarning })
 })
 
 // However the graph is replaced (Apply, Reset to original), exit Focus unless the update
