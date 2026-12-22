@@ -45,6 +45,11 @@ _Avoid_: subgraph, cluster, component
 
 **Selected entity**: The entity the user last clicked. Trace modes act on it.
 
+**Detail card**: The floating panel showing one **Entity**'s details: the last one hovered, unless the card is **Pinned** or being edited. It is independent of the **Selected entity**.
+
+**Pinned**: Said of a **Detail card** that keeps showing the same entity when others are hovered.
+_Avoid_: locked
+
 **Trace mode**: One of **Upstream**, **Downstream**, **Both directions** or **All connected**. When on, it emphasises the **Selected entity** together with the entities matching that mode, all the way through the graph. At most one trace mode is on at a time.
 
 **Focus**: A narrowed view of the graph showing only a chosen subset of **Entities** and the **Dependencies** between them, laid out on their own.

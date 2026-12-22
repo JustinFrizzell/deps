@@ -93,6 +93,63 @@ test('pin locks the card against hover; × hides and unlocks it until the next h
   await expect(card(app).getByRole('heading', { level: 2 })).toHaveText('a')
 })
 
+test('Esc clears the selection first, then closes the card until the next hover', async ({
+  app,
+}) => {
+  await open(app)
+  await hover(app, 'stg.orders')
+  await app.page.mouse.down()
+  await app.page.mouse.up()
+  await expect.poll(() => selected(app)).toEqual(['stg.orders'])
+
+  await app.page.keyboard.press('Escape')
+  await expect.poll(() => selected(app)).toEqual([])
+  await expect(card(app)).toBeVisible()
+
+  await app.page.keyboard.press('Escape')
+  await expect(card(app)).toBeHidden()
+
+  await hover(app, 'mart.x')
+  await expect(card(app).getByRole('heading', { level: 2 })).toHaveText('x')
+})
+
+test('Esc closes and unpins a pinned card', async ({ app }) => {
+  await open(app)
+  await hover(app, 'stg.orders')
+  const pin = card(app).getByRole('button', { name: 'Pin card' })
+  await pin.click()
+  await expect(pin).toHaveAttribute('aria-pressed', 'true')
+
+  await app.page.keyboard.press('Escape')
+  await expect(card(app)).toBeHidden()
+
+  await hover(app, 'mart.x')
+  await expect(card(app).getByRole('heading', { level: 2 })).toHaveText('x')
+  await expect(pin).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('Esc leaves the card open while editing or creating an entity', async ({ app }) => {
+  await open(app)
+  const description = card(app).getByLabel('Description')
+  const pressEscInAndOutOfField = async () => {
+    await description.fill('Draft')
+    await description.press('Escape')
+    await expect(description).toHaveValue('Draft')
+    await description.blur()
+    await app.page.keyboard.press('Escape')
+    await expect(description).toHaveValue('Draft')
+  }
+
+  await hover(app, 'stg.orders')
+  await card(app).getByRole('button', { name: 'Edit entity' }).click()
+  await pressEscInAndOutOfField()
+  await card(app).getByRole('button', { name: 'Cancel' }).click()
+
+  await app.page.mouse.click(40, 120, { button: 'right' })
+  await app.page.getByRole('menuitem', { name: 'Add entity' }).click()
+  await pressEscInAndOutOfField()
+})
+
 test('clicking a "Depends on" or "Used by" link selects and centres that entity', async ({
   app,
 }) => {

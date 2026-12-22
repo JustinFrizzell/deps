@@ -9,7 +9,7 @@ const DEFAULT_DOCUMENT: Document = {
       dependencies: ['input.your_data.json'],
       try_it:
         "Hover input.your_data.json on the left: it isn't listed in entities, so it appears as an Undocumented entity and keeps .json in its Display name.",
-      shortcuts: '+ / - zoom · 0 reset to fit · Esc clears selection',
+      shortcuts: '+ / - zoom · 0 reset to fit · Esc clears selection, then closes card',
     },
     {
       name: 'explore.search',
