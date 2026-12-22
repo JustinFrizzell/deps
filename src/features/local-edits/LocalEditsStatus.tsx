@@ -12,13 +12,15 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { OpenFileMessage } from '@/features/open-file'
 import { selectHasLocalEdits, useAppStore } from '@/store'
 
-/** Bottom-left status: the Local edits indicator and the storage-unavailable warning. */
+/** Bottom-left status: the Local edits indicator, the storage-unavailable warning and file messages. */
 export function LocalEditsStatus() {
   return (
     <div className="pointer-events-none absolute bottom-4 left-4 flex max-w-sm flex-col items-start gap-2">
       <StorageWarning />
+      <OpenFileMessage />
       <LocalEditsIndicator />
     </div>
   )

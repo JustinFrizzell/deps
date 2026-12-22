@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import { expect, type Page } from '@playwright/test'
+import { expect, type FileChooser, type Page } from '@playwright/test'
 
 /** Drives the top bar's File menu the way a user does. */
 export function fileMenu(page: Page) {
@@ -30,4 +30,13 @@ export async function downloadFrom(page: Page, action: () => Promise<void>) {
     filename: download.suggestedFilename(),
     buffer: fs.readFileSync(await download.path()),
   }
+}
+
+/** Chooses `file`, a path or an in-memory file, through the File menu's Open… and its picker. */
+export async function openFile(page: Page, file: Parameters<FileChooser['setFiles']>[0]) {
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    fileMenu(page).choose('Open…'),
+  ])
+  await chooser.setFiles(file)
 }

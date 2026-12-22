@@ -57,7 +57,7 @@ export interface DocumentSlice {
 }
 
 /** The applied text and everything derived from it, with the draft reset to match. */
-function appliedState(text: string, loaded = loadDocument(text)) {
+export function appliedState(text: string, loaded = loadDocument(text)) {
   const { document, graph, settings, diagnostics, omittedDiagnostics } = loaded
   return {
     appliedText: text,

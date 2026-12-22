@@ -7,11 +7,12 @@ const PLACEHOLDER = /^\/\*DEPS_DATA\*\/$/
 const ESCAPED_LESS_THAN = /(?<!\\)((?:\\\\)*)\\u003c/gi
 
 /**
- * The Document injected into this file, or null if the placeholder is untouched. `\u003c` escapes
- * are shown as `<`, which means the same in JSON and reads better in the editor.
+ * The Document injected into this file (or into `page`, another file's parsed HTML), or null if
+ * the placeholder is untouched. `\u003c` escapes are shown as `<`, which means the same in JSON and
+ * reads better in the editor.
  */
-export function readInjectedDocument(): string | null {
-  const text = document.getElementById('deps-document')?.textContent?.trim() ?? ''
+export function readInjectedDocument(page: Document = document): string | null {
+  const text = page.getElementById('deps-document')?.textContent?.trim() ?? ''
   if (text === '' || PLACEHOLDER.test(text)) return null
   return text.replace(ESCAPED_LESS_THAN, '$1<')
 }

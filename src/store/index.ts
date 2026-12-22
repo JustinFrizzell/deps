@@ -2,13 +2,15 @@ import { create } from 'zustand'
 import { hasErrors } from '@/domain'
 import { localEdits } from '@/platform'
 import { createDocumentSlice, type DocumentSlice } from './documentSlice'
+import { createOpenSlice, type OpenSlice } from './openSlice'
 import { createPreferencesSlice, type PreferencesSlice } from './preferencesSlice'
 import { createViewSlice, type ViewSlice } from './viewSlice'
 
-export type AppState = DocumentSlice & ViewSlice & PreferencesSlice
+export type AppState = DocumentSlice & OpenSlice & ViewSlice & PreferencesSlice
 
 export const useAppStore = create<AppState>()((...args) => ({
   ...createDocumentSlice(...args),
+  ...createOpenSlice(...args),
   ...createViewSlice(...args),
   ...createPreferencesSlice(...args),
 }))
@@ -41,7 +43,7 @@ useAppStore.subscribe((state, previous) => {
   if (!state.graph.entities.some((entity) => entity.name === id)) state.clearSelection()
 })
 
-export type { DocumentSlice, PreferencesSlice, ViewSlice }
+export type { DocumentSlice, OpenSlice, PreferencesSlice, ViewSlice }
 export { focusTarget, type CardEditState, type TraceMode } from './viewSlice'
 export { selectCanEditDocument, selectHasLocalEdits } from './documentSlice'
 export { selectResolvedTheme } from './preferencesSlice'

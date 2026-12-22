@@ -1,6 +1,7 @@
 import { CanvasControls, FocusStatus } from '@/features/canvas-controls'
 import { CanvasContextMenu, DeleteEntityDialog, DetailCard } from '@/features/detail-card'
 import { LocalEditsStatus } from '@/features/local-edits'
+import { ReplaceLocalEditsDialog } from '@/features/open-file'
 import { useEscapeShortcut } from '@/features/selection'
 import { useApplyTheme } from '@/features/theme'
 import { TopBar } from '@/features/top-bar'
@@ -22,6 +23,7 @@ export function App() {
         <FocusStatus />
         <DetailCard />
         <DeleteEntityDialog />
+        <ReplaceLocalEditsDialog />
         <LocalEditsStatus />
       </div>
     </GraphProvider>

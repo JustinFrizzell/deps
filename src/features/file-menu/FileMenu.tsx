@@ -1,4 +1,4 @@
-import { Braces, File, ImageDown } from 'lucide-react'
+import { Braces, File, FolderOpen, ImageDown } from 'lucide-react'
 import { useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,6 +10,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { hasErrors } from '@/domain'
 import { ExportPngOptions } from '@/features/export'
+import { useOpenFile } from '@/features/open-file'
 import { downloadFile, downloadFilename } from '@/platform'
 import { useAppStore } from '@/store'
 
@@ -19,9 +20,11 @@ function downloadJson() {
   downloadFile(new Blob([appliedText], { type: 'application/json' }), downloadFilename('json'))
 }
 
-/** The top bar's File menu: every action that saves the Document or graph to a file. */
+/** The top bar's File menu: every action that opens or saves a file. */
 export function FileMenu() {
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const pickerRef = useRef<HTMLInputElement>(null)
+  const openFile = useOpenFile()
   // Set when an item opens something else, which should take the focus once the menu has closed.
   const afterClose = useRef<(() => void) | null>(null)
   const invalid = useAppStore((s) => hasErrors(s.diagnostics))
@@ -47,6 +50,18 @@ export function FileMenu() {
             </TooltipTrigger>
             <TooltipContent>File</TooltipContent>
           </Tooltip>
+          <input
+            ref={pickerRef}
+            type="file"
+            accept=".json,.html,.htm"
+            hidden
+            onChange={({ currentTarget: input }) => {
+              const file = input.files?.[0]
+              // Otherwise choosing the same file again wouldn't fire a change event.
+              input.value = ''
+              if (file) void openFile(file)
+            }}
+          />
           <DropdownMenuContent
             align="end"
             className="w-auto"
@@ -57,6 +72,15 @@ export function FileMenu() {
               afterClose.current = null
             }}
           >
+            <DropdownMenuItem
+              onSelect={() => {
+                // Not once the menu has closed: browsers only show a picker on a user action.
+                pickerRef.current?.click()
+              }}
+            >
+              <FolderOpen aria-hidden className="size-3.5" />
+              Open…
+            </DropdownMenuItem>
             <DropdownMenuItem disabled={invalid} onSelect={downloadJson}>
               <Braces aria-hidden className="size-3.5" />
               Download JSON
