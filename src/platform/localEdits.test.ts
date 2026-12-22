@@ -24,6 +24,17 @@ function blockedStorage(): Storage {
   return { length: 0, key: deny, getItem: deny, setItem: deny, removeItem: deny, clear: deny }
 }
 
+/** In-memory storage that throws the browser's quota error for writes `isFull` picks out. */
+function fullStorage(isFull: (key: string, value: string) => boolean): Storage {
+  const backing = memoryStorage()
+  const setItem = backing.setItem
+  backing.setItem = (key, value) => {
+    if (isFull(key, value)) throw new DOMException('Full.', 'QuotaExceededError')
+    setItem(key, value)
+  }
+  return backing
+}
+
 describe('Local edits', () => {
   it('are kept per Original document', () => {
     const edits = createLocalEdits(createStorage(() => memoryStorage()))
@@ -66,6 +77,43 @@ describe('Local edits', () => {
     expect(backing.length).toBeLessThanOrEqual(21)
   })
 
+  it('report a failed save and remove the outdated version', () => {
+    const backing = fullStorage((_, value) => value === 'too big')
+    const edits = createLocalEdits(createStorage(() => backing))
+
+    expect(edits.save('original', 'older edits')).toBe(true)
+    expect(edits.save('original', 'too big')).toBe(false)
+
+    expect(edits.load('original')).toBeNull()
+    expect(edits.save('original', 'newer edits')).toBe(true)
+    expect(edits.load('original')).toBe('newer edits')
+  })
+
+  it('keep those of every other Original document when a save fails', () => {
+    const backing = fullStorage((_, value) => value === 'too big')
+    const edits = createLocalEdits(createStorage(() => backing))
+    for (let i = 0; i < 20; i++) edits.save(`original ${i}`, `edited ${i}`)
+
+    expect(edits.save('original 20', 'too big')).toBe(false)
+
+    for (let i = 0; i < 20; i++) expect(edits.load(`original ${i}`)).toBe(`edited ${i}`)
+  })
+
+  it('still load, and drop an outdated version, when storage was already full on opening', () => {
+    let full = false
+    const backing = fullStorage(() => full)
+    createLocalEdits(createStorage(() => backing)).save('original', 'older edits')
+    full = true
+
+    const storage = createStorage(() => backing)
+    const edits = createLocalEdits(storage)
+
+    expect(storage.available).toBe(true)
+    expect(edits.load('original')).toBe('older edits')
+    expect(edits.save('original', 'newer edits')).toBe(false)
+    expect(edits.load('original')).toBeNull()
+  })
+
   it('leaves other keys in the storage alone', () => {
     const backing = memoryStorage()
     backing.setItem('deps:theme', 'dark')
@@ -84,7 +132,7 @@ describe('storage', () => {
     const storage = createStorage(blockedStorage)
     const edits = createLocalEdits(storage)
 
-    edits.save('original', 'edited')
+    expect(edits.save('original', 'edited')).toBe(false)
 
     expect(storage.available).toBe(false)
     expect(edits.load('original')).toBeNull()
