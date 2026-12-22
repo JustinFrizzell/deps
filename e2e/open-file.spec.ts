@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
 import { ARTIFACT_PATH } from './support/artifact'
 import { editor } from './support/editor'
-import { fileMenu, openFile } from './support/fileMenu'
+import { downloadFrom, fileMenu, openFile } from './support/fileMenu'
 import { expect, test, type App } from './support/fixtures'
 import { injectedArtifact } from './support/inject'
 
@@ -205,6 +205,27 @@ test('opening a viewer HTML file uses only its injected Document and runs none o
   expect(await page.evaluate(() => 'ranFromFile' in window)).toBe(false)
   expect(app.errors).toEqual([])
   expect(app.networkRequests).toEqual([])
+})
+
+test('a file from Download as HTML viewer can be opened', async ({ app }, info) => {
+  const text = String.raw`{ "entities": [
+    {"name": "raw.orders", "dependencies": [], "description": "Ends a </script> $& <!-- <script>"},
+    {"name": "mart.orders", "dependencies": ["raw.orders"], "path": "C:\\u003cdir" }
+  ] }`
+  const { page } = app
+  await app.open(injectedArtifact(info, 'sender.html', text))
+  const { filename, buffer } = await downloadFrom(page, () =>
+    fileMenu(page).choose('Download as HTML viewer'),
+  )
+  await app.open(injectedArtifact(info, 'recipient.html', ORIGINAL))
+
+  await openFile(page, { name: filename, mimeType: 'text/html', buffer })
+
+  await expect.poll(() => nodeIds(app)).toEqual(['mart.orders', 'raw.orders'])
+  const edit = editor(page)
+  await edit.open()
+  expect(await edit.text()).toBe(text)
+  expect(app.errors).toEqual([])
 })
 
 const UNUSABLE = [
