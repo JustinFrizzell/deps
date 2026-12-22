@@ -2,13 +2,15 @@ import { create } from 'zustand'
 import { hasErrors } from '@/domain'
 import { localEdits } from '@/platform'
 import { createDocumentSlice, type DocumentSlice } from './documentSlice'
+import { createOpenSlice, type OpenSlice } from './openSlice'
 import { createPreferencesSlice, type PreferencesSlice } from './preferencesSlice'
 import { createViewSlice, type ViewSlice } from './viewSlice'
 
-export type AppState = DocumentSlice & ViewSlice & PreferencesSlice
+export type AppState = DocumentSlice & OpenSlice & ViewSlice & PreferencesSlice
 
 export const useAppStore = create<AppState>()((...args) => ({
   ...createDocumentSlice(...args),
+  ...createOpenSlice(...args),
   ...createViewSlice(...args),
   ...createPreferencesSlice(...args),
 }))
@@ -24,10 +26,14 @@ useAppStore.subscribe((state, previous) => {
 })
 
 // Keep the applied text as this Original document's Local edits, or drop them once it matches.
+// Blocked storage has its own warning, so a failed save adds none.
 useAppStore.subscribe((state, previous) => {
   if (state.appliedText === previous.appliedText) return
+  let saved = true
   if (state.appliedText === state.originalText) localEdits.discard(state.originalText)
-  else localEdits.save(state.originalText, state.appliedText)
+  else saved = localEdits.save(state.originalText, state.appliedText)
+  const saveWarning = !saved && state.storageAvailable
+  if (saveWarning !== state.saveWarning) useAppStore.setState({ saveWarning })
 })
 
 // However the graph is replaced (Apply, Reset to original), exit Focus unless the update
@@ -41,7 +47,7 @@ useAppStore.subscribe((state, previous) => {
   if (!state.graph.entities.some((entity) => entity.name === id)) state.clearSelection()
 })
 
-export type { DocumentSlice, PreferencesSlice, ViewSlice }
+export type { DocumentSlice, OpenSlice, PreferencesSlice, ViewSlice }
 export { focusTarget, type CardEditState, type TraceMode } from './viewSlice'
 export { selectCanEditDocument, selectHasLocalEdits } from './documentSlice'
 export { selectResolvedTheme } from './preferencesSlice'

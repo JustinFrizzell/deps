@@ -26,7 +26,7 @@ const DEFAULT_DOCUMENT: Document = {
       dependencies: ['start.start_here'],
       shortcuts: 'A Upstream · D Downstream · W Both directions · S All connected',
       try_it:
-        'Select this node and press S. The two share nodes stay dim because they are on an Island of their own.',
+        'Select this node and press S. The share nodes stay dim because they are on an Island of their own.',
     },
     {
       name: 'explore.focus',
@@ -87,17 +87,45 @@ const DEFAULT_DOCUMENT: Document = {
         'Settings → Clear browser data wipes the Local edits for every deps document, plus your theme choice.',
     },
     {
+      name: 'share.download_json',
+      description:
+        'Saves the whole document as a JSON file, with your text and formatting exactly as you applied them. Good for backups and version control.',
+      dependencies: [],
+      where: 'Top bar → File → Download JSON',
+      good_to_know:
+        'You always get the whole document, even in Focus. Your Local edits stay in the browser too.',
+    },
+    {
+      name: 'share.download_html_viewer',
+      description:
+        'Saves a copy of this viewer with your document already inside. Send it to a colleague and they can open it with a double-click, edit the graph and pass it on again.',
+      dependencies: [],
+      where: 'Top bar → File → Download as HTML viewer',
+      good_to_know:
+        'Your document becomes the original in that copy, so Reset to original brings back what you sent.',
+    },
+    {
+      name: 'share.open_file',
+      description:
+        'Shows the document from a JSON file or from an HTML viewer someone sent you. It is kept as Local edits, so it survives a reload and Reset to original brings this tour back.',
+      dependencies: ['share.download_json', 'share.download_html_viewer'],
+      where: 'Top bar → File → Open…, or drop a file anywhere on the window',
+      try_it: 'Download JSON, delete a node, then open the file you saved to get it back.',
+      good_to_know:
+        'If you already have Local edits, deps asks before replacing them. A file with mistakes opens in the editor so you can fix it.',
+    },
+    {
       name: 'share.export_png',
       description:
         'Saves the graph as a PNG at 1x, 2x or 4x, with a transparent background if you want one. Focus and highlights are included, so you can export just the part you want to talk about.',
       dependencies: [],
-      where: 'Top bar → Export PNG',
+      where: 'Top bar → File → Export PNG…',
     },
     {
       name: 'share.offline_viewer',
       description:
-        'deps is one HTML file. It needs no server and makes no network calls, so it works on a plane. Your pipeline can inject its own JSON into deps.html, and whoever opens it sees your graph instead of this one.',
-      dependencies: ['share.export_png'],
+        'deps is one HTML file. It needs no server and makes no network calls, so it works on a plane. Your pipeline can inject its own JSON into a release copy of deps.html, and whoever opens it sees your graph instead of this one.',
+      dependencies: ['share.download_html_viewer', 'share.export_png'],
       docs: 'https://github.com/JustinFrizzell/deps',
     },
   ],

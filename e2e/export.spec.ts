@@ -1,5 +1,5 @@
-import fs from 'node:fs'
 import type { Page } from '@playwright/test'
+import { downloadFrom, fileMenu } from './support/fileMenu'
 import { expect, test } from './support/fixtures'
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
@@ -28,30 +28,22 @@ async function cornerPixel(page: Page, buffer: Buffer) {
   }, dataUrl)
 }
 
-async function downloadExport(page: Page) {
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download PNG' }).click(),
-  ])
-  const filePath = await download.path()
-  expect(filePath).not.toBeNull()
-  return {
-    filename: download.suggestedFilename(),
-    buffer: fs.readFileSync(filePath!),
-  }
-}
+const downloadExport = (page: Page) =>
+  downloadFrom(page, () => page.getByRole('button', { name: 'Download PNG' }).click())
 
-test('places Export PNG before the theme button and downloads 2x and 1x PNGs', async ({ app }) => {
+test('places the File menu before the theme button and downloads 2x and 1x PNGs', async ({
+  app,
+}) => {
   await app.open()
 
   const buttons = app.page.locator('header button')
   const labels = await buttons.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
-  const exportIndex = labels.indexOf('Export PNG')
+  const fileIndex = labels.indexOf('File')
   const themeIndex = labels.findIndex((label) => /switch to (light|dark) theme/i.test(label ?? ''))
-  expect(exportIndex).toBeGreaterThan(-1)
-  expect(exportIndex).toBe(themeIndex - 1)
+  expect(fileIndex).toBeGreaterThan(-1)
+  expect(fileIndex).toBe(themeIndex - 1)
 
-  await app.page.getByRole('button', { name: 'Export PNG' }).click()
+  await fileMenu(app.page).choose('Export PNG…')
   await expect(app.page.getByRole('radio', { name: '2x' })).toHaveAttribute('aria-checked', 'true')
 
   const export2x = await downloadExport(app.page)
@@ -60,7 +52,7 @@ test('places Export PNG before the theme button and downloads 2x and 1x PNGs', a
 
   // Popover closes after download; reopen and switch to 1x.
   await expect(app.page.getByRole('button', { name: 'Download PNG' })).toBeHidden()
-  await app.page.getByRole('button', { name: 'Export PNG' }).click()
+  await fileMenu(app.page).choose('Export PNG…')
   await app.page.getByRole('radio', { name: '1x' }).click()
   const export1x = await downloadExport(app.page)
   const dims1x = readPngDimensions(export1x.buffer)
@@ -74,13 +66,13 @@ test('places Export PNG before the theme button and downloads 2x and 1x PNGs', a
 test('exports solid theme background by default and transparent when toggled', async ({ app }) => {
   await app.open()
 
-  await app.page.getByRole('button', { name: 'Export PNG' }).click()
+  await fileMenu(app.page).choose('Export PNG…')
   await app.page.getByRole('radio', { name: '1x' }).click()
   const solid = await downloadExport(app.page)
   const solidCorner = await cornerPixel(app.page, solid.buffer)
   expect(solidCorner.a).toBe(255)
 
-  await app.page.getByRole('button', { name: 'Export PNG' }).click()
+  await fileMenu(app.page).choose('Export PNG…')
   await app.page.getByRole('switch').click()
   const transparent = await downloadExport(app.page)
   const transparentCorner = await cornerPixel(app.page, transparent.buffer)
@@ -88,10 +80,63 @@ test('exports solid theme background by default and transparent when toggled', a
   expect(app.errors).toEqual([])
 })
 
-test('disables Export PNG when the graph has no entities', async ({ app }) => {
+test('disables Export PNG… when the graph has no entities, but not the File menu', async ({
+  app,
+}) => {
   await app.open()
   await app.apply(JSON.stringify({ entities: [] }))
 
-  await expect(app.page.getByRole('button', { name: 'Export PNG' })).toBeDisabled()
+  const file = fileMenu(app.page)
+  await file.open()
+
+  await expect(file.item('Export PNG…')).toBeDisabled()
+  await expect(file.item('Download JSON')).toBeEnabled()
   expect(app.errors).toEqual([])
+})
+
+test('the File menu and the PNG options work from the keyboard', async ({ app }) => {
+  await app.open()
+  const { page } = app
+  const file = fileMenu(page)
+  const options = page.getByRole('dialog', { name: 'Export PNG' })
+
+  await file.button.focus()
+  await page.keyboard.press('Enter')
+  await expect(file.item('Open…')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(file.item('Download JSON')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(file.item('Download as HTML viewer')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(file.item('Export PNG…')).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  await expect(file.menu).toBeHidden()
+  await expect(options).toBeVisible()
+  await expect(options.getByRole('radio', { name: '1x' })).toBeFocused()
+
+  await page.keyboard.press('Escape')
+  await expect(options).toBeHidden()
+  await expect(file.button).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(file.menu).toBeHidden()
+  await expect(file.button).toBeFocused()
+  expect(app.errors).toEqual([])
+})
+
+test('typing in the File menu does not trigger canvas shortcuts', async ({ app }) => {
+  await app.open()
+  const { page } = app
+  const upstream = page.getByRole('radio', { name: 'Upstream' })
+  const node = (await app.graph()).nodes[0]!
+  await page.mouse.click(node.renderedPosition.x, node.renderedPosition.y)
+  await expect(upstream).toBeEnabled()
+
+  await fileMenu(page).open()
+  await page.keyboard.press('a')
+  await page.keyboard.press('Escape')
+
+  await expect(upstream).toHaveAttribute('aria-checked', 'false')
 })

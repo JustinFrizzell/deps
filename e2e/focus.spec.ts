@@ -1,5 +1,6 @@
 import type { App } from './support/fixtures'
 import { expect, test } from './support/fixtures'
+import { nodeIds } from './support/queries'
 
 const DOCUMENT = {
   entities: [
@@ -30,10 +31,6 @@ async function clickEntity(app: App, id: string) {
 async function clickEmptyCanvas(app: App) {
   const { height } = app.page.viewportSize()!
   await app.page.mouse.click(10, height - 10)
-}
-
-async function nodeIds(app: App) {
-  return (await app.graph()).nodes.map((n) => n.id).sort()
 }
 
 test('Focus narrows to traced entities, allows further narrowing, and stays active on canvas click', async ({

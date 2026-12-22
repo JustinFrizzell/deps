@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useGraphController } from '@/graph'
+import { isOverlayPresent } from '@/lib/overlays'
 import { focusTarget, useAppStore, type TraceMode } from '@/store'
 
 export const ZOOM_STEP = 1.25
@@ -29,13 +30,6 @@ function isEditable(target: EventTarget | null) {
   )
 }
 
-function isModalOpen() {
-  return (
-    useAppStore.getState().editorOpen ||
-    document.querySelector('[role="dialog"], [role="alertdialog"]') !== null
-  )
-}
-
 /** Single-key shortcuts for canvas controls (+, -, 0, F) and Trace modes (A, D, W, S). */
 export function useCanvasShortcuts() {
   const graph = useGraphController()
@@ -48,7 +42,8 @@ export function useCanvasShortcuts() {
         event.metaKey ||
         event.altKey ||
         isEditable(event.target) ||
-        isModalOpen()
+        useAppStore.getState().editorOpen ||
+        isOverlayPresent()
       ) {
         return
       }

@@ -8,16 +8,46 @@ system and shows a left-to-right graph of your entities and their dependencies. 
 
 1. Open the [Releases page](https://github.com/JustinFrizzell/deps/releases) and download
    `deps.html` from the latest release's assets.
-2. Open the file in any modern browser (double-click it, or drag it into a browser window). It
+2. Open the file in any modern browser (double-click it, or drag it into a new browser tab). It
    works fully offline from the file system: no server, install or network access is needed.
 3. Hover over the logo in the top bar to see which version you have. The version is also
    embedded in the file as `<meta name="deps-version" content="…">`, so it stays visible after a
    Document is injected into the file. Include it when you report an issue.
 
+## Opening and downloading files
+
+The File menu in the top bar opens and saves files, all offline:
+
+- **Open…** shows the Document from a `.json` file, or the one injected into a viewer `.html` file.
+  You can also drop a file anywhere on the window. Neither works during an entity edit or while a
+  dialog is open: finish or cancel that first. Scripts in an opened HTML file never run.
+- **Download JSON** saves the applied Document as `graph-<date>-<time>.json`, with its text and
+  formatting exactly as applied.
+- **Download as HTML viewer** saves a copy of the viewer with the applied Document injected, as
+  `graph-<date>-<time>.html`. Whoever opens it sees your graph as their Original document, and can
+  edit it and download it again.
+- **Export PNG…** saves a picture of the graph as currently drawn.
+
+Opening keeps the result as [Local edits](#local-edits), so it survives a reload, and Reset to
+original still returns to the Document your file came with. If you already have Local edits, deps
+asks before replacing them. A file with Validation errors opens in the editor instead, and the
+graph doesn't change until you fix the errors and press Apply.
+
+Both downloads contain the whole Document, even in Focus, including `settings` and any other
+properties, but not the theme, selection, Trace mode or Focus. Downloading keeps your Local edits.
+Both are disabled while the applied Document has Validation errors. Use the JSON download when the
+exact text matters: opening an HTML viewer shows any `\u003c` in the Document as `<`, which means the
+same in JSON, trims whitespace around the Document and turns Windows line endings (CRLF) into LF.
+
 ## Injecting a Document
 
-To hand someone a file that opens with your graph already loaded, inject your Document into
-`deps.html`. The file contains this block exactly once:
+To hand someone a file that opens with your graph already loaded, choose Download as HTML viewer in
+the File menu: the viewer does the Injection itself. To do it from a pipeline, inject your Document
+into a release copy of `deps.html`, from the [Releases page](https://github.com/JustinFrizzell/deps/releases).
+Don't use a downloaded viewer as the template: it no longer has the placeholder, and it keeps the
+version of the viewer it came from.
+
+A release copy contains this block exactly once:
 
 ```html
 <script id="deps-document" type="application/json">
@@ -26,8 +56,8 @@ To hand someone a file that opens with your graph already loaded, inject your Do
 ```
 
 Replace `/*DEPS_DATA*/` (the first occurrence in the file) with your Document's JSON. While the
-placeholder is untouched, the file opens with the default document. No injection tool ships with
-deps; script it with your own tooling, following two rules:
+placeholder is untouched, the file opens with the default document. Script the Injection with your
+own tooling, following two rules:
 
 - **Escape every `<` as `\u003c`** in the JSON, so that data such as `</script>` can't end the
   block early. `JSON.parse` reads `\u003c` back as `<`.
@@ -50,14 +80,21 @@ empty graph.
 
 ## Local edits
 
-Applied changes are saved in the browser as Local edits, so they survive a reload. They're kept
-per Original document (the injected Document, or the default), keyed by a hash of its content, for
-the 20 most recently used documents. A file injected with new data therefore starts fresh.
+Applied changes, and Documents you open from a file, are saved in the browser as Local edits, so
+they survive a reload. They're kept per Original document (the injected Document, or the default),
+keyed by a hash of its content, for the 20 most recently used documents. A file injected with new
+data therefore starts fresh. Each file from Download as HTML viewer also has an ID of its own in the
+key, so it starts without Local edits even in the browser it was downloaded from.
 
 When a file opens with Local edits, a "Local edits · Reset to original" indicator shows at the
-bottom left. Reset to original asks for confirmation, then discards the Local edits. If the
-browser blocks storage, deps still works but warns that edits won't be saved. The theme choice is
-saved for all files.
+bottom left. Reset to original asks for confirmation, then discards the Local edits. The theme
+choice is saved for all files.
+
+If your latest edits can't be saved, for example because browser storage is full, deps warns you and
+suggests downloading a copy. It also removes the outdated saved version, so a reload returns to the
+Original document rather than to older edits. The warning goes away once a later save works or you
+reset to the original. If the browser blocks storage entirely, deps still works but warns that edits
+won't be saved.
 
 ## Settings
 
@@ -113,10 +150,12 @@ push and pull request.
   above that, with a "Laying out…" overlay. It runs in an inlined web worker, or on the main
   thread where workers are blocked. `@dagrejs/dagre` is pinned because newer versions arrange
   some graphs differently.
-- `src/store/`: the Zustand store (`useAppStore`) with document, view and preferences slices.
+- `src/store/`: the Zustand store (`useAppStore`) with document, open, view and preferences
+  slices.
 - `src/features/`: one folder per feature (top bar, editor, settings, …). Features drive the
   graph only through `GraphController` and the store.
-- `src/platform/`: browser integration such as storage and the injected document.
+- `src/platform/`: browser integration such as storage, the injected document, and opening and
+  downloading files.
 - `src/app/`: the shell that composes features.
 - `src/components/ui/`: shadcn components, added with `pnpm dlx shadcn@latest add <name>`.
 

@@ -3,13 +3,6 @@ import type { ExportScale, GraphExportBounds } from '@/graph'
 export const EXPORT_SCALES: readonly ExportScale[] = [1, 2, 4]
 export const MAX_PNG_DIMENSION = 16_384
 
-export function formatExportFilename(now: Date = new Date()): string {
-  const pad = (value: number) => String(value).padStart(2, '0')
-  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-  const time = `${pad(now.getHours())}${pad(now.getMinutes())}`
-  return `graph-${date}-${time}.png`
-}
-
 export function scaledDimensions(bounds: GraphExportBounds, scale: ExportScale) {
   const width = Math.round(bounds.width * scale)
   const height = Math.round(bounds.height * scale)

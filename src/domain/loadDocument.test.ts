@@ -59,8 +59,11 @@ describe('loadDocument', () => {
       'explore.search',
       'explore.trace_modes',
       'input.your_data.json',
+      'share.download_html_viewer',
+      'share.download_json',
       'share.export_png',
       'share.offline_viewer',
+      'share.open_file',
       'start.start_here',
     ])
     expect(graph.dependencies).toContainEqual({

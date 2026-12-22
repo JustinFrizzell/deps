@@ -33,7 +33,10 @@ _Avoid_: subgraph, cluster, component
 
 **Applying**: Committing edited document JSON so the graph shows it. Edits have no effect until they are applied.
 
-**Injection**: Embedding a document into the viewer's `.html` file so it opens with that document already loaded.
+**Opening**: Replacing the applied document with one read from a file. The result is kept as **Local edits**; the **Original document** is unchanged.
+_Avoid_: importing, loading
+
+**Injection**: Embedding a document into the viewer's `.html` file so it opens with that document already loaded. Done by outside tooling, or by the viewer itself when the user downloads a copy of it containing the applied document.
 
 **Original document**: The injected document, or the default document if nothing was injected. Reset to original returns to it, discarding local edits.
 

@@ -88,7 +88,8 @@ export function focusTarget({
   return [...highlighted]
 }
 
-export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) => ({
+/** The view on startup, which Opening a Document returns to. Every ViewSlice value belongs here. */
+export const INITIAL_VIEW = {
   selectedId: null,
   traceMode: null,
   focusedIds: null,
@@ -98,6 +99,10 @@ export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) 
   cardEdit: null,
   deleteTarget: null,
   editorOpen: false,
+} satisfies Partial<ViewSlice>
+
+export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) => ({
+  ...INITIAL_VIEW,
   setEditorOpen: (open) => set({ editorOpen: open }),
   select: (selectedId) => set({ selectedId, searchQuery: '' }),
   clearSelection: () => set({ selectedId: null, traceMode: null }),
