@@ -6,6 +6,7 @@ import { editor } from './support/editor'
 import { downloadFrom, fileMenu } from './support/fileMenu'
 import { expect, test, type App } from './support/fixtures'
 import { injectedArtifact } from './support/inject'
+import { localEdits, nodeIds } from './support/queries'
 
 const { version } = JSON.parse(
   fs.readFileSync(path.resolve(import.meta.dirname, '../package.json'), 'utf8'),
@@ -27,8 +28,6 @@ const INVALID = '{ "entities": [ { "name": " padded ", "dependencies": [] } ] }'
 
 const downloadHtml = (app: App) =>
   downloadFrom(app.page, () => fileMenu(app.page).choose('Download as HTML viewer'))
-const localEdits = (app: App) => app.page.getByRole('region', { name: 'Local edits' })
-const nodeIds = async (app: App) => (await app.graph()).nodes.map((n) => n.id).sort()
 
 /** Saves a downloaded viewer where its recipient would, and returns its file:// URL. */
 function save(info: TestInfo, fileName: string, { buffer }: { buffer: Buffer }) {
@@ -41,7 +40,7 @@ function save(info: TestInfo, fileName: string, { buffer }: { buffer: Buffer }) 
 const withoutCopyId = (html: string) => html.replace(/ data-copy-id="[0-9a-f]{32}"/, '')
 
 async function expectOriginal(app: App, text: string) {
-  await expect(localEdits(app)).toHaveCount(0)
+  await expect(localEdits(app.page)).toHaveCount(0)
   const edit = editor(app.page)
   await edit.open()
   expect(await edit.text()).toBe(text)
@@ -57,7 +56,7 @@ test('a downloaded viewer opens with the applied Document as its original, again
   await app.apply(ORIGINAL)
   const first = await downloadHtml(app)
   expect(first.filename).toMatch(/^graph-\d{4}-\d{2}-\d{2}-\d{4}\.html$/)
-  await expect(localEdits(app)).toBeVisible()
+  await expect(localEdits(app.page)).toBeVisible()
 
   await app.open(save(info, 'first.html', first))
   expect(await nodeIds(app)).toEqual(['mart.billing', 'mart.orders', 'raw.orders'])
@@ -90,21 +89,21 @@ test("a downloaded viewer doesn't show edits made later in the viewer it came fr
   await app.apply(EDITED)
 
   await app.open(first)
-  await expect(localEdits(app)).toHaveCount(0)
+  await expect(localEdits(app.page)).toHaveCount(0)
   expect(await nodeIds(app)).not.toContain('mart.invoices')
 
   // Nor does a copy of the copy, while the copy itself keeps its own edits.
   const second = save(info, 'second.html', await downloadHtml(app))
   await app.apply(EDITED_AGAIN)
   await app.open(second)
-  await expect(localEdits(app)).toHaveCount(0)
+  await expect(localEdits(app.page)).toHaveCount(0)
   expect(await nodeIds(app)).not.toContain('mart.payments')
   await app.open(first)
-  await expect(localEdits(app)).toBeVisible()
+  await expect(localEdits(app.page)).toBeVisible()
   expect(await nodeIds(app)).toEqual(['mart.orders', 'mart.payments', 'raw.orders'])
 
   await app.open()
-  await expect(localEdits(app)).toBeVisible()
+  await expect(localEdits(app.page)).toBeVisible()
   expect(await nodeIds(app)).toEqual(['mart.invoices', 'mart.orders', 'raw.orders'])
   expect(app.errors).toEqual([])
 })
@@ -117,7 +116,7 @@ test('Reset to original in a downloaded viewer returns to the Document it was do
   await app.open(save(info, 'downloaded.html', await downloadHtml(app)))
   await app.apply(EDITED_AGAIN)
 
-  await localEdits(app).getByRole('button', { name: 'Reset to original' }).click()
+  await localEdits(app.page).getByRole('button', { name: 'Reset to original' }).click()
   await app.page
     .getByRole('alertdialog', { name: 'Reset to original?' })
     .getByRole('button', { name: 'Reset' })

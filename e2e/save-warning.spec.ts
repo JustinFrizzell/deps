@@ -2,17 +2,14 @@ import type { Page } from '@playwright/test'
 import { editor } from './support/editor'
 import { expect, test, type App } from './support/fixtures'
 import { injectedArtifact } from './support/inject'
-
-const doc = (...names: string[]) =>
-  JSON.stringify({ entities: names.map((name) => ({ name, dependencies: [] })) }, null, 2)
+import { doc } from './support/doc'
+import { localEdits, nodeIds } from './support/queries'
 
 const ORIGINAL = doc('original')
 const FIRST_EDIT = doc('original', 'first_edit')
 const SECOND_EDIT = doc('original', 'second_edit')
 const THIRD_EDIT = doc('original', 'third_edit')
 
-const nodeIds = async (app: App) => (await app.graph()).nodes.map((n) => n.id).sort()
-const localEdits = (page: Page) => page.getByRole('region', { name: 'Local edits' })
 const warning = (page: Page) =>
   page.getByRole('alert').filter({
     hasText: "Your latest edits couldn't be saved in this browser. Download a copy to keep them.",

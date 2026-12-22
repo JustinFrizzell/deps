@@ -7,19 +7,14 @@ import { editor } from './support/editor'
 import { downloadFrom, fileMenu, openFile } from './support/fileMenu'
 import { expect, test, type App } from './support/fixtures'
 import { injectedArtifact } from './support/inject'
+import { doc } from './support/doc'
+import { localEdits, nodeIds } from './support/queries'
 
 declare global {
   interface Window {
     __finishRead?: () => void
   }
 }
-
-const doc = (...entities: [string, string[]][]) =>
-  JSON.stringify(
-    { entities: entities.map(([name, dependencies]) => ({ name, dependencies })) },
-    null,
-    2,
-  )
 
 const ORIGINAL = doc(['src.customers', []], ['mart.customers', ['src.customers']])
 const EDITED = doc(['src.customers', []])
@@ -30,8 +25,6 @@ const file = (name: string, text: string) => ({
   mimeType: 'application/octet-stream',
   buffer: Buffer.from(text),
 })
-const nodeIds = async (app: App) => (await app.graph()).nodes.map((n) => n.id).sort()
-const localEdits = (page: Page) => page.getByRole('region', { name: 'Local edits' })
 
 test('opening a JSON file keeps it as Local edits of the same Original document', async ({
   app,

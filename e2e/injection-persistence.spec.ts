@@ -1,14 +1,8 @@
-import type { Page } from '@playwright/test'
 import { editor } from './support/editor'
-import { expect, test, type App } from './support/fixtures'
+import { expect, test } from './support/fixtures'
 import { injectedArtifact } from './support/inject'
-
-const doc = (...entities: [string, string[]][]) =>
-  JSON.stringify(
-    { entities: entities.map(([name, dependencies]) => ({ name, dependencies })) },
-    null,
-    2,
-  )
+import { doc } from './support/doc'
+import { localEdits, nodeIds } from './support/queries'
 
 const PIPELINE = doc(['src.customers', []], ['mart.customers', ['src.customers']])
 const FINANCE = doc(['files.budget.xlsx', []], ['report.budget', ['files.budget.xlsx']])
@@ -17,9 +11,6 @@ const EDITED_PIPELINE = doc(
   ['stg.customers', ['src.customers']],
   ['mart.customers', ['stg.customers']],
 )
-
-const nodeIds = async (app: App) => (await app.graph()).nodes.map((n) => n.id).sort()
-const localEdits = (page: Page) => page.getByRole('region', { name: 'Local edits' })
 
 test('an injected document opens already loaded, with no Local edits', async ({ app }, info) => {
   const withMarkup = JSON.stringify({

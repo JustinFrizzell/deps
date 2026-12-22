@@ -3,16 +3,14 @@ import { dispatchDrag, dropFiles } from './support/dropFile'
 import { editor } from './support/editor'
 import { expect, test, type App } from './support/fixtures'
 import { injectedArtifact } from './support/inject'
-
-const doc = (...names: string[]) =>
-  JSON.stringify({ entities: names.map((name) => ({ name, dependencies: [] })) }, null, 2)
+import { doc } from './support/doc'
+import { nodeIds } from './support/queries'
 
 const ORIGINAL = doc('original')
 const EDITED = doc('original', 'edited')
 const OPENED = doc('opened')
 const FILE = { name: 'opened.json', text: OPENED }
 
-const nodeIds = async (app: App) => (await app.graph()).nodes.map((n) => n.id).sort()
 const prompt = (page: Page) => page.getByRole('alertdialog', { name: 'Replace your Local edits?' })
 const cue = (page: Page) => page.getByText('Drop a file to open it')
 

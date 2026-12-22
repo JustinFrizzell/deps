@@ -2,6 +2,7 @@ import { downloadFrom, fileMenu } from './support/fileMenu'
 import { editor } from './support/editor'
 import { expect, test, type App } from './support/fixtures'
 import { injectedArtifact } from './support/inject'
+import { localEdits } from './support/queries'
 
 // Uneven formatting, settings, unknown properties and non-ASCII text, none of which
 // re-serialising would keep.
@@ -21,7 +22,6 @@ const INVALID = '{ "entities": [ { "name": " padded ", "dependencies": [] } ] }'
 
 const downloadJson = (app: App) =>
   downloadFrom(app.page, () => fileMenu(app.page).choose('Download JSON'))
-const localEdits = (app: App) => app.page.getByRole('region', { name: 'Local edits' })
 
 test('Download JSON saves the applied text exactly', async ({ app }, info) => {
   await app.open(injectedArtifact(info, 'original.html', ORIGINAL))
@@ -30,7 +30,7 @@ test('Download JSON saves the applied text exactly', async ({ app }, info) => {
 
   expect(filename).toMatch(/^graph-\d{4}-\d{2}-\d{2}-\d{4}\.json$/)
   expect(buffer.toString('utf8')).toBe(ORIGINAL)
-  await expect(localEdits(app)).toHaveCount(0)
+  await expect(localEdits(app.page)).toHaveCount(0)
   expect(app.errors).toEqual([])
   expect(app.networkRequests).toEqual([])
 })
@@ -42,9 +42,9 @@ test('Download JSON includes Local edits and keeps them', async ({ app }, info) 
 
   expect((await downloadJson(app)).buffer.toString('utf8')).toBe(EDITED)
 
-  await expect(localEdits(app)).toBeVisible()
+  await expect(localEdits(app.page)).toBeVisible()
   await app.open(url)
-  await expect(localEdits(app)).toBeVisible()
+  await expect(localEdits(app.page)).toBeVisible()
   const edit = editor(app.page)
   await edit.open()
   expect(await edit.text()).toBe(EDITED)
