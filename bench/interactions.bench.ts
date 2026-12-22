@@ -145,9 +145,6 @@ for (const size of SIZES) {
     const pick = async (name: string) => {
       await search.fill(name)
       await search.press('Enter')
-      // A leftover query would override the trace.
-      await page.getByRole('button', { name: 'Clear search' }).click()
-      await search.blur()
       await page.waitForTimeout(500)
     }
     const nodeAt = async (name: string) =>
@@ -242,7 +239,8 @@ for (const size of SIZES) {
     // Editing a description changes nothing that is drawn.
     await pick(hub)
     const centre = await nodeAt(hub)
-    await page.mouse.move(centre.x, centre.y + 5)
+    // Esc closed the card earlier. Zoomed out, the entity is only a few pixels tall.
+    await page.mouse.move(centre.x, centre.y)
     const card = page.getByRole('complementary', { name: 'Entity details' })
     const startEdit = async (i: number) => {
       await card.getByRole('button', { name: 'Edit entity' }).click()

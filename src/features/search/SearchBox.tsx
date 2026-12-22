@@ -8,8 +8,8 @@ import { SearchResults } from './SearchResults'
 
 /**
  * The top bar's search box. Matches are highlighted on the graph (see the graph's highlight
- * effect) and listed in a dropdown while the box has focus. Enter picks the first match and Esc
- * clears the search.
+ * effect) and listed in a dropdown while the box has focus. Enter picks the first match. Esc or
+ * selecting any entity clears the search.
  */
 export function SearchBox() {
   const graph = useAppStore((s) => s.graph)

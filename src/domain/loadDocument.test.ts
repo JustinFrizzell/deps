@@ -50,7 +50,10 @@ describe('loadDocument', () => {
     expect(diagnostics).toEqual([])
     expect(graph.entities.map((e) => e.name).sort()).toEqual([
       'customise.colour_rules',
+      'customise.delete_me',
       'customise.edit_data',
+      'customise.edit_entities',
+      'customise.start_over',
       'explore.detail_card',
       'explore.focus',
       'explore.search',
@@ -58,11 +61,11 @@ describe('loadDocument', () => {
       'input.your_data.json',
       'share.export_png',
       'share.offline_viewer',
-      'start.welcome',
+      'start.start_here',
     ])
     expect(graph.dependencies).toContainEqual({
       upstream: 'input.your_data.json',
-      downstream: 'start.welcome',
+      downstream: 'start.start_here',
     })
   })
 })

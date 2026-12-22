@@ -31,6 +31,11 @@ async function selected(app: App) {
   return (await app.graph()).nodes.filter((n) => n.classes.includes('selected')).map((n) => n.id)
 }
 
+async function clickEntity(app: App, id: string) {
+  const node = (await app.graph()).nodes.find((n) => n.id === id)!
+  await app.page.mouse.click(node.renderedPosition.x, node.renderedPosition.y)
+}
+
 test('matches are highlighted and the rest faded until the search is cleared', async ({ app }) => {
   await open(app)
   const border = async (id: string) =>
@@ -82,8 +87,7 @@ test('the typed letter is painted before the graph is highlighted', async ({ app
 
 test('search highlighting overrides trace fading while a query is present', async ({ app }) => {
   await open(app)
-  const node = (await app.graph()).nodes.find((n) => n.id === 'raw.orders')!
-  await app.page.mouse.click(node.renderedPosition.x, node.renderedPosition.y)
+  await clickEntity(app, 'raw.orders')
   await app.page
     .getByRole('toolbar', { name: 'Canvas controls' })
     .getByRole('radio', { name: 'Downstream' })
@@ -192,13 +196,52 @@ test('a blank focused search box lists all entities without highlighting the gra
   await expect(results(app)).toBeHidden()
 })
 
+test('picking a result clears the search and shows the trace of the picked entity', async ({
+  app,
+}) => {
+  await open(app)
+  await clickEntity(app, 'raw.orders')
+  await app.page
+    .getByRole('toolbar', { name: 'Canvas controls' })
+    .getByRole('radio', { name: 'Upstream' })
+    .click()
+
+  await searchBox(app).fill('customers')
+  await results(app).getByRole('button', { name: 'stg.customers' }).click()
+
+  await expect.poll(() => selected(app)).toEqual(['stg.customers'])
+  await expect(searchBox(app)).toHaveValue('')
+  await expect.poll(() => unfadedNodes(app)).toEqual(['raw.customers', 'stg.customers'])
+  const { edges } = await app.graph()
+  expect(edges.filter((e) => e.classes.includes('traced'))).toHaveLength(1)
+})
+
+test('clicking an entity on the graph clears the search; clicking empty canvas keeps it', async ({
+  app,
+}) => {
+  await open(app)
+  await searchBox(app).fill('customers')
+  await expect.poll(() => unfadedNodes(app)).toEqual(['raw.customers', 'stg.customers'])
+
+  const { height } = app.page.viewportSize()!
+  await app.page.mouse.click(10, height - 10)
+  await expect(results(app)).toBeHidden()
+  await expect(searchBox(app)).toHaveValue('customers')
+
+  await clickEntity(app, 'stg.customers')
+  await expect.poll(() => selected(app)).toEqual(['stg.customers'])
+  await expect(searchBox(app)).toHaveValue('')
+  await expect.poll(() => unfadedNodes(app)).toHaveLength(DOCUMENT.entities.length)
+})
+
 test('Esc clears the search but keeps the selection', async ({ app }) => {
   await open(app)
   await searchBox(app).fill('stg.')
   await searchBox(app).press('Enter')
   await expect.poll(() => selected(app)).toEqual(['stg.orders'])
 
-  await searchBox(app).focus()
+  await searchBox(app).fill('raw.')
+  await expect.poll(() => unfadedNodes(app)).toEqual(['raw.customers', 'raw.orders'])
   await searchBox(app).press('Escape')
 
   await expect(searchBox(app)).toHaveValue('')

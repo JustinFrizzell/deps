@@ -93,7 +93,7 @@ test('an entity can be dragged, and Reset to fit fits the viewport without movin
   app,
 }) => {
   await app.open()
-  const before = await node(app, 'start.welcome')
+  const before = await node(app, 'start.start_here')
 
   const { x, y } = before.renderedPosition
   await app.page.mouse.move(x, y)
@@ -101,7 +101,7 @@ test('an entity can be dragged, and Reset to fit fits the viewport without movin
   await app.page.mouse.move(x + 60, y + 120, { steps: 8 })
   await app.page.mouse.up()
 
-  const dragged = await node(app, 'start.welcome')
+  const dragged = await node(app, 'start.start_here')
   expect(dragged.position.y).toBeGreaterThan(before.position.y + 20)
 
   const beforeZoom = await zoom(app)
@@ -111,6 +111,6 @@ test('an entity can be dragged, and Reset to fit fits the viewport without movin
   await controls(app).getByRole('button', { name: 'Reset to fit' }).click()
   await expect.poll(() => zoom(app)).toBeCloseTo(beforeZoom, 2)
   await expect
-    .poll(async () => (await node(app, 'start.welcome')).position)
+    .poll(async () => (await node(app, 'start.start_here')).position)
     .toEqual(dragged.position)
 })

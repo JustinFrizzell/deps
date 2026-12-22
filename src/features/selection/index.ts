@@ -1,2 +1,2 @@
-export { useClearSelectionOnEscape } from './useClearSelectionOnEscape'
+export { useEscapeShortcut } from './useEscapeShortcut'
 export { useSelectAndCentre } from './useSelectAndCentre'

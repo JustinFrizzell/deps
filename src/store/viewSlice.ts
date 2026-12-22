@@ -30,7 +30,7 @@ export interface ViewSlice {
   deleteTarget: string | null
   editorOpen: boolean
   setEditorOpen(open: boolean): void
-  /** Selects an entity, keeping the current trace mode. */
+  /** Selects an entity and ends the search, keeping the current trace mode. */
   select(id: string): void
   /** Clears the selection and turns the trace off. */
   clearSelection(): void
@@ -99,7 +99,7 @@ export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) 
   deleteTarget: null,
   editorOpen: false,
   setEditorOpen: (open) => set({ editorOpen: open }),
-  select: (selectedId) => set({ selectedId }),
+  select: (selectedId) => set({ selectedId, searchQuery: '' }),
   clearSelection: () => set({ selectedId: null, traceMode: null }),
   setTraceMode: (traceMode) => set((state) => (state.selectedId === null ? {} : { traceMode })),
   focus: (ids) =>

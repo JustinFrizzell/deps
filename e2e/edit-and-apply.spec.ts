@@ -29,9 +29,10 @@ test('editing a dependency and applying draws the new edge and fits the graph', 
   const { page } = app
   // Pan the graph mostly off screen, so the fit after Apply is observable.
   const viewport = page.viewportSize()!
-  await page.mouse.move(viewport.width / 2, viewport.height / 2)
+  // Drag from an empty corner, as a node may sit in the middle.
+  await page.mouse.move(10, viewport.height - 10)
   await page.mouse.down()
-  await page.mouse.move(40, 40, { steps: 5 })
+  await page.mouse.move(viewport.width - 40, 40, { steps: 5 })
   await page.mouse.up()
   const panned = await graphCentre(app)
   expect(Math.abs(panned.x - viewport.width / 2)).toBeGreaterThan(200)
@@ -68,7 +69,7 @@ test('the editor shows the applied document with line numbers', async ({ app }) 
 
   const parsed = JSON.parse(await edit.text())
   expect(parsed.entities).toContainEqual(
-    expect.objectContaining({ name: 'start.welcome', dependencies: ['input.your_data.json'] }),
+    expect.objectContaining({ name: 'start.start_here', dependencies: ['input.your_data.json'] }),
   )
   expect(parsed.settings.colourRules).toHaveLength(4)
   await expect(edit.dialog.locator('.cm-lineNumbers')).toContainText('1')
