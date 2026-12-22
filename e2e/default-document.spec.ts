@@ -10,7 +10,10 @@ test('the default document renders the interactive demo tour, left to right, wit
   const { nodes, edges } = await app.graph()
   expect(nodes.map((n) => n.id).sort()).toEqual([
     'customise.colour_rules',
+    'customise.delete_me',
     'customise.edit_data',
+    'customise.edit_entities',
+    'customise.start_over',
     'explore.detail_card',
     'explore.focus',
     'explore.search',
@@ -18,20 +21,20 @@ test('the default document renders the interactive demo tour, left to right, wit
     'input.your_data.json',
     'share.export_png',
     'share.offline_viewer',
-    'start.welcome',
+    'start.start_here',
   ])
   expect(edges).toContainEqual(
-    expect.objectContaining({ source: 'input.your_data.json', target: 'start.welcome' }),
+    expect.objectContaining({ source: 'input.your_data.json', target: 'start.start_here' }),
   )
 
   const input = nodes.find((n) => n.id === 'input.your_data.json')!
-  const welcome = nodes.find((n) => n.id === 'start.welcome')!
+  const startHere = nodes.find((n) => n.id === 'start.start_here')!
   expect(input.label).toBe('your_data.json')
   expect(input.classes).toContain('undocumented')
   expect(input.colour).toBeNull()
-  expect(welcome.label).toBe('welcome')
-  expect(welcome.colour).toBe('blue')
-  expect(input.renderedPosition.x).toBeLessThan(welcome.renderedPosition.x)
+  expect(startHere.label).toBe('start_here')
+  expect(startHere.colour).toBe('blue')
+  expect(input.renderedPosition.x).toBeLessThan(startHere.renderedPosition.x)
 
   const viewport = app.page.viewportSize()!
   for (const node of nodes) {

@@ -38,12 +38,12 @@ test.describe('with a light OS preference', () => {
   }) => {
     await app.open()
     const before = await app.graph()
-    const raw = before.nodes.find((n) => n.id === 'start.welcome')!
+    const raw = before.nodes.find((n) => n.id === 'start.start_here')!
     await app.page.mouse.move(raw.renderedPosition.x, raw.renderedPosition.y)
     await app.page.mouse.down()
     await app.page.mouse.move(raw.renderedPosition.x, raw.renderedPosition.y + 60, { steps: 5 })
     await app.page.mouse.up()
-    const dragged = (await app.graph()).nodes.find((n) => n.id === 'start.welcome')!.position
+    const dragged = (await app.graph()).nodes.find((n) => n.id === 'start.start_here')!.position
     expect(dragged.y).not.toBeCloseTo(raw.position.y)
 
     await themeToggle(app.page).click()
@@ -52,7 +52,7 @@ test.describe('with a light OS preference', () => {
     await expect(themeToggle(app.page)).toHaveAccessibleName('Switch to light theme')
     await expect.poll(async () => brightness(await cardFill(app))).toBeLessThan(60)
     const after = await app.graph()
-    expect(after.nodes.find((n) => n.id === 'start.welcome')!.position).toEqual(dragged)
+    expect(after.nodes.find((n) => n.id === 'start.start_here')!.position).toEqual(dragged)
     expect(after.zoom).toBe(before.zoom)
     expect(after.pan).toEqual(before.pan)
     expect(app.errors).toEqual([])
