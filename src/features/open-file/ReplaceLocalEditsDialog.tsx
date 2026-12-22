@@ -8,15 +8,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { useGraphController } from '@/graph'
 import { useAppStore } from '@/store'
+import { useOpenDocument } from './useOpenDocument'
 
 /** Asks before an opened file replaces the Local edits. */
 export function ReplaceLocalEditsDialog() {
   const open = useAppStore((s) => s.pendingOpenText !== null)
-  const confirmOpen = useAppStore((s) => s.confirmOpen)
   const cancelOpen = useAppStore((s) => s.cancelOpen)
-  const graph = useGraphController()
+  const { confirmOpen } = useOpenDocument()
 
   return (
     <AlertDialog
@@ -34,13 +33,7 @@ export function ReplaceLocalEditsDialog() {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onClick={() => {
-              confirmOpen()
-              graph.fit()
-            }}
-          >
+          <AlertDialogAction variant="destructive" onClick={confirmOpen}>
             Replace
           </AlertDialogAction>
         </AlertDialogFooter>
