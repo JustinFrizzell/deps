@@ -20,8 +20,15 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium firefox webkit
-      - run: pnpm e2e
+      # Pull requests test in Chromium only, for speed. Pushes to main test in every browser.
+      - if: github.event_name == 'pull_request'
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm e2e
+      - if: github.event_name != 'pull_request'
+        run: |
+          pnpm exec playwright install --with-deps chromium firefox webkit
+          pnpm e2e:all
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

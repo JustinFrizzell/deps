@@ -123,21 +123,24 @@ the `deps-version` meta tag, which the logo tooltip reads.
 
 Requires Node 24+ and pnpm (the version is pinned in `package.json`).
 
-| Command                                                | What it does                                                                   |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `pnpm install`                                         | Install dependencies.                                                          |
-| `pnpm dev`                                             | Start the Vite dev server with hot reload (no CSP in dev).                     |
-| `pnpm build`                                           | Build `dist/deps.html`. Fails unless the output is one self-contained file.    |
-| `pnpm test`                                            | Run the Vitest unit tests (the domain interface and the layout calculation).   |
-| `pnpm e2e`                                             | Run Playwright against the built `dist/deps.html` over `file://`. Build first. |
-| `pnpm bench`                                           | Build, then time the main interactions on a realistic document. Not run in CI. |
-| `pnpm lint`                                            | ESLint (including the architecture boundaries) and a Prettier check.           |
-| `pnpm typecheck`                                       | Type-check all projects, including the DOM-free domain core.                   |
-| `pnpm format`                                          | Format everything with Prettier.                                               |
-| `pnpm exec playwright install chromium firefox webkit` | One-off: install the three browser engines the e2e tests use.                  |
+| Command                                                | What it does                                                                                  |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `pnpm install`                                         | Install dependencies.                                                                         |
+| `pnpm dev`                                             | Start the Vite dev server with hot reload (no CSP in dev).                                    |
+| `pnpm build`                                           | Build `dist/deps.html`. Fails unless the output is one self-contained file.                   |
+| `pnpm test`                                            | Run the Vitest unit tests (the domain interface and the layout calculation).                  |
+| `pnpm e2e`                                             | Run Playwright in Chromium against the built `dist/deps.html` over `file://`. Build first.    |
+| `pnpm e2e:all`                                         | The same tests in Chromium, Firefox and WebKit. For one browser, add e.g. `--project=webkit`. |
+| `pnpm bench`                                           | Build, then time the main interactions on a realistic document. Not run in CI.                |
+| `pnpm lint`                                            | ESLint (including the architecture boundaries) and a Prettier check.                          |
+| `pnpm typecheck`                                       | Type-check all projects, including the DOM-free domain core.                                  |
+| `pnpm format`                                          | Format everything with Prettier.                                                              |
+| `pnpm exec playwright install chromium firefox webkit` | One-off: install the three browser engines the e2e tests use.                                 |
 
 CI (`.github/workflows/ci.yml`) runs lint, type-check, Vitest, the build and Playwright on every
-push and pull request.
+pull request and push to `main`. Pull requests run Playwright in Chromium only; pushes to `main` and
+releases run it in all three browsers. Before merging a change that may behave differently between
+browsers, run `pnpm e2e:all`.
 
 ### Module layout (ADR 0002)
 
