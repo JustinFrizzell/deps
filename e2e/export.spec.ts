@@ -104,6 +104,8 @@ test('the File menu and the PNG options work from the keyboard', async ({ app })
   await page.keyboard.press('Enter')
   await expect(file.item('Download JSON')).toBeFocused()
   await page.keyboard.press('ArrowDown')
+  await expect(file.item('Download as HTML viewer')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
   await expect(file.item('Export PNG…')).toBeFocused()
   await page.keyboard.press('Enter')
 
