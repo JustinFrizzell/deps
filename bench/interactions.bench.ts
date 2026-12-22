@@ -242,7 +242,8 @@ for (const size of SIZES) {
     // Editing a description changes nothing that is drawn.
     await pick(hub)
     const centre = await nodeAt(hub)
-    await page.mouse.move(centre.x, centre.y + 5)
+    // Esc closed the card earlier. Zoomed out, the entity is only a few pixels tall.
+    await page.mouse.move(centre.x, centre.y)
     const card = page.getByRole('complementary', { name: 'Entity details' })
     const startEdit = async (i: number) => {
       await card.getByRole('button', { name: 'Edit entity' }).click()
