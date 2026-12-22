@@ -1,5 +1,6 @@
 import { TriangleAlert, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,23 +13,43 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { selectHasLocalEdits, useAppStore } from '@/store'
 
 /**
- * Bottom-left status: the Local edits indicator, the storage warnings and why a file couldn't be
- * opened. The messages' live region is always present, so they are announced even when a dialog
- * hides the rest of the page.
+ * Bottom-left status: the Local edits indicator and, above it, the storage warnings and why a file
+ * couldn't be opened.
  */
 export function LocalEditsStatus() {
   return (
-    <div className="pointer-events-none absolute bottom-4 left-4 flex max-w-sm flex-col items-start gap-2">
-      <div aria-live="assertive" className="flex flex-col items-start gap-2">
-        <StorageWarning />
-        <SaveWarning />
-        <OpenFileMessage />
-      </div>
+    <>
+      <StatusMessages />
       <LocalEditsIndicator />
-    </div>
+    </>
+  )
+}
+
+/**
+ * The messages' live region is always present, so they are announced even when a dialog hides the
+ * rest of the page. It is in the body, to show above any open dialog and its overlay.
+ */
+function StatusMessages() {
+  const hasLocalEdits = useAppStore(selectHasLocalEdits)
+  return createPortal(
+    <div
+      aria-live="assertive"
+      // Or a dialog would take dismissing a message for a click outside it, and close.
+      onPointerDown={(event) => event.stopPropagation()}
+      className={cn(
+        'pointer-events-none fixed left-4 z-60 flex max-w-sm flex-col items-start gap-2',
+        hasLocalEdits ? 'bottom-14.5' : 'bottom-4',
+      )}
+    >
+      <StorageWarning />
+      <SaveWarning />
+      <OpenFileMessage />
+    </div>,
+    document.body,
   )
 }
 
@@ -39,7 +60,7 @@ function LocalEditsIndicator() {
   return (
     <section
       aria-label="Local edits"
-      className="pointer-events-auto flex items-center gap-1 rounded-full border bg-background/85 py-1 pr-1 pl-3 text-xs text-muted-foreground shadow-lg backdrop-blur-md"
+      className="absolute bottom-4 left-4 flex items-center gap-1 rounded-full border bg-background/85 py-1 pr-1 pl-3 text-xs text-muted-foreground shadow-lg backdrop-blur-md"
     >
       <span>Local edits</span>
       <span aria-hidden>·</span>
