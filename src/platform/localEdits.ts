@@ -10,7 +10,11 @@ const INDEX_KEY = `${KEY_PREFIX}local-edits-index`
 export interface LocalEdits {
   /** The applied text saved for this Original document, if any. */
   load(originalText: string): string | null
-  save(originalText: string, appliedText: string): void
+  /**
+   * Returns whether the applied text was saved. If not, any version saved earlier for this Original
+   * document is removed, so a reload can't bring back outdated edits.
+   */
+  save(originalText: string, appliedText: string): boolean
   discard(originalText: string): void
 }
 
@@ -30,6 +34,10 @@ export function createLocalEdits(storage: AppStorage): LocalEdits {
     for (const stale of index.splice(MAX_LOCAL_EDITS)) storage.remove(EDITS_PREFIX + stale)
     writeIndex(index)
   }
+  const remove = (hash: string) => {
+    storage.remove(EDITS_PREFIX + hash)
+    writeIndex(readIndex().filter((h) => h !== hash))
+  }
 
   return {
     load: (originalText) => {
@@ -40,13 +48,11 @@ export function createLocalEdits(storage: AppStorage): LocalEdits {
     },
     save: (originalText, appliedText) => {
       const hash = contentHash(originalText)
-      storage.set(EDITS_PREFIX + hash, appliedText)
-      touch(hash)
+      const saved = storage.set(EDITS_PREFIX + hash, appliedText)
+      if (saved) touch(hash)
+      else remove(hash)
+      return saved
     },
-    discard: (originalText) => {
-      const hash = contentHash(originalText)
-      storage.remove(EDITS_PREFIX + hash)
-      writeIndex(readIndex().filter((h) => h !== hash))
-    },
+    discard: (originalText) => remove(contentHash(originalText)),
   }
 }
