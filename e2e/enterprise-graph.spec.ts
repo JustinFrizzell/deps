@@ -16,9 +16,6 @@ test('a realistic 500-entity document lays out, traces and focuses', async ({ ap
   const search = app.page.getByRole('searchbox', { name: 'Search entities' })
   await search.fill('semantic.hr')
   await search.press('Enter')
-  // A leftover query would override the trace.
-  await app.page.getByRole('button', { name: 'Clear search' }).click()
-  await search.blur()
   await app.page.keyboard.press('s')
   await app.page.keyboard.press('f')
 

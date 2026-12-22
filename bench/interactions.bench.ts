@@ -145,9 +145,6 @@ for (const size of SIZES) {
     const pick = async (name: string) => {
       await search.fill(name)
       await search.press('Enter')
-      // A leftover query would override the trace.
-      await page.getByRole('button', { name: 'Clear search' }).click()
-      await search.blur()
       await page.waitForTimeout(500)
     }
     const nodeAt = async (name: string) =>
