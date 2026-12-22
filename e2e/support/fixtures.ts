@@ -29,6 +29,9 @@ export const test = base.extend<{ app: App }>({
     page.on('request', (request) => {
       if (!LOCAL_SCHEMES.test(request.url())) networkRequests.push(request.url())
     })
+    // Keeps Playwright intercepting file pickers. Left to waitForEvent, which turns that on and off
+    // each time, Firefox sometimes misses the second picker in a test.
+    page.on('filechooser', () => {})
     await page.addInitScript(() => {
       window.__DEPS_TEST__ = true
     })
