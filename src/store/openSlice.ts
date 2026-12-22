@@ -2,6 +2,7 @@ import type { StateCreator } from 'zustand'
 import { hasErrors, loadDocument } from '@/domain'
 import { appliedState, selectHasLocalEdits } from './documentSlice'
 import type { AppState } from './index'
+import { INITIAL_VIEW } from './viewSlice'
 
 export interface OpenSlice {
   /** A valid Document waiting for the user to agree to replace their Local edits, or null. */
@@ -26,14 +27,7 @@ function openedState(text: string, loaded = loadDocument(text)) {
   return {
     ...appliedState(text, loaded),
     pendingOpenText: null,
-    selectedId: null,
-    traceMode: null,
-    focusedIds: null,
-    searchQuery: '',
-    hoveredId: null,
-    card: { locked: false, visible: false },
-    cardEdit: null,
-    deleteTarget: null,
+    ...INITIAL_VIEW,
   }
 }
 

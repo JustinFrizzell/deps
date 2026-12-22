@@ -150,7 +150,8 @@ push and pull request.
   above that, with a "Laying out…" overlay. It runs in an inlined web worker, or on the main
   thread where workers are blocked. `@dagrejs/dagre` is pinned because newer versions arrange
   some graphs differently.
-- `src/store/`: the Zustand store (`useAppStore`) with document, view and preferences slices.
+- `src/store/`: the Zustand store (`useAppStore`) with document, open, view and preferences
+  slices.
 - `src/features/`: one folder per feature (top bar, editor, settings, …). Features drive the
   graph only through `GraphController` and the store.
 - `src/platform/`: browser integration such as storage, the injected document, and opening and
