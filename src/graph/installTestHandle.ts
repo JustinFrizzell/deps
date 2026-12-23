@@ -1,6 +1,7 @@
 import { useAppStore } from '@/store'
 import type { Core } from './cytoscape'
-import type { GraphSnapshot } from './testHandle'
+import { symbolId } from './elements'
+import type { EdgeSnapshot, GraphSnapshot, NodeSnapshot } from './testHandle'
 
 /** Exposes `window.__deps` when a test opted in; returns the uninstaller. */
 export function installTestHandle(cy: Core, isReady: () => boolean): () => void {
@@ -18,6 +19,9 @@ export function installTestHandle(cy: Core, isReady: () => boolean): () => void 
         renderedWidth: node.renderedOuterWidth(),
         renderedHeight: node.renderedOuterHeight(),
         colour: node.data('colour') as string | null,
+        mark: (node.data('mark') as NodeSnapshot['mark'] | undefined) ?? null,
+        muted: node.hasClass('muted'),
+        members: (node.data('members') as string[] | undefined) ?? null,
         colours: {
           background: node.style('background-color') as string,
           border: node.style('border-color') as string,
@@ -29,11 +33,13 @@ export function installTestHandle(cy: Core, isReady: () => boolean): () => void 
         outlineWidth: parseFloat(node.style('outline-width') as string),
         opacity: parseFloat(node.style('opacity') as string),
       })),
-      edges: cy.edges().map((edge) => ({
+      edges: cy.edges('[!symbolOf]').map((edge) => ({
         id: edge.id(),
         source: edge.source().id(),
         target: edge.target().id(),
         classes: edge.classes(),
+        mark: (edge.data('mark') as EdgeSnapshot['mark'] | undefined) ?? null,
+        label: (cy.$id(symbolId(edge.id())).style('source-label') as string | undefined) ?? '',
         width: parseFloat(edge.style('width') as string),
         lineColour: edge.style('line-color') as string,
       })),

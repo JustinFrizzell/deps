@@ -15,18 +15,40 @@ export interface Document {
   [key: string]: Json | Entity[] | undefined
 }
 
-/** An entity as drawn on the graph. */
+/** How a Comparison marks what changed. An entity that only gained or lost something is altered. */
+export type Mark = 'added' | 'removed' | 'altered'
+
+/** Affected entities in a Comparison that have the same causes. */
+export interface AffectedGroup {
+  /** Never the name of an entity. Depends only on the causes. */
+  id: string
+  /** The changed entities that reach the members without passing through another changed one. */
+  causes: string[]
+  members: string[]
+}
+
+/** An entity as drawn on the graph, or a collapsed group of Affected ones. */
 export interface GraphEntity {
   name: string
+  /** Set on a collapsed group, whose `name` is the group's id. */
+  group?: AffectedGroup
   description?: string
   /** Set on an Undocumented entity: named only as a dependency, with no entry in `entities`. */
   undocumented?: true
+  /** Set on a changed entity in a Comparison. */
+  mark?: Mark
+  /** Set on a Likely renamed entity in a Comparison: the name it had. */
+  renamedFrom?: string
+  /** Set on an entity a Comparison draws only to show what a changed Dependency joins. */
+  muted?: true
 }
 
 /** A directed link from an upstream entity to the entity that depends on it. */
 export interface Dependency {
   upstream: string
   downstream: string
+  /** Set on a changed Dependency in a Comparison. */
+  mark?: 'added' | 'removed'
 }
 
 export interface Graph {

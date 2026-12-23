@@ -42,7 +42,7 @@ import {
 import { useSelectAndCentre } from '@/features/selection'
 import { cn } from '@/lib/utils'
 import { useAppStore, type CardEditState } from '@/store'
-import { CardSection, PropertiesSection } from './DetailCardSections'
+import { CardSection, PropertiesSection, PropertyValue } from './DetailCardSections'
 import { EmbeddedDependencyPicker } from './EmbeddedDependencyPicker'
 
 /** Editable dependency chips with inline removal and an embedded searchable `+ Add` picker. */
@@ -331,7 +331,9 @@ export function DetailCardEditor({
         </CardSection>
 
         {!isCreating && details && (
-          <PropertiesSection properties={details.properties} readOnlyHint />
+          <PropertiesSection properties={details.properties} readOnlyHint>
+            {(value) => <PropertyValue value={value} />}
+          </PropertiesSection>
         )}
 
         <footer className="border-t bg-muted/30 px-4 py-2">

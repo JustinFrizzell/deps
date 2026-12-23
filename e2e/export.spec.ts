@@ -126,6 +126,36 @@ test('the File menu and the PNG options work from the keyboard', async ({ app })
   expect(app.errors).toEqual([])
 })
 
+test('one Escape closes a File menu opened before its tooltip could show', async ({ app }) => {
+  await app.open()
+  const file = fileMenu(app.page)
+  // On a busy page, the pointer can reach the button and press it before the tooltip's timer runs.
+  await file.button.evaluate((button) => {
+    for (const type of ['pointermove', 'pointerdown']) {
+      button.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse' }))
+    }
+  })
+  await expect(file.menu).toBeVisible()
+  // Timers run in order, so the tooltip's has too.
+  await app.page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
+  await app.page.keyboard.press('Escape')
+  await expect(file.menu).toBeHidden()
+})
+
+test('the File button has a tooltip, except while its menu is open', async ({ app }) => {
+  await app.open()
+  const file = fileMenu(app.page)
+  const tooltip = app.page.getByRole('tooltip')
+  await file.button.hover()
+  await expect(tooltip).toHaveText('File')
+  await file.open()
+  await expect(tooltip).toHaveCount(0)
+  await app.page.keyboard.press('Escape')
+  await expect(file.menu).toBeHidden()
+  // It has the focus again.
+  await expect(tooltip).toHaveText('File')
+})
+
 test('typing in the File menu does not trigger canvas shortcuts', async ({ app }) => {
   await app.open()
   const { page } = app

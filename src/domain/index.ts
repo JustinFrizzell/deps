@@ -5,8 +5,18 @@ export { hasErrors } from './hasErrors'
 export { DEFAULT_DOCUMENT_TEXT } from './defaultDocument'
 export { DEFAULT_FILE_EXTENSIONS, displayName, type NameParts } from './displayName'
 export { trace, type TraceMode, type TraceResult } from './trace'
-export { drawsSame, subgraph, visibleGraph } from './subgraph'
+export { drawsSame, entityNames, subgraph, visibleGraph } from './subgraph'
 export { highlightFor, type Highlight, type HighlightInput } from './highlight'
+export { compare, structureOnly, type Comparison } from './comparison'
+export {
+  comparedDetails,
+  type ComparedDetails,
+  type ComparedValue,
+  type MarkedName,
+} from './comparedDetails'
+export { affectedGroups, condensedGraph } from './condensedGraph'
+export { dependencyKey } from './dependencyKey'
+export { groupDetails, type GroupDetails } from './groupDetails'
 export { entityDetails, type EntityDetails } from './entityDetails'
 export {
   createEntityDraft,
@@ -21,7 +31,7 @@ export {
   type EntityDraft,
   type EntityDraftValidation,
 } from './entityEdits'
-export { listEntitiesByDisplayName, matchEntities } from './search'
+export { listEntitiesByDisplayName, matchEntities, oldNames } from './search'
 export type * from './types'
 export {
   DEFAULT_SETTINGS,

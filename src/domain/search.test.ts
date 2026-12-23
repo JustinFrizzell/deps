@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { listEntitiesByDisplayName, matchEntities, type Graph } from './index'
+import { highlightFor, listEntitiesByDisplayName, matchEntities, type Graph } from './index'
 
 const graph: Graph = {
   entities: [
@@ -31,6 +31,19 @@ describe('matchEntities', () => {
     expect(matchEntities(graph, '  customers ')).toEqual(['stg.customers'])
   })
 
+  it('finds a Likely renamed entity by either name', () => {
+    const renamed: Graph = {
+      entities: [{ name: 'stg.new', renamedFrom: 'raw.old' }, { name: 'stg.other' }],
+      dependencies: [],
+    }
+    expect(matchEntities(renamed, 'RAW.old')).toEqual(['stg.new'])
+    expect(matchEntities(renamed, 'stg.new')).toEqual(['stg.new'])
+    expect(matchEntities(renamed, 'stg')).toEqual(['stg.new', 'stg.other'])
+    expect([
+      ...highlightFor(renamed, { selectedId: null, traceMode: null, searchQuery: 'old' }).matched,
+    ]).toEqual(['stg.new'])
+  })
+
   it('a blank query matches nothing', () => {
     expect(matchEntities(graph, '')).toEqual([])
     expect(matchEntities(graph, '   ')).toEqual([])
@@ -59,5 +72,23 @@ describe('listEntitiesByDisplayName', () => {
       'raw.Orders',
       'stg.orders',
     ])
+  })
+})
+
+describe('with a collapsed group of Affected entities', () => {
+  const group = { id: ' Affected by ["b.changed"]', causes: ['b.changed'], members: ['z.x', 'a.y'] }
+  const graph = {
+    entities: [{ name: 'b.changed' }, { name: group.id, group }],
+    dependencies: [{ upstream: 'b.changed', downstream: group.id }],
+  }
+
+  it('finds the entities inside it, and never the group itself', () => {
+    expect(matchEntities(graph, 'A')).toEqual(['b.changed', 'a.y'])
+    expect(listEntitiesByDisplayName(graph)).toEqual(['b.changed', 'z.x', 'a.y'])
+  })
+
+  it('highlights the group as a match', () => {
+    const { matched } = highlightFor(graph, { selectedId: null, traceMode: null, searchQuery: 'y' })
+    expect(matched).toEqual(new Set([group.id]))
   })
 })

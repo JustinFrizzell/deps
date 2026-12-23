@@ -57,6 +57,34 @@ describe('drawsSame', () => {
         entities: [{ name: 'raw.orders', undocumented: true }, ...GRAPH.entities.slice(1)],
       },
     ],
+    [
+      'a marked entity',
+      { ...GRAPH, entities: [{ name: 'raw.orders', mark: 'added' }, ...GRAPH.entities.slice(1)] },
+    ],
+    [
+      'a muted entity',
+      { ...GRAPH, entities: [{ name: 'raw.orders', muted: true }, ...GRAPH.entities.slice(1)] },
+    ],
+    [
+      'a group with other members',
+      {
+        ...GRAPH,
+        entities: [
+          { name: 'raw.orders', group: { id: 'raw.orders', causes: [], members: ['a'] } },
+          ...GRAPH.entities.slice(1),
+        ],
+      },
+    ],
+    [
+      'a marked dependency',
+      {
+        ...GRAPH,
+        dependencies: [
+          { ...GRAPH.dependencies[0]!, mark: 'removed' },
+          ...GRAPH.dependencies.slice(1),
+        ],
+      },
+    ],
     ['a removed dependency', { ...GRAPH, dependencies: GRAPH.dependencies.slice(1) }],
     [
       'a changed dependency',

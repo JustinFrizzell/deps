@@ -2,16 +2,24 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { shallow } from 'zustand/shallow'
 import { useShallow } from 'zustand/react/shallow'
 import { drawsSame, visibleGraph, type Graph } from '@/domain'
-import { selectResolvedTheme, useAppStore } from '@/store'
+import { selectResolvedTheme, useAppStore, type Box } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
-import { nodeAppearance, nodeCard, toElements } from './elements'
+import {
+  nodeAppearance,
+  nodeCard,
+  symbolId,
+  toElements,
+  type EdgeData,
+  type NodeCard,
+} from './elements'
 import { exportGraphPng, getExportBounds } from './exportPng'
 import { applyHighlight, highlightFor } from './highlight'
 import { installTestHandle } from './installTestHandle'
 import { isLargeLayout, type Positions } from './dagreLayout'
 import { layout } from './layout'
 import { buildStylesheet } from './stylesheet'
+import { placeSymbols } from './symbols'
 import { readThemeTokens } from './themeTokens'
 
 const FIT_PADDING = 80
@@ -47,6 +55,12 @@ function centreNode(cy: Core, id: string): boolean {
   if (node.empty()) return false
   cy.animate({ center: { eles: node }, duration: 300 })
   return true
+}
+
+/** Where the group's node is in the window, which the canvas fills. */
+function groupBox(cy: Core, id: string): Box {
+  const { x1, y1, w, h } = cy.$id(id).renderedBoundingBox()
+  return { x: x1, y: y1, width: w, height: h }
 }
 
 /** Highlights the drawn graph, from the store's current selection, trace and search. */
@@ -182,13 +196,47 @@ export function useCytoscape(
     const uninstallTestHandle = installTestHandle(cy, () =>
       isDrawn(drawnNow.current, wantedLayout()),
     )
-    const { select, clearSelection, hover } = useAppStore.getState()
+    const { select, clearSelection, hover, moveHoveredGroup, leaveGroup, expandGroup } =
+      useAppStore.getState()
+    const isGroup = (id: string) => cy.$id(id).data('members') !== undefined
     const ifWanted = (act: (id: string) => void) => (event: { target: { id(): string } }) => {
       const id = event.target.id()
       if (isWanted(id)) act(id)
     }
-    cy.on('tap', 'node', ifWanted(select))
-    cy.on('mouseover', 'node', ifWanted(hover))
+    cy.on(
+      'tap',
+      'node',
+      ifWanted((id) => (isGroup(id) ? expandGroup(id) : select(id))),
+    )
+    cy.on(
+      'mouseover',
+      'node',
+      ifWanted((id) => hover(id, isGroup(id) ? groupBox(cy, id) : undefined)),
+    )
+    cy.on('mouseout', 'node', leaveGroup)
+    // Zooming, or dragging the group itself, can take it under its card.
+    const followGroup = () => {
+      const { hoveredId, hoveredGroup } = useAppStore.getState()
+      if (hoveredId === null || !hoveredGroup?.underPointer) return
+      if (cy.$id(hoveredId).nonempty()) moveHoveredGroup(groupBox(cy, hoveredId))
+    }
+    cy.on('viewport', followGroup)
+    cy.on('drag', 'node', followGroup)
+    // Where a changed Dependency's symbol can be read depends on where the entities are.
+    cy.on('dragfree', 'node', () => {
+      const boxes = new Map(
+        cy.nodes().map((node) => {
+          const { id, width, height } = node.data() as NodeCard
+          return [id, { id, ...node.position(), width, height }]
+        }),
+      )
+      const edges = cy.edges('[!symbolOf]').map((edge) => edge.data() as EdgeData)
+      cy.batch(() =>
+        placeSymbols(edges, boxes).forEach((symbolOffset, id) =>
+          cy.$id(symbolId(id)).data({ symbolOffset }),
+        ),
+      )
+    })
     cy.on('tap', (event) => {
       if (event.target === cy) clearSelection()
     })
@@ -202,6 +250,10 @@ export function useCytoscape(
     return () => {
       cy.removeListener('tap')
       cy.removeListener('mouseover')
+      cy.removeListener('mouseout')
+      cy.removeListener('viewport', followGroup)
+      cy.removeListener('drag')
+      cy.removeListener('dragfree')
       cy.removeListener('cxttapstart')
       cy.removeListener('cxttap')
       unregisterController()
@@ -216,7 +268,7 @@ export function useCytoscape(
     cy.style(buildStylesheet(tokens))
     cy.batch(() => {
       cy.nodes().forEach((node) => {
-        node.data(nodeAppearance(node.id(), tokens, colourRules))
+        node.data(nodeAppearance(node.data() as NodeCard, tokens, colourRules))
       })
     })
   }, [cy, theme, colourRules])
@@ -235,7 +287,7 @@ export function useCytoscape(
       return
     }
     const activeGraph = visibleGraph(graph, focusedIds)
-    const cards = activeGraph.entities.map((entity) => nodeCard(entity.name, fileExtensions))
+    const cards = activeGraph.entities.map((entity) => nodeCard(entity, fileExtensions))
     const edges = activeGraph.dependencies.map((d) => ({
       source: d.upstream,
       target: d.downstream,
@@ -255,7 +307,7 @@ export function useCytoscape(
       const { colourRules } = useAppStore.getState().settings
       const nodes = cards.map((card) => ({
         ...card,
-        ...nodeAppearance(card.id, tokens, colourRules),
+        ...nodeAppearance(card, tokens, colourRules),
       }))
       cy.batch(() => {
         cy.elements().remove()
@@ -263,6 +315,8 @@ export function useCytoscape(
         // In the same batch, so each element is styled once.
         highlightDrawn(cy, next)
       })
+      // Removed nodes report no mouseout.
+      useAppStore.getState().leaveGroup()
       fitView(cy, false)
       centrePending()
       drawnNow.current = next

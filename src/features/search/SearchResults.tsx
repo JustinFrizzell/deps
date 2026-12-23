@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { displayName } from '@/domain'
+import { useMemo, useState } from 'react'
+import { displayName, oldNames } from '@/domain'
+import { counted } from '@/lib/counted'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
 
@@ -23,12 +24,14 @@ export function SearchResults({
   className?: string
 }) {
   const fileExtensions = useAppStore((s) => s.settings.fileExtensions)
+  const graph = useAppStore((s) => s.graph)
+  const old = useMemo(() => oldNames(graph), [graph])
   const [scrollTop, setScrollTop] = useState(0)
   const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN)
   const last = Math.min(items.length, first + VISIBLE_ROWS + 2 * OVERSCAN)
   const countLabel = isBlank
-    ? `${items.length} ${items.length === 1 ? 'entity' : 'entities'}`
-    : `${items.length} ${items.length === 1 ? 'match' : 'matches'}`
+    ? counted(items.length, 'entity', 'entities')
+    : counted(items.length, 'match', 'matches')
 
   return (
     <div
@@ -53,6 +56,8 @@ export function SearchResults({
           <div className="relative" style={{ height: items.length * ROW_HEIGHT }}>
             {items.slice(first, last).map((name, index) => {
               const { displayName: display, namespace } = displayName(name, fileExtensions)
+              const oldName = old.get(name)
+              const label = oldName === undefined ? name : `${name}, likely renamed from ${oldName}`
               return (
                 <div
                   key={name}
@@ -62,14 +67,24 @@ export function SearchResults({
                 >
                   <button
                     type="button"
-                    aria-label={name}
-                    title={name}
+                    aria-label={label}
+                    title={label}
                     tabIndex={-1}
                     onClick={() => onPick(name)}
                     className="flex size-full items-baseline gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted"
                   >
-                    <span className="truncate font-medium">{display}</span>
-                    <span className="truncate text-xs text-muted-foreground">{namespace}</span>
+                    <span
+                      className={cn(
+                        'truncate font-medium',
+                        // Leaves the room to the name, which the old one would otherwise squeeze.
+                        oldName !== undefined && 'max-w-3/5 shrink-0',
+                      )}
+                    >
+                      {display}
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {oldName === undefined ? namespace : `likely was ${oldName}`}
+                    </span>
                   </button>
                 </div>
               )

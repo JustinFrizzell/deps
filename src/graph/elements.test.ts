@@ -13,6 +13,11 @@ const TOKENS: ThemeTokens = {
   fadedFill: 'rgb(248, 250, 252)',
   fadedText: 'rgb(203, 213, 225)',
   fadedEdge: 'rgb(226, 232, 240)',
+  marks: {
+    added: { line: 'rgb(0, 128, 0)', symbol: 'rgb(255, 255, 255)', fill: 'rgb(204, 230, 204)' },
+    removed: { line: 'rgb(200, 0, 0)', symbol: 'rgb(255, 255, 255)', fill: 'rgb(244, 204, 204)' },
+    altered: { line: 'rgb(255, 149, 0)', symbol: 'rgb(0, 0, 0)', fill: 'rgb(255, 234, 204)' },
+  },
   undocumentedFill: 'rgb(248, 250, 252)',
   palette: {
     bronze: 'rgb(180, 83, 9)',
@@ -26,7 +31,7 @@ const TOKENS: ThemeTokens = {
 
 describe('nodeAppearance', () => {
   it('shapes the stripe SVG with rounded left corners matching NODE geometry', () => {
-    const { stripe } = nodeAppearance('lake.gold.orders', TOKENS, [
+    const { stripe } = nodeAppearance({ id: 'lake.gold.orders' }, TOKENS, [
       { match: 'gold', colour: 'gold', enabled: true },
     ])
     const prefix = 'data:image/svg+xml;utf8,'

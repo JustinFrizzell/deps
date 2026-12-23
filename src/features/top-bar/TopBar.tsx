@@ -6,11 +6,13 @@ import { FileMenu } from '@/features/file-menu'
 import { SearchBox } from '@/features/search'
 import { SettingsButton } from '@/features/settings'
 import { ThemeToggle } from '@/features/theme'
+import { useAppStore } from '@/store'
 
 // Injected at build time by vite.config.ts from the package manifest.
 const version = document.querySelector<HTMLMetaElement>('meta[name="deps-version"]')?.content
 
 export function TopBar() {
+  const readOnly = useAppStore((s) => s.isComparisonFile)
   return (
     <TooltipProvider>
       <header className="pointer-events-none absolute inset-x-0 top-4 flex justify-center">
@@ -29,8 +31,12 @@ export function TopBar() {
           </Tooltip>
           <SearchBox />
           <Separator orientation="vertical" className="mx-1 h-5" />
-          <EditDataButton />
-          <SettingsButton />
+          {!readOnly && (
+            <>
+              <EditDataButton />
+              <SettingsButton />
+            </>
+          )}
           <FileMenu />
           <ThemeToggle />
         </div>

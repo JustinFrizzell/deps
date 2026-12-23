@@ -34,8 +34,9 @@ export function StatusMessages() {
 
 function StorageWarning() {
   const storageAvailable = useAppStore((s) => s.storageAvailable)
+  const readOnly = useAppStore((s) => s.isComparisonFile)
   const [dismissed, setDismissed] = useState(false)
-  if (storageAvailable || dismissed) return null
+  if (storageAvailable || readOnly || dismissed) return null
   return (
     <WarningMessage onDismiss={() => setDismissed(true)}>
       This browser blocks storage, so your edits won't be saved. They'll be lost when you close or

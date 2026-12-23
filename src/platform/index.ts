@@ -8,7 +8,7 @@ import { storage } from './storage'
 export { readDocumentFile } from './documentFile'
 export { unescapeDocumentText } from './documentText'
 export { downloadFile, downloadFilename } from './download'
-export { readInjectedDocument } from './injectedDocument'
+export { readInjectedComparison, readInjectedDocument } from './injectedDocument'
 export { MAX_LOCAL_EDITS, type LocalEdits } from './localEdits'
 export { storage, type AppStorage } from './storage'
 export {

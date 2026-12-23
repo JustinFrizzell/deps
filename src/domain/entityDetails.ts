@@ -1,6 +1,6 @@
 import { displayName } from './displayName'
 import { trace } from './trace'
-import type { Document, Graph, Json } from './types'
+import type { Document, Entity, Graph, Json } from './types'
 
 /** Everything the detail card shows about one entity. */
 export interface EntityDetails {
@@ -34,6 +34,15 @@ function flatten(prefix: string, value: Json, rows: [string, Json][]) {
   rows.push([prefix, value])
 }
 
+/** An entity's extra properties flattened to dotted keys, each with its raw JSON value. */
+export function extraProperties(entity: Entity): [key: string, value: Json][] {
+  const properties: [string, Json][] = []
+  for (const [key, value] of Object.entries(entity)) {
+    if (!KNOWN_KEYS.has(key) && value !== undefined) flatten(key, value, properties)
+  }
+  return properties
+}
+
 export function entityDetails(
   document: Document | null,
   graph: Graph,
@@ -50,10 +59,6 @@ export function entityDetails(
   const count = (mode: 'upstream' | 'downstream') => trace(traceable, name, mode).entities.size - 1
 
   const entity = document?.entities.find((e) => e.name === name)
-  const properties: [string, Json][] = []
-  for (const [key, value] of Object.entries(entity ?? {})) {
-    if (!KNOWN_KEYS.has(key) && value !== undefined) flatten(key, value, properties)
-  }
   const description = entity?.description ?? graphEntity?.description
   return {
     name,
@@ -64,6 +69,6 @@ export function entityDetails(
     usedBy,
     upstreamCount: count('upstream'),
     downstreamCount: count('downstream'),
-    properties,
+    properties: entity ? extraProperties(entity) : [],
   }
 }

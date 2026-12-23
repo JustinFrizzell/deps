@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
 const OUTPUT_FILE = 'deps.html'
-const INJECTION_PLACEHOLDER = '/*DEPS_DATA*/'
+const INJECTION_PLACEHOLDERS = ['/*DEPS_DATA*/', '/*DEPS_BEFORE_DATA*/']
 
 const { version } = JSON.parse(
   fs.readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8'),
@@ -63,9 +63,12 @@ const singleFileArtifact = (): Plugin => {
       const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8')
       const external = html.match(/<(script|link|img)\b[^>]*\b(src|href)=["'](?!data:)[^"']+/gi)
       if (external) throw new Error(`Build references external resources: ${external.join(', ')}`)
-      // Data owners replace the first occurrence, so the placeholder must appear exactly once.
-      if (html.split(INJECTION_PLACEHOLDER).length !== 2) {
-        throw new Error(`Expected the injection placeholder ${INJECTION_PLACEHOLDER} exactly once`)
+      // Data owners replace the first occurrence, so each placeholder must appear exactly once.
+      for (const placeholder of INJECTION_PLACEHOLDERS) {
+        const count = html.split(placeholder).length - 1
+        if (count !== 1) {
+          throw new Error(`Expected the placeholder ${placeholder} exactly once, found ${count}`)
+        }
       }
       fs.renameSync(path.join(outDir, 'index.html'), path.join(outDir, OUTPUT_FILE))
     },
