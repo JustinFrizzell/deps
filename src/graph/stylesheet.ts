@@ -134,6 +134,17 @@ export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
       },
     },
     {
+      selector: 'node[members]',
+      style: {
+        'corner-radius': `${NODE.height / 2}px`,
+        'background-color': tokens.border,
+        'background-image': 'none',
+        'border-color': tokens.mutedForeground,
+        'border-width': 1.5,
+        'text-margin-x': 0,
+      },
+    },
+    {
       selector: 'node.matched',
       style: { 'border-color': tokens.ring, 'border-width': 2 },
     },

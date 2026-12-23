@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { shallow } from 'zustand/shallow'
 import { useShallow } from 'zustand/react/shallow'
-import { drawsSame, visibleGraph, type Graph, type Mark } from '@/domain'
+import { drawsSame, visibleGraph, type Graph } from '@/domain'
 import { selectResolvedTheme, useAppStore } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
-import { nodeAppearance, nodeCard, toElements } from './elements'
+import { nodeAppearance, nodeCard, toElements, type NodeCard } from './elements'
 import { exportGraphPng, getExportBounds } from './exportPng'
 import { applyHighlight, highlightFor } from './highlight'
 import { installTestHandle } from './installTestHandle'
@@ -182,13 +182,24 @@ export function useCytoscape(
     const uninstallTestHandle = installTestHandle(cy, () =>
       isDrawn(drawnNow.current, wantedLayout()),
     )
-    const { select, clearSelection, hover } = useAppStore.getState()
+    const { select, clearSelection, hover, expandGroup } = useAppStore.getState()
+    const isGroup = (id: string) => cy.$id(id).data('members') !== undefined
     const ifWanted = (act: (id: string) => void) => (event: { target: { id(): string } }) => {
       const id = event.target.id()
       if (isWanted(id)) act(id)
     }
-    cy.on('tap', 'node', ifWanted(select))
-    cy.on('mouseover', 'node', ifWanted(hover))
+    cy.on(
+      'tap',
+      'node',
+      ifWanted((id) => (isGroup(id) ? expandGroup(id) : select(id))),
+    )
+    cy.on(
+      'mouseover',
+      'node',
+      ifWanted((id) => {
+        if (!isGroup(id)) hover(id)
+      }),
+    )
     cy.on('tap', (event) => {
       if (event.target === cy) clearSelection()
     })
@@ -216,9 +227,7 @@ export function useCytoscape(
     cy.style(buildStylesheet(tokens))
     cy.batch(() => {
       cy.nodes().forEach((node) => {
-        node.data(
-          nodeAppearance(node.id(), tokens, colourRules, node.data('mark') as Mark | undefined),
-        )
+        node.data(nodeAppearance(node.data() as NodeCard, tokens, colourRules))
       })
     })
   }, [cy, theme, colourRules])
@@ -257,7 +266,7 @@ export function useCytoscape(
       const { colourRules } = useAppStore.getState().settings
       const nodes = cards.map((card) => ({
         ...card,
-        ...nodeAppearance(card.id, tokens, colourRules, card.mark),
+        ...nodeAppearance(card, tokens, colourRules),
       }))
       cy.batch(() => {
         cy.elements().remove()

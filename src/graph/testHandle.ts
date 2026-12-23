@@ -23,6 +23,8 @@ export interface NodeSnapshot {
   mark: 'added' | 'removed' | 'altered' | null
   /** Whether a Comparison draws the entity only as the unchanged end of a changed Dependency. */
   muted: boolean
+  /** The entities in a collapsed group of Affected ones, or null for an entity. */
+  members: string[] | null
   /** Resolved colours (rgb); `stripe` is the card's left colour stripe. */
   colours: { background: string; border: string; text: string; stripe: string }
   borderStyle: string

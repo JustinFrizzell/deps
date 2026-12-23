@@ -9,7 +9,7 @@ export interface Highlight {
   emphasis: { entities: ReadonlySet<string>; dependencies: readonly Dependency[] } | null
   /** Dependencies drawn wider in the ring colour. */
   traced: readonly Dependency[]
-  /** Search matches, bordered in the ring colour. */
+  /** Search matches, and groups with matches inside, bordered in the ring colour. */
   matched: ReadonlySet<string>
 }
 
@@ -27,7 +27,12 @@ export function highlightFor(
 ): Highlight {
   // While a query is present, search highlighting overrides any trace.
   if (searchQuery.trim() !== '') {
-    const entities = new Set(matchEntities(graph, searchQuery))
+    const matches = new Set(matchEntities(graph, searchQuery))
+    const entities = new Set(
+      graph.entities
+        .filter(({ name, group }) => (group?.members ?? [name]).some((n) => matches.has(n)))
+        .map((entity) => entity.name),
+    )
     return { selectedId, emphasis: { entities, dependencies: [] }, traced: [], matched: entities }
   }
   if (selectedId === null || traceMode === null) {

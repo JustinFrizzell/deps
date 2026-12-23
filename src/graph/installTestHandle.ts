@@ -20,6 +20,7 @@ export function installTestHandle(cy: Core, isReady: () => boolean): () => void 
         colour: node.data('colour') as string | null,
         mark: (node.data('mark') as NodeSnapshot['mark'] | undefined) ?? null,
         muted: node.hasClass('muted'),
+        members: (node.data('members') as string[] | undefined) ?? null,
         colours: {
           background: node.style('background-color') as string,
           border: node.style('border-color') as string,

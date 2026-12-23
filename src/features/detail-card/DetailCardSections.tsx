@@ -1,6 +1,6 @@
 import { ExternalLink, TableProperties } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
-import { displayName, type Json } from '@/domain'
+import { displayName, entityNames, type Json } from '@/domain'
 import { useSelectAndCentre } from '@/features/selection'
 import { useAppStore } from '@/store'
 
@@ -122,8 +122,8 @@ export function PropertiesSection({
 }
 
 /**
- * Direct neighbours as links that select and centre the entity. Those a Comparison doesn't draw
- * are disabled.
+ * Direct neighbours as links that select and centre the entity. Those that a Comparison
+ * neither draws nor has inside a collapsed group are disabled.
  */
 export function EntityLinks({
   icon,
@@ -138,7 +138,7 @@ export function EntityLinks({
 }) {
   const selectAndCentre = useSelectAndCentre()
   const graph = useAppStore((s) => s.graph)
-  const drawn = useMemo(() => new Set(graph.entities.map((e) => e.name)), [graph])
+  const available = useMemo(() => new Set(entityNames(graph)), [graph])
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
@@ -155,7 +155,7 @@ export function EntityLinks({
                 type="button"
                 aria-label={name}
                 title={name}
-                disabled={!drawn.has(name)}
+                disabled={!available.has(name)}
                 onClick={() => selectAndCentre(name)}
                 className="max-w-full truncate rounded-md border bg-background px-2 py-0.5 text-xs transition-colors outline-none enabled:hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:border-dashed disabled:text-muted-foreground"
               >

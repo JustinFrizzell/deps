@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { listEntitiesByDisplayName, matchEntities, type Graph } from './index'
+import { highlightFor, listEntitiesByDisplayName, matchEntities, type Graph } from './index'
 
 const graph: Graph = {
   entities: [

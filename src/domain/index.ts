@@ -5,7 +5,7 @@ export { hasErrors } from './hasErrors'
 export { DEFAULT_DOCUMENT_TEXT } from './defaultDocument'
 export { DEFAULT_FILE_EXTENSIONS, displayName, type NameParts } from './displayName'
 export { trace, type TraceMode, type TraceResult } from './trace'
-export { drawsSame, subgraph, visibleGraph } from './subgraph'
+export { drawsSame, entityNames, subgraph, visibleGraph } from './subgraph'
 export { highlightFor, type Highlight, type HighlightInput } from './highlight'
 export {
   compare,

@@ -31,7 +31,7 @@ const TOKENS: ThemeTokens = {
 
 describe('nodeAppearance', () => {
   it('shapes the stripe SVG with rounded left corners matching NODE geometry', () => {
-    const { stripe } = nodeAppearance('lake.gold.orders', TOKENS, [
+    const { stripe } = nodeAppearance({ id: 'lake.gold.orders' }, TOKENS, [
       { match: 'gold', colour: 'gold', enabled: true },
     ])
     const prefix = 'data:image/svg+xml;utf8,'

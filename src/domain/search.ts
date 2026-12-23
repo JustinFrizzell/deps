@@ -1,17 +1,16 @@
 import { DEFAULT_FILE_EXTENSIONS, displayName } from './displayName'
+import { entityNames } from './subgraph'
 import type { Graph } from './types'
 
 /**
  * The names of the entities whose full name contains the query, ignoring case and surrounding
- * whitespace, in graph order (documented entities, then Undocumented ones). A blank query
- * matches nothing.
+ * whitespace, in graph order (documented entities, then Undocumented ones, then those inside
+ * collapsed groups). A blank query matches nothing.
  */
 export function matchEntities(graph: Graph, query: string): string[] {
   const needle = query.trim().toLowerCase()
   if (needle === '') return []
-  return graph.entities
-    .map((entity) => entity.name)
-    .filter((name) => name.toLowerCase().includes(needle))
+  return entityNames(graph).filter((name) => name.toLowerCase().includes(needle))
 }
 
 /**
@@ -22,11 +21,8 @@ export function listEntitiesByDisplayName(
   graph: Graph,
   fileExtensions: readonly string[] = DEFAULT_FILE_EXTENSIONS,
 ): string[] {
-  return graph.entities
-    .map((entity) => ({
-      name: entity.name,
-      display: displayName(entity.name, fileExtensions).displayName,
-    }))
+  return entityNames(graph)
+    .map((name) => ({ name, display: displayName(name, fileExtensions).displayName }))
     .sort(
       (a, b) =>
         a.display.localeCompare(b.display, undefined, { sensitivity: 'base' }) ||

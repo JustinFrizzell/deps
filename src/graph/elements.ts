@@ -31,6 +31,8 @@ export const NODE = {
   cornerRadius: 6,
   minWidth: 200,
   maxWidth: 300,
+  /** A collapsed group's node is a pill, only as wide as its count needs. */
+  groupPaddingX: 24,
 }
 
 const MAX_TEXT_WIDTH = NODE.maxWidth - NODE.paddingX * 2 - NODE.stripe
@@ -44,6 +46,8 @@ export interface NodeCard {
   fontSize: number
   /** Set on a changed entity in a Comparison. */
   mark?: Mark
+  /** Set on a collapsed group: the entities in it. */
+  members?: readonly string[]
 }
 
 /** What a node looks like under the current theme and Colour rules. */
@@ -126,12 +130,12 @@ function badge(mark: Mark, { line, symbol }: MarkTokens) {
  * re-laying out.
  */
 export function nodeAppearance(
-  name: string,
+  { id, mark, members }: Pick<NodeCard, 'id' | 'mark' | 'members'>,
   tokens: ThemeTokens,
   colourRules: readonly ColourRule[],
-  mark?: Mark,
 ): NodeAppearance {
-  const colour = colourFor(name, colourRules)
+  // Colour rules are for entities, and a group's id contains some of their names.
+  const colour = members ? null : colourFor(id, colourRules)
   const stripeColour = colour ? tokens.palette[colour] : tokens.border
   const image = stripe(stripeColour)
   return {
@@ -142,7 +146,21 @@ export function nodeAppearance(
   }
 }
 
-export function nodeCard({ name, mark }: GraphEntity, fileExtensions: readonly string[]): NodeCard {
+export function nodeCard(
+  { name, mark, group }: GraphEntity,
+  fileExtensions: readonly string[],
+): NodeCard {
+  if (group) {
+    const label = `${group.members.length} Affected`
+    return {
+      id: name,
+      label,
+      width: Math.ceil(textWidth(label, 600, NODE.fontSize) + NODE.groupPaddingX * 2),
+      height: NODE.height,
+      fontSize: NODE.fontSize,
+      members: group.members,
+    }
+  }
   const { displayName: labelText } = displayName(name, fileExtensions)
   const label = truncateLeading(labelText, MAX_TEXT_WIDTH, NODE.fontSize)
   const badgeWidth = mark ? NODE.badge : 0
@@ -186,6 +204,8 @@ export function toElements(
     nodes.map((node) => [node.id, { ...node, ...positions[node.id]! }]),
   )
   const boxList = [...boxes.values()]
+  // Only a condensed graph has these, so an ordinary graph is drawn as it always was.
+  const mayBend = graph.entities.some((e) => e.mark || e.group)
   return [
     ...nodes.map((data) => ({
       group: 'nodes' as const,
@@ -198,8 +218,6 @@ export function toElements(
     })),
     ...graph.dependencies.map((dependency) => {
       const { upstream, downstream, mark } = dependency
-      // Only a Comparison has these, so an ordinary graph is drawn as it always was.
-      const mayBend = mark !== undefined || boxes.get(upstream)!.x > boxes.get(downstream)!.x
       const arcBy = mayBend ? arcFor(boxes.get(upstream)!, boxes.get(downstream)!, boxList) : null
       return {
         group: 'edges' as const,
