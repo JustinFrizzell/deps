@@ -1,5 +1,5 @@
 import { Braces, File, FileCode, FolderOpen, ImageDown } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -36,6 +36,10 @@ export function FileMenu() {
   const openFile = useOpenFile()
   // Set when an item opens something else, which should take the focus once the menu has closed.
   const afterClose = useRef<(() => void) | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  // Never over the menu, where it would take the Escape that should close the menu. The press that
+  // opens the menu only closes a tooltip that already shows, not one that is about to.
+  const [tooltipOpen, setTooltipOpen] = useState(false)
   const invalid = useAppStore((s) => hasErrors(s.diagnostics))
   const canOpen = useAppStore((s) => !s.isComparisonFile)
   const isEmpty = useAppStore((s) => (s.focusedIds ?? s.graph.entities).length === 0)
@@ -43,8 +47,17 @@ export function FileMenu() {
   return (
     <ExportPngOptions anchorRef={triggerRef}>
       {(openPngOptions) => (
-        <DropdownMenu>
-          <Tooltip>
+        <DropdownMenu
+          open={menuOpen}
+          onOpenChange={(open) => {
+            setMenuOpen(open)
+            setTooltipOpen(false)
+          }}
+        >
+          <Tooltip
+            open={tooltipOpen && !menuOpen}
+            onOpenChange={(open) => setTooltipOpen(open && !menuOpen)}
+          >
             <TooltipTrigger asChild>
               <DropdownMenuTrigger asChild>
                 <Button
