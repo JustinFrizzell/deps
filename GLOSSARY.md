@@ -57,3 +57,13 @@ _Avoid_: locked
 
 **Focus**: A narrowed view of the graph showing only a chosen subset of **Entities** and the **Dependencies** between them, laid out on their own.
 _Avoid_: isolate, filter
+
+**Comparison**: A "before" **Document** and an "after" **Document** viewed together to show the **Changes** between them.
+_Avoid_: diff
+
+**Change**: One difference between the two documents in a **Comparison**: an **Entity** or **Dependency** added or removed, an entity's description or other properties altered, or an **Undocumented entity** becoming documented or the reverse. Formatting, the order of entities or dependencies, and **Settings** are not changes. A renamed entity is one removed and one added, unless it is **Likely renamed**.
+
+**Likely renamed**: Said of an **Entity** in a **Comparison** that seems to be a removed entity under a new name, because the two have the same dependencies and the same dependents. Counted as one **Change**. Only ever likely, because an entity's name is its sole identity.
+
+**Affected**: Said of an **Entity** in a **Comparison** that has no **Change** of its own but is **Downstream**, in either document, of one that could matter to it. Altered descriptions, likely renames, and entities becoming documented or undocumented, do not make others affected. When a dependency is added or removed, the entity that has the dependency is changed, and those downstream of it are affected.
+_Avoid_: impacted
