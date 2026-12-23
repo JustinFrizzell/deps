@@ -95,6 +95,11 @@ an entity is documented, along with anything they affect, and says how many it h
 see every Change. Altered properties then make Downstream entities Affected; altered descriptions and
 documentation Changes don't.
 
+When there is nothing to draw, a message says why: there are no Changes, or **Structure only** hides
+them all. Versions with Validation errors can't be compared. If only the old version has them, the
+file shows the full graph of the new one. If the new version has them, the file lists them and draws
+no graph.
+
 Beside the block above, a release copy contains a second one, also exactly once:
 
 ```html

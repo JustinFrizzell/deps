@@ -25,6 +25,8 @@ export interface ComparisonSlice {
    * Validation errors. For what is shown, use `selectShownComparison`.
    */
   comparison: Comparison | null
+  /** Whether the "before" version has Validation errors. The "after" one's are in `diagnostics`. */
+  beforeHasErrors: boolean
   /** Whether Changes to descriptions, properties and documentation are hidden. */
   structureOnly: boolean
   /**
@@ -51,6 +53,7 @@ export interface ComparisonSlice {
 interface InjectedComparison {
   afterText: string
   after: LoadResult
+  beforeHasErrors: boolean
   comparison: Comparison | null
   /** `comparison` as the Structure only filter shows it. */
   structural: Comparison | null
@@ -61,11 +64,13 @@ function loadInjectedComparison(): InjectedComparison | null {
   if (texts === null) return null
   const before = loadDocument(texts.before)
   const after = loadDocument(texts.after)
-  const comparable = !hasErrors(before.diagnostics) && !hasErrors(after.diagnostics)
+  const beforeHasErrors = hasErrors(before.diagnostics)
+  const comparable = !beforeHasErrors && !hasErrors(after.diagnostics)
   const comparison = comparable ? compare(before, after) : null
   return {
     afterText: texts.after,
     after,
+    beforeHasErrors,
     comparison,
     structural: comparison && structureOnly(comparison),
   }
@@ -105,6 +110,7 @@ export const createComparisonSlice: StateCreator<AppState, [], [], ComparisonSli
 ) => ({
   isComparisonFile: injectedComparison !== null,
   comparison: injectedComparison?.comparison ?? null,
+  beforeHasErrors: injectedComparison?.beforeHasErrors ?? false,
   ...INITIAL_COMPARISON_VIEW,
   setStructureOnly: (structureOnly) => {
     set({ structureOnly })
