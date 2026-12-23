@@ -1,5 +1,5 @@
 import type { TestInfo } from '@playwright/test'
-import { comparisonPanel, entityCard, selected } from './support/comparison'
+import { comparisonPanel, entityCard, hoverEntity, selected } from './support/comparison'
 import { documentText, type Entities } from './support/doc'
 import { expect, test, type App } from './support/fixtures'
 import { comparisonArtifact, injectedArtifact } from './support/inject'
@@ -59,13 +59,10 @@ const links = (app: App, list: string) =>
 
 /** Hovers an entity, after closing the card in case it covers the entity. */
 async function hover(app: App, id: string) {
-  const { page } = app
   if (await entityCard(app).isVisible()) {
     await entityCard(app).getByRole('button', { name: 'Close card' }).click()
   }
-  const { x, y } = (await app.graph()).nodes.find((n) => n.id === id)!.renderedPosition
-  await page.mouse.move(x, y, { steps: 3 })
-  await expect(entityCard(app).locator('footer')).toHaveText(id)
+  await hoverEntity(app, id)
 }
 
 const showEverything = (app: App) =>

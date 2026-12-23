@@ -31,6 +31,14 @@ export const clickEntity = async (app: App, name: string) => {
   await app.page.mouse.click(node.renderedPosition.x, node.renderedPosition.y)
 }
 
+/** Hovers an entity until its card shows, following it if the graph is still moving. */
+export const hoverEntity = (app: App, name: string) =>
+  expect(async () => {
+    const { x, y } = (await app.graph()).nodes.find((n) => n.id === name)!.renderedPosition
+    await app.page.mouse.move(x, y, { steps: 3 })
+    await expect(entityCard(app).locator('footer')).toHaveText(name, { timeout: 500 })
+  }).toPass({ timeout: 10_000 })
+
 /** Checks that nothing offers editing, for the drawn `entity` if any, and that drops are ignored. */
 export async function expectReadOnly(app: App, entity?: string) {
   const { page } = app
