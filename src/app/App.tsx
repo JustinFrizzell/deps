@@ -1,5 +1,5 @@
 import { CanvasControls, FocusStatus } from '@/features/canvas-controls'
-import { ComparisonStatus, IgnoreFileDrops } from '@/features/comparison'
+import { ComparisonMessage, ComparisonStatus, IgnoreFileDrops } from '@/features/comparison'
 import { CanvasContextMenu, DeleteEntityDialog, DetailCard } from '@/features/detail-card'
 import { LocalEditsStatus } from '@/features/local-edits'
 import { FileDropArea, ReplaceLocalEditsDialog } from '@/features/open-file'
@@ -27,7 +27,12 @@ export function App() {
           )}
         </main>
         {/* Before the top bar, whose search results open over it. */}
-        {isComparisonFile && <ComparisonStatus />}
+        {isComparisonFile && (
+          <>
+            <ComparisonStatus />
+            <ComparisonMessage />
+          </>
+        )}
         <TopBar />
         <CanvasControls />
         <FocusStatus />
