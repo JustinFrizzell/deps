@@ -9,9 +9,10 @@ import { comparisonArtifact } from './support/inject'
 import { localEdits, nodeIds } from './support/queries'
 
 // Uneven formatting, an unknown property, non-ASCII text, and text that breaks careless injection.
+// The removed and added entities have different links, or they would be a likely rename.
 const BEFORE = String.raw`{ "entities": [
     {"name": "raw.orders", "dependencies": [] },
-  {"name": "</script><b>$&", "dependencies": ["raw.orders"], "note": "/*DEPS_DATA*/ <!-- <script>"}
+  {"name": "</script><b>$&", "dependencies": [], "note": "/*DEPS_DATA*/ <!-- <script>"}
 ] }`
 const AFTER = String.raw`{
     "owner":   "Zoë – データ",
@@ -77,7 +78,7 @@ test('Download as HTML viewer saves the same Comparison, again and again', async
     sizes.push(buffer.length)
     await app.open(save(info, fileName, buffer))
 
-    await expect(comparisonPanel(app)).toContainText('4 Changes')
+    await expect(comparisonPanel(app)).toContainText('3 Changes')
     expect(await drawnEntities(app)).toEqual(DRAWN)
     expect((await download(app, 'Download JSON')).buffer.toString('utf8')).toBe(AFTER)
   }
