@@ -3,7 +3,6 @@ import {
   affectedGroups,
   compare,
   condensedGraph,
-  latestVersionOf,
   loadDocument,
   structureOnly,
   trace,
@@ -583,14 +582,5 @@ describe('condensedGraph with groups', () => {
       'b->c',
       'c->d',
     ])
-  })
-})
-
-describe('latestVersionOf', () => {
-  it('is the "after" version, or the "before" version for an entity that was removed', () => {
-    const comparison = compareEntities({ a: [], gone: ['a'] }, { a: [] })
-
-    expect(latestVersionOf(comparison, 'a')).toBe(comparison.after)
-    expect(latestVersionOf(comparison, 'gone')).toBe(comparison.before)
   })
 })

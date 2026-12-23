@@ -53,7 +53,8 @@ const keyOf = ({ upstream, downstream }: Dependency) => JSON.stringify([upstream
 const isStructural = ({ type }: Change) => type === 'entity' || type === 'dependency'
 
 /** Whether a Change makes the entities Downstream of it Affected. */
-const affectsOthers = (change: Change) => isStructural(change) || change.type === 'properties'
+export const affectsOthers = (change: Change) =>
+  isStructural(change) || change.type === 'properties'
 
 /**
  * Follows both versions at once. That finds the same entities as following each one separately: past
@@ -201,9 +202,4 @@ export function structureOnly({ before, after, graph, changed }: Comparison): Co
     .map((entity) => ({ ...entity, changes: entity.changes.filter(isStructural) }))
     .filter(({ changes }) => changes.length > 0)
   return comparisonOf({ before, after }, graph, structural)
-}
-
-/** The newest version that has the entity: "after", or "before" once it has been removed. */
-export function latestVersionOf({ before, after }: Comparison, name: string): ComparedVersion {
-  return after.graph.entities.some((e) => e.name === name) ? after : before
 }

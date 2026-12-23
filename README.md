@@ -95,6 +95,10 @@ an entity is documented, along with anything they affect, and says how many it h
 see every Change. Altered properties then make Downstream entities Affected; altered descriptions and
 documentation Changes don't.
 
+In a Comparison, the Detail card shows an entity's old and new values together, including those that
+Structure only hides from the graph. It also lists the changed entities that the entity is Downstream
+of.
+
 Beside the block above, a release copy contains a second one, also exactly once:
 
 ```html
