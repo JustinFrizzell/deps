@@ -1,6 +1,9 @@
 import type { StylesheetJson } from './cytoscape'
 import { FONT_FAMILY, NODE } from './elements'
+import { MARK_SYMBOLS } from '@/lib/marks'
 import type { ThemeTokens } from './themeTokens'
+
+const MARKS = ['added', 'removed', 'altered'] as const
 
 export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
   return [
@@ -62,6 +65,75 @@ export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
       },
     },
     {
+      selector: 'node.muted',
+      style: {
+        'background-color': tokens.background,
+        'background-image-opacity': 0.4,
+        color: tokens.mutedForeground,
+        'font-weight': 400,
+      },
+    },
+    {
+      selector: 'node[mark]',
+      style: {
+        'border-width': 2,
+        color: tokens.foreground,
+        'background-image': 'data(markedImages)',
+        'background-image-opacity': [1, 1],
+        'background-width': [NODE.stripe, NODE.badge],
+        'background-height': ['100%', '100%'],
+        'background-position-x': ['0%', '100%'],
+        'background-position-y': ['0%', '0%'],
+        'background-clip': ['node', 'node'],
+        'background-image-containment': ['inside', 'inside'],
+        'text-margin-x': (NODE.stripe - NODE.badge) / 2,
+      },
+    },
+    ...MARKS.flatMap((mark) => [
+      {
+        selector: `node[mark = "${mark}"]`,
+        style: {
+          'background-color': tokens.marks[mark].fill,
+          'border-color': tokens.marks[mark].line,
+        },
+      },
+      {
+        selector: `edge[mark = "${mark}"]`,
+        style: {
+          width: 3,
+          'line-color': tokens.marks[mark].line,
+          'target-arrow-color': tokens.marks[mark].line,
+          // Above unchanged Dependencies that share part of its path.
+          'z-index': 1,
+          color: tokens.marks[mark].line,
+          'font-family': FONT_FAMILY,
+          'font-size': 20,
+          'font-weight': 700,
+          'text-background-color': tokens.background,
+          'text-background-opacity': 1,
+          'text-background-padding': '2px',
+          'text-background-shape': 'round-rectangle',
+        },
+      },
+      {
+        selector: `edge[mark = "${mark}"][symbolEnd = "source"]`,
+        style: { 'source-label': MARK_SYMBOLS[mark], 'source-text-offset': 20 },
+      },
+      {
+        selector: `edge[mark = "${mark}"][symbolEnd = "target"]`,
+        style: { 'target-label': MARK_SYMBOLS[mark], 'target-text-offset': 20 },
+      },
+    ]),
+    {
+      selector: 'edge[arc]',
+      style: {
+        'curve-style': 'unbundled-bezier',
+        'control-point-distances': 'data(arc)',
+        'control-point-weights': 0.5,
+        'edge-distances': 'node-position',
+      },
+    },
+    {
       selector: 'node.matched',
       style: { 'border-color': tokens.ring, 'border-width': 2 },
     },
@@ -75,6 +147,10 @@ export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
       },
     },
     {
+      selector: 'node.faded[mark]',
+      style: { 'background-image-opacity': [0.15, 0.15] },
+    },
+    {
       selector: 'node.selected',
       style: {
         'outline-width': 2,
@@ -85,11 +161,25 @@ export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
     },
     {
       selector: 'edge.faded',
-      style: { 'line-color': tokens.fadedEdge, 'target-arrow-color': tokens.fadedEdge },
+      style: {
+        'line-color': tokens.fadedEdge,
+        'target-arrow-color': tokens.fadedEdge,
+        color: tokens.fadedText,
+        'z-index': 0,
+      },
     },
     {
       selector: 'edge.traced',
       style: { width: 2, 'line-color': tokens.ring, 'target-arrow-color': tokens.ring },
     },
+    // A traced Change is widened but keeps its mark's colour.
+    ...MARKS.map((mark) => ({
+      selector: `edge.traced[mark = "${mark}"]`,
+      style: {
+        width: 4.5,
+        'line-color': tokens.marks[mark].line,
+        'target-arrow-color': tokens.marks[mark].line,
+      },
+    })),
   ] as StylesheetJson
 }

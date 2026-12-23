@@ -1,7 +1,17 @@
-import { colourFor, displayName, type ColourRule, type Graph, type PaletteColour } from '@/domain'
+import {
+  colourFor,
+  displayName,
+  type ColourRule,
+  type Dependency,
+  type Graph,
+  type GraphEntity,
+  type Mark,
+  type PaletteColour,
+} from '@/domain'
+import { arcFor, type Box } from './arcs'
 import type { ElementDefinition } from './cytoscape'
 import type { Positions } from './dagreLayout'
-import type { ThemeTokens } from './themeTokens'
+import type { MarkTokens, ThemeTokens } from './themeTokens'
 
 export const FONT_FAMILY = 'Geist Variable, sans-serif'
 
@@ -16,6 +26,8 @@ export const NODE = {
   paddingY: NODE_PADDING_Y,
   height: Math.ceil(NODE_FONT_SIZE * NODE_LINE_HEIGHT + NODE_PADDING_Y * 2),
   stripe: 10,
+  /** The block at the right of a changed entity's card, with its mark's symbol. */
+  badge: 26,
   cornerRadius: 6,
   minWidth: 200,
   maxWidth: 300,
@@ -30,6 +42,8 @@ export interface NodeCard {
   width: number
   height: number
   fontSize: number
+  /** Set on a changed entity in a Comparison. */
+  mark?: Mark
 }
 
 /** What a node looks like under the current theme and Colour rules. */
@@ -40,6 +54,8 @@ export interface NodeAppearance {
   stripeColour: string
   /** SVG data URI for the card's left colour stripe. */
   stripe: string
+  /** The stripe and the mark's badge, for a changed entity in a Comparison. */
+  markedImages?: string[]
 }
 
 export type NodeData = NodeCard & NodeAppearance
@@ -72,10 +88,37 @@ function stripe(colour: string) {
   const w = NODE.stripe
   const h = NODE.height
   const r = NODE.cornerRadius
-  const scale = 4
   const d = `M${r},0 H${w} V${h} H${r} A${r},${r} 0 0 1 0,${h - r} V${r} A${r},${r} 0 0 1 ${r},0 Z`
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}"><path d="${d}" fill="${colour}"/></svg>`
+  return svgUri(w, h, `<path d="${d}" fill="${colour}"/>`)
+}
+
+function svgUri(width: number, height: number, content: string) {
+  const scale = 4
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * scale}" height="${height * scale}" viewBox="0 0 ${width} ${height}">${content}</svg>`
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+}
+
+/** Each symbol as strokes around 0,0. Text in an image can't use the page's fonts. */
+const SYMBOL_PATHS: Record<Mark, string> = {
+  added: 'M-7,0 H7 M0,-7 V7',
+  removed: 'M-7,0 H7',
+  altered: 'M-7,2.5 C-5,-4 -2.5,-4 0,0 S5,4 7,-2.5',
+}
+
+/**
+ * The block that marks a changed entity, at the opposite end of the card from the Palette colour's
+ * stripe and much wider, so they can't be confused. An image, so its symbol shows at every zoom.
+ */
+function badge(mark: Mark, { line, symbol }: MarkTokens) {
+  const w = NODE.badge
+  const h = NODE.height
+  const r = NODE.cornerRadius
+  const d = `M0,0 H${w - r} A${r},${r} 0 0 1 ${w},${r} V${h - r} A${r},${r} 0 0 1 ${w - r},${h} H0 Z`
+  return svgUri(
+    w,
+    h,
+    `<path d="${d}" fill="${line}"/><path transform="translate(${w / 2} ${h / 2})" d="${SYMBOL_PATHS[mark]}" fill="none" stroke="${symbol}" stroke-width="3" stroke-linecap="round"/>`,
+  )
 }
 
 /**
@@ -86,24 +129,33 @@ export function nodeAppearance(
   name: string,
   tokens: ThemeTokens,
   colourRules: readonly ColourRule[],
+  mark?: Mark,
 ): NodeAppearance {
   const colour = colourFor(name, colourRules)
   const stripeColour = colour ? tokens.palette[colour] : tokens.border
-  return { colour, stripeColour, stripe: stripe(stripeColour) }
+  const image = stripe(stripeColour)
+  return {
+    colour,
+    stripeColour,
+    stripe: image,
+    ...(mark && { markedImages: [image, badge(mark, tokens.marks[mark])] }),
+  }
 }
 
-export function nodeCard(name: string, fileExtensions: readonly string[]): NodeCard {
+export function nodeCard({ name, mark }: GraphEntity, fileExtensions: readonly string[]): NodeCard {
   const { displayName: labelText } = displayName(name, fileExtensions)
   const label = truncateLeading(labelText, MAX_TEXT_WIDTH, NODE.fontSize)
+  const badgeWidth = mark ? NODE.badge : 0
   const naturalWidth = Math.ceil(
-    textWidth(label, 600, NODE.fontSize) + NODE.paddingX * 2 + NODE.stripe,
+    textWidth(label, 600, NODE.fontSize) + NODE.paddingX * 2 + NODE.stripe + badgeWidth,
   )
   return {
     id: name,
     label,
-    width: Math.min(NODE.maxWidth, Math.max(NODE.minWidth, naturalWidth)),
+    width: Math.min(NODE.maxWidth + badgeWidth, Math.max(NODE.minWidth, naturalWidth)),
     height: NODE.height,
     fontSize: NODE.fontSize,
+    ...(mark && { mark }),
   }
 }
 
@@ -117,16 +169,48 @@ export function toElements(
   positions: Positions,
 ): ElementDefinition[] {
   const undocumented = new Set(graph.entities.filter((e) => e.undocumented).map((e) => e.name))
+  const muted = new Set(graph.entities.filter((e) => e.muted).map((e) => e.name))
+  const outgoing = new Map<string, number>()
+  const incoming = new Map<string, number>()
+  for (const { upstream, downstream } of graph.dependencies) {
+    outgoing.set(upstream, (outgoing.get(upstream) ?? 0) + 1)
+    incoming.set(downstream, (incoming.get(downstream) ?? 0) + 1)
+  }
+  /**
+   * Edges share their path where they fan out or in, so a mark's symbol goes by the end that the
+   * edge is more likely to have to itself.
+   */
+  const symbolEnd = ({ upstream, downstream }: Dependency) =>
+    incoming.get(downstream)! > outgoing.get(upstream)! ? 'source' : 'target'
+  const boxes = new Map<string, Box>(
+    nodes.map((node) => [node.id, { ...node, ...positions[node.id]! }]),
+  )
+  const boxList = [...boxes.values()]
   return [
     ...nodes.map((data) => ({
       group: 'nodes' as const,
       data,
       position: positions[data.id],
-      classes: undocumented.has(data.id) ? ['undocumented'] : [],
+      classes: [
+        ...(undocumented.has(data.id) ? ['undocumented'] : []),
+        ...(muted.has(data.id) ? ['muted'] : []),
+      ],
     })),
-    ...graph.dependencies.map(({ upstream, downstream }) => ({
-      group: 'edges' as const,
-      data: { id: edgeId(upstream, downstream), source: upstream, target: downstream },
-    })),
+    ...graph.dependencies.map((dependency) => {
+      const { upstream, downstream, mark } = dependency
+      // Only a Comparison has these, so an ordinary graph is drawn as it always was.
+      const mayBend = mark !== undefined || boxes.get(upstream)!.x > boxes.get(downstream)!.x
+      const arcBy = mayBend ? arcFor(boxes.get(upstream)!, boxes.get(downstream)!, boxList) : null
+      return {
+        group: 'edges' as const,
+        data: {
+          id: edgeId(upstream, downstream),
+          source: upstream,
+          target: downstream,
+          ...(mark && { mark, symbolEnd: arcBy === null ? symbolEnd(dependency) : 'source' }),
+          ...(arcBy !== null && { arc: arcBy }),
+        },
+      }
+    }),
   ]
 }

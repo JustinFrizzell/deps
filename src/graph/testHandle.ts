@@ -19,6 +19,10 @@ export interface NodeSnapshot {
   renderedHeight: number
   /** The Palette colour from the Colour rules, or null. */
   colour: string | null
+  /** What a Comparison says happened to the entity, or null. */
+  mark: 'added' | 'removed' | 'altered' | null
+  /** Whether a Comparison draws the entity only as the unchanged end of a changed Dependency. */
+  muted: boolean
   /** Resolved colours (rgb); `stripe` is the card's left colour stripe. */
   colours: { background: string; border: string; text: string; stripe: string }
   borderStyle: string
@@ -34,6 +38,10 @@ export interface EdgeSnapshot {
   source: string
   target: string
   classes: string[]
+  /** What a Comparison says happened to the Dependency, or null. */
+  mark: 'added' | 'removed' | null
+  /** The text drawn on the edge: a mark's symbol, or empty. */
+  label: string
   width: number
   lineColour: string
 }

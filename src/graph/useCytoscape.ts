@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { shallow } from 'zustand/shallow'
 import { useShallow } from 'zustand/react/shallow'
-import { drawsSame, visibleGraph, type Graph } from '@/domain'
+import { drawsSame, visibleGraph, type Graph, type Mark } from '@/domain'
 import { selectResolvedTheme, useAppStore } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
@@ -216,7 +216,9 @@ export function useCytoscape(
     cy.style(buildStylesheet(tokens))
     cy.batch(() => {
       cy.nodes().forEach((node) => {
-        node.data(nodeAppearance(node.id(), tokens, colourRules))
+        node.data(
+          nodeAppearance(node.id(), tokens, colourRules, node.data('mark') as Mark | undefined),
+        )
       })
     })
   }, [cy, theme, colourRules])
@@ -235,7 +237,7 @@ export function useCytoscape(
       return
     }
     const activeGraph = visibleGraph(graph, focusedIds)
-    const cards = activeGraph.entities.map((entity) => nodeCard(entity.name, fileExtensions))
+    const cards = activeGraph.entities.map((entity) => nodeCard(entity, fileExtensions))
     const edges = activeGraph.dependencies.map((d) => ({
       source: d.upstream,
       target: d.downstream,
@@ -255,7 +257,7 @@ export function useCytoscape(
       const { colourRules } = useAppStore.getState().settings
       const nodes = cards.map((card) => ({
         ...card,
-        ...nodeAppearance(card.id, tokens, colourRules),
+        ...nodeAppearance(card.id, tokens, colourRules, card.mark),
       }))
       cy.batch(() => {
         cy.elements().remove()

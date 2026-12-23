@@ -78,6 +78,42 @@ fs.writeFileSync(
 If the injected Document is invalid, the file opens with the editor showing the errors and an
 empty graph.
 
+## Comparing two Documents
+
+A pipeline can embed two versions of a Document in one file, so that a pull request reviewer sees
+what changed. The file opens straight into a Comparison. It draws only the changed entities and both
+ends of every changed Dependency, marked as added (green `+`), removed (red `−`) or altered (amber
+`~`). Unchanged entities among them are muted. Differences in formatting, order and Settings are
+ignored.
+
+Beside the block above, a release copy contains a second one, also exactly once:
+
+```html
+<script id="deps-before-document" type="application/json">
+  /*DEPS_BEFORE_DATA*/
+</script>
+```
+
+Replace `/*DEPS_BEFORE_DATA*/` with the old version of the Document and `/*DEPS_DATA*/` with the new
+one. Follow the same two rules as for an Injection, and replace `/*DEPS_BEFORE_DATA*/` first. That
+way, neither Document's own text can be mistaken for a placeholder. For example, in Node:
+
+```js
+const html = fs.readFileSync('deps.html', 'utf8')
+const embed = (page, placeholder, document) => {
+  const json = JSON.stringify(document).replace(/</g, '\\u003c')
+  return page.replace(placeholder, () => json)
+}
+const withBefore = embed(html, '/*DEPS_BEFORE_DATA*/', beforeDocument)
+fs.writeFileSync('comparison.html', embed(withBefore, '/*DEPS_DATA*/', afterDocument))
+```
+
+While the second placeholder is untouched, the file is an ordinary viewer.
+
+A Comparison is read-only: it has no JSON editor, entity editing, Settings or File menu, and dropped
+files are ignored. It uses the new version's Settings, and neither reads nor changes Local edits.
+Search, Trace modes, Focus and the theme work as usual.
+
 ## Local edits
 
 Applied changes, and Documents you open from a file, are saved in the browser as Local edits, so
@@ -154,11 +190,11 @@ browsers, run `pnpm e2e:all`.
   above that, with a "Laying out…" overlay. It runs in an inlined web worker, or on the main
   thread where workers are blocked. `@dagrejs/dagre` is pinned because newer versions arrange
   some graphs differently.
-- `src/store/`: the Zustand store (`useAppStore`) with document, open, view and preferences
-  slices.
+- `src/store/`: the Zustand store (`useAppStore`) with document, comparison, open, view and
+  preferences slices.
 - `src/features/`: one folder per feature (top bar, editor, settings, …). Features drive the
   graph only through `GraphController` and the store.
-- `src/platform/`: browser integration such as storage, the injected document, and opening and
+- `src/platform/`: browser integration such as storage, the injected documents, and opening and
   downloading files.
 - `src/app/`: the shell that composes features.
 - `src/components/ui/`: shadcn components, added with `pnpm dlx shadcn@latest add <name>`.
@@ -171,6 +207,8 @@ snapshot of nodes, edges and the viewport through the graph adapter's test-only 
 (`window.__deps`, only exposed when the test sets `window.__DEPS_TEST__`),
 `app.apply(text)` applies a document through the same handle (bypassing the editor) and
 waits for the layout, and `app.networkRequests` / `app.errors` collect network requests and console errors.
+`e2e/support/inject.ts` makes copies of the built file with one Document injected, or with both
+Documents of a Comparison.
 `e2e/support/largeDocument.ts` generates a deterministic large document for layout budget tests.
 `e2e/support/enterprise/` generates a realistic 500-entity analytics estate from a hand-written
 catalogue.

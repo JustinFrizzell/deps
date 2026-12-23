@@ -29,11 +29,20 @@ export function drawsSame(a: Graph, b: Graph): boolean {
     a.dependencies.length === b.dependencies.length &&
     a.entities.every((entity, i) => {
       const other = b.entities[i]!
-      return entity.name === other.name && entity.undocumented === other.undocumented
+      return (
+        entity.name === other.name &&
+        entity.undocumented === other.undocumented &&
+        entity.mark === other.mark &&
+        entity.muted === other.muted
+      )
     }) &&
     a.dependencies.every((dependency, i) => {
       const other = b.dependencies[i]!
-      return dependency.upstream === other.upstream && dependency.downstream === other.downstream
+      return (
+        dependency.upstream === other.upstream &&
+        dependency.downstream === other.downstream &&
+        dependency.mark === other.mark
+      )
     })
   )
 }

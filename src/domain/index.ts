@@ -7,6 +7,15 @@ export { DEFAULT_FILE_EXTENSIONS, displayName, type NameParts } from './displayN
 export { trace, type TraceMode, type TraceResult } from './trace'
 export { drawsSame, subgraph, visibleGraph } from './subgraph'
 export { highlightFor, type Highlight, type HighlightInput } from './highlight'
+export {
+  compare,
+  condensedGraph,
+  latestVersionOf,
+  type Change,
+  type ChangedEntity,
+  type ComparedVersion,
+  type Comparison,
+} from './comparison'
 export { entityDetails, type EntityDetails } from './entityDetails'
 export {
   createEntityDraft,

@@ -18,6 +18,8 @@ interface DetailCardViewProps {
   details: EntityDetails
   fileExtensions: readonly string[]
   colourRules: readonly ColourRule[]
+  /** Leaves out the Edit button. */
+  readOnly: boolean
   canEdit: boolean
   locked: boolean
   dragging: boolean
@@ -32,6 +34,7 @@ export function DetailCardView({
   details,
   fileExtensions,
   colourRules,
+  readOnly,
   canEdit,
   locked,
   dragging,
@@ -71,16 +74,18 @@ export function DetailCardView({
           )}
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Edit entity"
-            title={canEdit ? 'Edit entity' : 'Fix document errors before editing'}
-            disabled={!canEdit}
-            onClick={onEdit}
-          >
-            <Pencil aria-hidden />
-          </Button>
+          {!readOnly && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Edit entity"
+              title={canEdit ? 'Edit entity' : 'Fix document errors before editing'}
+              disabled={!canEdit}
+              onClick={onEdit}
+            >
+              <Pencil aria-hidden />
+            </Button>
+          )}
           <Button
             variant={locked ? 'secondary' : 'ghost'}
             size="icon-sm"

@@ -1,4 +1,11 @@
-import { PALETTE_COLOURS, type PaletteColour } from '@/domain'
+import { PALETTE_COLOURS, type Mark, type PaletteColour } from '@/domain'
+
+/** One mark's colours: its lines and badge, the symbol on the badge, and a changed card's fill. */
+export interface MarkTokens {
+  line: string
+  symbol: string
+  fill: string
+}
 
 /** Theme colours resolved to rgb(), because Cytoscape can't parse oklch() or var(). */
 export interface ThemeTokens {
@@ -12,6 +19,8 @@ export interface ThemeTokens {
   ring: string
   /** Each Palette colour's variant for the current theme. */
   palette: Record<PaletteColour, string>
+  /** What a Comparison draws changed entities and Dependencies with. */
+  marks: Record<Mark, MarkTokens>
   /** The muted fill of Undocumented entities. */
   undocumentedFill: string
   /** Solid muted colours for faded entities and edges; fading never uses opacity. */
@@ -39,9 +48,15 @@ export function readThemeTokens(root: Element = document.documentElement): Theme
   const styles = getComputedStyle(root)
   const token = (name: string) => styles.getPropertyValue(`--${name}`).trim()
   const background = toRgb(token('background'), 'white')
+  const card = toRgb(token('card'), background)
+  const markTokens = (mark: Mark): MarkTokens => ({
+    line: toRgb(token(`mark-${mark}`), background),
+    symbol: toRgb(token(`mark-${mark}-symbol`), background),
+    fill: toRgb(token(`mark-${mark}`), card, 0.2),
+  })
   return {
     background,
-    card: toRgb(token('card'), background),
+    card,
     foreground: toRgb(token('foreground'), background),
     mutedForeground: toRgb(token('muted-foreground'), background),
     border: toRgb(token('border'), background),
@@ -50,6 +65,11 @@ export function readThemeTokens(root: Element = document.documentElement): Theme
       PALETTE_COLOURS.map((colour) => [colour, toRgb(token(`palette-${colour}`), background)]),
     ) as Record<PaletteColour, string>,
     ring: toRgb(token('graph-ring'), background),
+    marks: {
+      added: markTokens('added'),
+      removed: markTokens('removed'),
+      altered: markTokens('altered'),
+    },
     undocumentedFill: toRgb(token('graph-undocumented'), background),
     fadedFill: toRgb(token('muted'), background, 0.4),
     fadedText: toRgb(token('foreground'), background, 0.18),

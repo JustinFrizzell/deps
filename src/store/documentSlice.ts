@@ -13,6 +13,7 @@ import {
   type Settings,
 } from '@/domain'
 import { localEdits, readInjectedDocument } from '@/platform'
+import { comparisonGraph, injectedComparison, type ComparisonSlice } from './comparisonSlice'
 import type { AppState } from './index'
 
 export interface DocumentSlice {
@@ -75,8 +76,19 @@ export function appliedState(text: string, loaded = loadDocument(text)) {
   }
 }
 
-/** Load order: Local edits for the Original document, then the injected document, then the default. */
+/**
+ * A Comparison file always opens as injected. Otherwise, the load order is: Local edits for the Original document, then the injected document,
+ * then the default.
+ */
 function initialState() {
+  if (injectedComparison !== null) {
+    const { afterText, after } = injectedComparison
+    return {
+      originalText: afterText,
+      ...appliedState(afterText, after),
+      graph: comparisonGraph(injectedComparison),
+    }
+  }
   const originalText = readInjectedDocument() ?? DEFAULT_DOCUMENT_TEXT
   const editedText = localEdits.load(originalText)
   if (editedText !== null) {
@@ -190,6 +202,9 @@ export const createDocumentSlice: StateCreator<AppState, [], [], DocumentSlice> 
 export const selectHasLocalEdits = (state: DocumentSlice) =>
   state.appliedText !== state.originalText
 
-/** Whether the applied document is valid and ready for structured entity edits. */
-export const selectCanEditDocument = (state: DocumentSlice) =>
-  state.document !== null && !hasErrors(state.diagnostics)
+/**
+ * Whether the applied document is valid and ready for structured entity edits. Never in a
+ * Comparison file.
+ */
+export const selectCanEditDocument = (state: DocumentSlice & ComparisonSlice) =>
+  !state.isComparisonFile && state.document !== null && !hasErrors(state.diagnostics)

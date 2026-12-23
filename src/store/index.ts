@@ -1,14 +1,16 @@
 import { create } from 'zustand'
 import { hasErrors } from '@/domain'
 import { localEdits } from '@/platform'
+import { createComparisonSlice, type ComparisonSlice } from './comparisonSlice'
 import { createDocumentSlice, type DocumentSlice } from './documentSlice'
 import { createOpenSlice, type OpenSlice } from './openSlice'
 import { createPreferencesSlice, type PreferencesSlice } from './preferencesSlice'
 import { createViewSlice, type ViewSlice } from './viewSlice'
 
-export type AppState = DocumentSlice & OpenSlice & ViewSlice & PreferencesSlice
+export type AppState = ComparisonSlice & DocumentSlice & OpenSlice & ViewSlice & PreferencesSlice
 
 export const useAppStore = create<AppState>()((...args) => ({
+  ...createComparisonSlice(...args),
   ...createDocumentSlice(...args),
   ...createOpenSlice(...args),
   ...createViewSlice(...args),
@@ -16,9 +18,9 @@ export const useAppStore = create<AppState>()((...args) => ({
 }))
 
 // An applied document with errors (an invalid injection, on open or after Reset to original)
-// opens the editor showing them.
-const openEditorOnErrors = ({ diagnostics, setEditorOpen }: AppState) => {
-  if (hasErrors(diagnostics)) setEditorOpen(true)
+// opens the editor showing them. A Comparison file has no editor.
+const openEditorOnErrors = ({ diagnostics, isComparisonFile, setEditorOpen }: AppState) => {
+  if (hasErrors(diagnostics) && !isComparisonFile) setEditorOpen(true)
 }
 openEditorOnErrors(useAppStore.getState())
 useAppStore.subscribe((state, previous) => {
@@ -47,7 +49,7 @@ useAppStore.subscribe((state, previous) => {
   if (!state.graph.entities.some((entity) => entity.name === id)) state.clearSelection()
 })
 
-export type { DocumentSlice, OpenSlice, PreferencesSlice, ViewSlice }
+export type { ComparisonSlice, DocumentSlice, OpenSlice, PreferencesSlice, ViewSlice }
 export { focusTarget, type CardEditState, type TraceMode } from './viewSlice'
 export { selectCanEditDocument, selectHasLocalEdits } from './documentSlice'
 export { selectResolvedTheme } from './preferencesSlice'

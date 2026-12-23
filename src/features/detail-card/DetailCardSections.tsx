@@ -1,7 +1,8 @@
 import { ExternalLink, TableProperties } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { displayName, type Json } from '@/domain'
 import { useSelectAndCentre } from '@/features/selection'
+import { useAppStore } from '@/store'
 
 function isHttpUrl(value: string): boolean {
   if (value !== value.trim() || value.length === 0) return false
@@ -120,7 +121,10 @@ export function PropertiesSection({
   )
 }
 
-/** Direct neighbours as links that select and centre the entity. */
+/**
+ * Direct neighbours as links that select and centre the entity. Those a Comparison doesn't draw
+ * are disabled.
+ */
 export function EntityLinks({
   icon,
   label,
@@ -133,6 +137,8 @@ export function EntityLinks({
   fileExtensions: readonly string[]
 }) {
   const selectAndCentre = useSelectAndCentre()
+  const graph = useAppStore((s) => s.graph)
+  const drawn = useMemo(() => new Set(graph.entities.map((e) => e.name)), [graph])
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
@@ -149,8 +155,9 @@ export function EntityLinks({
                 type="button"
                 aria-label={name}
                 title={name}
+                disabled={!drawn.has(name)}
                 onClick={() => selectAndCentre(name)}
-                className="max-w-full truncate rounded-md border bg-background px-2 py-0.5 text-xs transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                className="max-w-full truncate rounded-md border bg-background px-2 py-0.5 text-xs transition-colors outline-none enabled:hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:border-dashed disabled:text-muted-foreground"
               >
                 {displayName(name, fileExtensions).displayName}
               </button>

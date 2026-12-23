@@ -30,7 +30,9 @@ function addEdge(map: Map<string, string[]>, from: string, to: string) {
   else map.set(from, [to])
 }
 
-function adjacency(graph: Graph, from: keyof Dependency, to: keyof Dependency) {
+type End = 'upstream' | 'downstream'
+
+function adjacency(graph: Graph, from: End, to: End) {
   const map = new Map<string, string[]>()
   for (const dependency of graph.dependencies) addEdge(map, dependency[from], dependency[to])
   return map

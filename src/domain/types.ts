@@ -15,18 +15,27 @@ export interface Document {
   [key: string]: Json | Entity[] | undefined
 }
 
+/** How a Comparison marks what changed. An entity that only gained or lost something is altered. */
+export type Mark = 'added' | 'removed' | 'altered'
+
 /** An entity as drawn on the graph. */
 export interface GraphEntity {
   name: string
   description?: string
   /** Set on an Undocumented entity: named only as a dependency, with no entry in `entities`. */
   undocumented?: true
+  /** Set on a changed entity in a Comparison. */
+  mark?: Mark
+  /** Set on an entity a Comparison draws only to show what a changed Dependency joins. */
+  muted?: true
 }
 
 /** A directed link from an upstream entity to the entity that depends on it. */
 export interface Dependency {
   upstream: string
   downstream: string
+  /** Set on a changed Dependency in a Comparison. */
+  mark?: 'added' | 'removed'
 }
 
 export interface Graph {

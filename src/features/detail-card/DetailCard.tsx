@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { entityDetails } from '@/domain'
+import { entityDetails, latestVersionOf } from '@/domain'
 import { cn } from '@/lib/utils'
 import { selectCanEditDocument, useAppStore } from '@/store'
 import { DetailCardEditor } from './DetailCardEditor'
@@ -14,6 +14,8 @@ export function DetailCard() {
   const cardEdit = useAppStore((s) => s.cardEdit)
   const document = useAppStore((s) => s.document)
   const graph = useAppStore((s) => s.graph)
+  const comparison = useAppStore((s) => s.comparison)
+  const readOnly = useAppStore((s) => s.isComparisonFile)
   const canEdit = useAppStore(selectCanEditDocument)
   const fileExtensions = useAppStore(useShallow((s) => s.settings.fileExtensions))
   const colourRules = useAppStore((s) => s.settings.colourRules)
@@ -24,10 +26,12 @@ export function DetailCard() {
   const cardRef = useRef<HTMLElement | null>(null)
   const { dragging, style, headerProps } = useDraggableCard(cardRef)
 
-  const details = useMemo(
-    () => (hoveredId === null ? null : entityDetails(document, graph, hoveredId, fileExtensions)),
-    [document, graph, hoveredId, fileExtensions],
-  )
+  const details = useMemo(() => {
+    if (hoveredId === null) return null
+    // A Comparison draws only part of its versions, and removed entities are only in "before".
+    const version = comparison ? latestVersionOf(comparison, hoveredId) : { document, graph }
+    return entityDetails(version.document, version.graph, hoveredId, fileExtensions)
+  }, [comparison, document, graph, hoveredId, fileExtensions])
 
   if (!visible || (cardEdit === null && !details)) return null
 
@@ -62,6 +66,7 @@ export function DetailCard() {
             details={details}
             fileExtensions={fileExtensions}
             colourRules={colourRules}
+            readOnly={readOnly}
             canEdit={canEdit}
             locked={locked}
             dragging={dragging}
