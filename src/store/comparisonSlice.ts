@@ -6,6 +6,7 @@ import {
   entityNames,
   hasErrors,
   loadDocument,
+  structureOnly,
   type Comparison,
   type Graph,
   type LoadResult,
@@ -19,8 +20,18 @@ export interface ComparisonSlice {
    * edits alone, even when the versions can't be compared.
    */
   isComparisonFile: boolean
-  /** Null in an ordinary file, and when either version has Validation errors. */
+  /**
+   * Every Change, whatever the filter hides. Null in an ordinary file, and when either version has
+   * Validation errors. For what is shown, use `selectShownComparison`.
+   */
   comparison: Comparison | null
+  /** Whether Changes to descriptions, properties and documentation are hidden. */
+  structureOnly: boolean
+  /**
+   * Turns that filter on or off. Unless the full graph is drawn, this has the same effect on Focus,
+   * the card, the selection and the groups as going back to the condensed graph.
+   */
+  setStructureOnly(structureOnly: boolean): void
   /** Whether the full "after" graph is drawn, without marks, instead of the condensed one. */
   fullGraph: boolean
   /**
@@ -41,6 +52,8 @@ interface InjectedComparison {
   afterText: string
   after: LoadResult
   comparison: Comparison | null
+  /** `comparison` as the Structure only filter shows it. */
+  structural: Comparison | null
 }
 
 function loadInjectedComparison(): InjectedComparison | null {
@@ -49,28 +62,41 @@ function loadInjectedComparison(): InjectedComparison | null {
   const before = loadDocument(texts.before)
   const after = loadDocument(texts.after)
   const comparable = !hasErrors(before.diagnostics) && !hasErrors(after.diagnostics)
+  const comparison = comparable ? compare(before, after) : null
   return {
     afterText: texts.after,
     after,
-    comparison: comparable ? compare(before, after) : null,
+    comparison,
+    structural: comparison && structureOnly(comparison),
   }
 }
 
 /** The Comparison this file opens with, or null in an ordinary file. Also used by documentSlice. */
 export const injectedComparison = loadInjectedComparison()
 
+/** The Comparison without the Changes that the filter hides. */
+export const selectShownComparison = ({ structureOnly }: Pick<ComparisonSlice, 'structureOnly'>) =>
+  (structureOnly ? injectedComparison?.structural : injectedComparison?.comparison) ?? null
+
 /**
  * The graph a Comparison file draws. Keep the store's `graph` set to it: search, Trace modes, Focus
  * and the graph adapter all work on that.
  */
-export function comparisonGraph({
-  comparison,
-  after,
-  fullGraph,
-  expandedGroups,
-}: Pick<InjectedComparison, 'comparison' | 'after'> &
-  Pick<ComparisonSlice, 'fullGraph' | 'expandedGroups'>): Graph {
-  return comparison === null || fullGraph ? after.graph : condensedGraph(comparison, expandedGroups)
+export function comparisonGraph(
+  after: LoadResult,
+  state: Pick<ComparisonSlice, 'structureOnly' | 'fullGraph' | 'expandedGroups'>,
+): Graph {
+  const shown = selectShownComparison(state)
+  return shown === null || state.fullGraph
+    ? after.graph
+    : condensedGraph(shown, state.expandedGroups)
+}
+
+/** What a Comparison file opens with. Also used by documentSlice. */
+export const INITIAL_COMPARISON_VIEW = {
+  structureOnly: true,
+  fullGraph: false,
+  expandedGroups: new Set<string>(),
 }
 
 export const createComparisonSlice: StateCreator<AppState, [], [], ComparisonSlice> = (
@@ -79,18 +105,26 @@ export const createComparisonSlice: StateCreator<AppState, [], [], ComparisonSli
 ) => ({
   isComparisonFile: injectedComparison !== null,
   comparison: injectedComparison?.comparison ?? null,
-  fullGraph: false,
-  expandedGroups: new Set(),
+  ...INITIAL_COMPARISON_VIEW,
+  setStructureOnly: (structureOnly) => {
+    set({ structureOnly })
+    // Redraws with the filter. The full graph doesn't depend on it.
+    if (!get().fullGraph) get().setFullGraph(false)
+  },
   setFullGraph: (fullGraph) => {
     if (injectedComparison === null) return
-    const { comparison } = injectedComparison
-    const { hoveredId, selectedId } = get()
+    const { structureOnly, hoveredId, selectedId } = get()
+    const shown = selectShownComparison({ structureOnly })
     let { expandedGroups } = get()
-    if (!fullGraph && comparison !== null && selectedId !== null) {
-      const group = affectedGroups(comparison).find((g) => g.members.includes(selectedId))
+    if (!fullGraph && shown !== null && selectedId !== null) {
+      const group = affectedGroups(shown).find((g) => g.members.includes(selectedId))
       if (group) expandedGroups = new Set([...expandedGroups, group.id])
     }
-    const graph = comparisonGraph({ ...injectedComparison, fullGraph, expandedGroups })
+    const graph = comparisonGraph(injectedComparison.after, {
+      structureOnly,
+      fullGraph,
+      expandedGroups,
+    })
     const keepCard = hoveredId !== null && entityNames(graph).includes(hoveredId)
     set({
       fullGraph,
@@ -102,13 +136,17 @@ export const createComparisonSlice: StateCreator<AppState, [], [], ComparisonSli
   },
   expandGroup: (id) => {
     if (injectedComparison === null) return
-    const { graph, fullGraph, focusedIds } = get()
+    const { graph, structureOnly, fullGraph, focusedIds } = get()
     const group = graph.entities.find((entity) => entity.name === id)?.group
     if (!group) return
     const expandedGroups = new Set([...get().expandedGroups, id])
     set({
       expandedGroups,
-      graph: comparisonGraph({ ...injectedComparison, fullGraph, expandedGroups }),
+      graph: comparisonGraph(injectedComparison.after, {
+        structureOnly,
+        fullGraph,
+        expandedGroups,
+      }),
       focusedIds:
         focusedIds && focusedIds.flatMap((name) => (name === id ? group.members : [name])),
     })
@@ -119,17 +157,22 @@ export const createComparisonSlice: StateCreator<AppState, [], [], ComparisonSli
     if (group) expandGroup(group.name)
   },
   collapseAllGroups: () => {
-    if (injectedComparison === null || injectedComparison.comparison === null) return
-    const { fullGraph, focusedIds } = get()
+    const { structureOnly, fullGraph, focusedIds } = get()
+    const shown = selectShownComparison({ structureOnly })
+    if (injectedComparison === null || shown === null) return
     const expandedGroups = new Set<string>()
     const groupOf = new Map(
-      affectedGroups(injectedComparison.comparison).flatMap(({ id, members }) =>
+      affectedGroups(shown).flatMap(({ id, members }) =>
         members.map((member) => [member, id] as const),
       ),
     )
     set({
       expandedGroups,
-      graph: comparisonGraph({ ...injectedComparison, fullGraph, expandedGroups }),
+      graph: comparisonGraph(injectedComparison.after, {
+        structureOnly,
+        fullGraph,
+        expandedGroups,
+      }),
       // Focus then shows the whole group of each entity it showed.
       focusedIds: focusedIds && [...new Set(focusedIds.map((name) => groupOf.get(name) ?? name))],
     })

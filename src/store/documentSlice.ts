@@ -13,7 +13,12 @@ import {
   type Settings,
 } from '@/domain'
 import { localEdits, readInjectedDocument } from '@/platform'
-import { comparisonGraph, injectedComparison, type ComparisonSlice } from './comparisonSlice'
+import {
+  comparisonGraph,
+  INITIAL_COMPARISON_VIEW,
+  injectedComparison,
+  type ComparisonSlice,
+} from './comparisonSlice'
 import type { AppState } from './index'
 
 export interface DocumentSlice {
@@ -86,11 +91,7 @@ function initialState() {
     return {
       originalText: afterText,
       ...appliedState(afterText, after),
-      graph: comparisonGraph({
-        ...injectedComparison,
-        fullGraph: false,
-        expandedGroups: new Set(),
-      }),
+      graph: comparisonGraph(after, INITIAL_COMPARISON_VIEW),
     }
   }
   const originalText = readInjectedDocument() ?? DEFAULT_DOCUMENT_TEXT

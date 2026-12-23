@@ -1,4 +1,5 @@
 import { findNodeAtLocation, parseTree } from 'jsonc-parser'
+import { deepEqual, isObject } from './deepEqual'
 import { DEFAULT_FILE_EXTENSIONS } from './displayName'
 import { createJsonPatcher } from './jsonPatch'
 import type { Diagnostic, Json } from './types'
@@ -58,9 +59,6 @@ type Validator<K extends keyof KnownSettings> = {
   expected: string
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
 const VALIDATORS: { [K in keyof KnownSettings]: Validator<K> } = {
   colourRules: {
     isValid: (value): value is ColourRule[] =>
@@ -111,18 +109,6 @@ export function resolveSettings(raw: unknown): ResolvedSettings {
     }
   }
   return { settings: settings as Settings, warnings }
-}
-
-function deepEqual(a: unknown, b: unknown): boolean {
-  if (a === b) return true
-  if (Array.isArray(a)) {
-    return Array.isArray(b) && a.length === b.length && a.every((item, i) => deepEqual(item, b[i]))
-  }
-  if (isObject(a) && isObject(b)) {
-    const keys = Object.keys(a)
-    return keys.length === Object.keys(b).length && keys.every((key) => deepEqual(a[key], b[key]))
-  }
-  return false
 }
 
 /** The value to store under `key` in the document's `settings`, or undefined if it is a default. */

@@ -597,3 +597,166 @@ test('the full graph and back keeps the expanded groups and the place inside one
   await expect.poll(() => drawnEntities(app)).toEqual(COLLAPSED)
   await expect(cardHeading(app)).toHaveText('end')
 })
+
+const structureOnly = (app: App) =>
+  comparisonPanel(app).getByRole('switch', { name: 'Structure only' })
+
+/** `owned` has an altered property, `described` a description, and `listed` becomes documented. */
+const FILTERED = {
+  before: text({
+    'raw.up': [],
+    'raw.owned': [],
+    'stg.used': ['raw.up', 'raw.owned'],
+    'stg.described': ['raw.owned'],
+    'mart.sales': ['stg.used'],
+    'mart.stock': ['stg.described', 'raw.listed'],
+  }),
+  after: JSON.stringify({
+    entities: [
+      { name: 'raw.up', dependencies: [] },
+      { name: 'raw.new', dependencies: [] },
+      { name: 'raw.listed', dependencies: [], owner: 'Ann' },
+      { name: 'raw.owned', dependencies: [], owner: 'Ann', tier: 1 },
+      { name: 'stg.used', dependencies: ['raw.up', 'raw.owned', 'raw.new'] },
+      { name: 'stg.described', dependencies: ['raw.owned'], description: 'New' },
+      { name: 'mart.sales', dependencies: ['stg.used'] },
+      { name: 'mart.stock', dependencies: ['stg.described', 'raw.listed'] },
+    ],
+  }),
+}
+const STRUCTURE = {
+  'raw.new': 'added',
+  'stg.used': 'altered',
+  '[mart.sales]': '1 Affected',
+}
+const EVERYTHING = {
+  ...STRUCTURE,
+  'raw.listed': 'altered',
+  'raw.owned': 'altered',
+  'stg.described': 'altered',
+  '[mart.stock]': '1 Affected',
+}
+
+test('Structure only hides the other Changes and says how many, by mouse or keyboard', async ({
+  app,
+}, info) => {
+  await app.open(comparisonArtifact(info, 'filter.html', FILTERED))
+
+  await expect(structureOnly(app)).toBeChecked()
+  expect(await drawnEntities(app)).toEqual(STRUCTURE)
+  await expect(comparisonPanel(app).getByRole('heading')).toHaveText('2 Changes')
+  await expect(comparisonPanel(app)).toContainText('1 Affected')
+  await expect(comparisonPanel(app)).toContainText('3 Changes hidden')
+
+  await comparisonPanel(app).getByText('Structure only').click()
+  await expect(structureOnly(app)).not.toBeChecked()
+  await expect.poll(() => drawnEntities(app)).toEqual(EVERYTHING)
+  expect(await drawnDependencies(app)).toEqual({
+    'raw.new->stg.used': 'added +',
+    'raw.owned->stg.used': 'unmarked',
+    'stg.used->[mart.sales]': 'unmarked',
+    'raw.owned->stg.described': 'unmarked',
+    'raw.owned->[mart.stock]': 'unmarked',
+    'stg.described->[mart.stock]': 'unmarked',
+  })
+  await expect(comparisonPanel(app).getByRole('heading')).toHaveText('5 Changes')
+  await expect(comparisonPanel(app)).toContainText('2 Affected')
+  await expect(comparisonPanel(app)).not.toContainText('hidden')
+
+  await structureOnly(app).press('Space')
+  await expect(structureOnly(app)).toBeChecked()
+  await expect.poll(() => drawnEntities(app)).toEqual(STRUCTURE)
+  await expect(comparisonPanel(app)).toContainText('3 Changes hidden')
+  expect(app.errors).toEqual([])
+})
+
+test('the filter keeps the selection and card only for an entity that is still in the graph', async ({
+  app,
+}, info) => {
+  await app.open(comparisonArtifact(info, 'filter-place.html', FILTERED))
+  await clickEntity(app, 'stg.used')
+  await structureOnly(app).click()
+  await expect.poll(() => drawnEntities(app)).toEqual(EVERYTHING)
+  expect(await selected(app)).toEqual(['stg.used'])
+  await expect(cardHeading(app)).toHaveText('used')
+
+  await clickEntity(app, 'stg.described')
+  await structureOnly(app).click()
+  await expect.poll(() => drawnEntities(app)).toEqual(STRUCTURE)
+  expect(await selected(app)).toEqual([])
+  await expect(card(app)).toHaveCount(0)
+})
+
+test('groups follow the filter, and the one with the Selected entity is expanded', async ({
+  app,
+}, info) => {
+  // Hiding the new description of `mart.end` puts it back among the entities `src.a` affects.
+  const after = JSON.stringify({
+    entities: [
+      { name: 'raw.up', dependencies: [] },
+      { name: 'src.a', dependencies: ['raw.up'] },
+      { name: 'mart.mid', dependencies: ['src.a'] },
+      { name: 'mart.end', dependencies: ['mart.mid'], description: 'New' },
+      { name: 'src.owned', dependencies: [], owner: 'Ann' },
+      { name: 'stg.owned', dependencies: ['src.owned'] },
+    ],
+  })
+  const before = text({
+    'raw.up': [],
+    'src.a': [],
+    'mart.mid': ['src.a'],
+    'mart.end': ['mart.mid'],
+    'src.owned': [],
+    'stg.owned': ['src.owned'],
+  })
+  await app.open(comparisonArtifact(info, 'filter-groups.html', { before, after }))
+  expect(await drawnEntities(app)).toMatchObject({ '[mart.mid,mart.end]': '2 Affected' })
+
+  await structureOnly(app).click()
+  await expect
+    .poll(() => drawnEntities(app))
+    .toMatchObject({ 'mart.end': 'altered', '[mart.mid]': '1 Affected' })
+
+  // An expanded group that the filter hides leaves nothing to collapse.
+  await clickEntity(app, '[stg.owned]')
+  await expect.poll(() => nodeIds(app)).toContain('stg.owned')
+  await expect(collapseAll(app)).toBeVisible()
+  await structureOnly(app).click()
+  await expect.poll(() => nodeIds(app)).not.toContain('stg.owned')
+  await expect(collapseAll(app)).toHaveCount(0)
+
+  await structureOnly(app).click()
+  await expect.poll(() => nodeIds(app)).toContain('stg.owned')
+  // Not with a click, because its card opens over it.
+  await search(app).fill('mart.end')
+  await search(app).press('Enter')
+  await expect.poll(() => selected(app)).toEqual(['mart.end'])
+  await structureOnly(app).click()
+  await expect
+    .poll(() => drawnEntities(app))
+    .toEqual({
+      'raw.up': 'muted',
+      'src.a': 'altered',
+      'mart.mid': 'unmarked',
+      'mart.end': 'unmarked',
+    })
+  expect(await selected(app)).toEqual(['mart.end'])
+})
+
+test('the filter lasts between the full graph and the Comparison', async ({ app }, info) => {
+  await app.open(comparisonArtifact(info, 'filter-full.html', FILTERED))
+  await showFullGraph(app).click()
+  await expect.poll(() => nodeIds(app)).toHaveLength(8)
+  await clickEntity(app, 'stg.described')
+
+  // It only changes the totals there.
+  await structureOnly(app).click()
+  await expect(comparisonPanel(app).getByRole('heading')).toHaveText('5 Changes')
+  expect(await nodeIds(app)).toHaveLength(8)
+  expect(await selected(app)).toEqual(['stg.described'])
+  await expect(cardHeading(app)).toHaveText('described')
+
+  await backToComparison(app).click()
+  await expect.poll(() => drawnEntities(app)).toEqual(EVERYTHING)
+  await expect(structureOnly(app)).not.toBeChecked()
+})

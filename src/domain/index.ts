@@ -10,10 +10,12 @@ export { highlightFor, type Highlight, type HighlightInput } from './highlight'
 export {
   compare,
   latestVersionOf,
+  structureOnly,
   type Change,
   type ChangedEntity,
   type ComparedVersion,
   type Comparison,
+  type PropertyChange,
 } from './comparison'
 export { affectedGroups, condensedGraph } from './condensedGraph'
 export { entityDetails, type EntityDetails } from './entityDetails'

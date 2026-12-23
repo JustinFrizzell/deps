@@ -50,6 +50,7 @@ useAppStore.subscribe((state, previous) => {
 })
 
 export type { ComparisonSlice, DocumentSlice, OpenSlice, PreferencesSlice, ViewSlice }
+export { selectShownComparison } from './comparisonSlice'
 export { focusTarget, type CardEditState, type TraceMode } from './viewSlice'
 export { selectCanEditDocument, selectHasLocalEdits } from './documentSlice'
 export { selectResolvedTheme } from './preferencesSlice'

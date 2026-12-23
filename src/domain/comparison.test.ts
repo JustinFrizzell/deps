@@ -5,6 +5,7 @@ import {
   condensedGraph,
   latestVersionOf,
   loadDocument,
+  structureOnly,
   trace,
   type Comparison,
   type Graph,
@@ -22,9 +23,15 @@ const compareTexts = (before: string, after: string) =>
   compare(loadDocument(before), loadDocument(after))
 const compareEntities = (before: Entities, after: Entities) =>
   compareTexts(text(before), text(after))
+/** Compares versions of one entity, `a`, with these properties. */
+const compareProperties = (before: object, after: object) => {
+  const version = (extra: object) =>
+    JSON.stringify({ entities: [{ name: 'a', dependencies: [], ...extra }] })
+  return compareTexts(version(before), version(after))
+}
 
 /** Each entity as "name", with its mark or "muted". */
-const entities = (graph: Graph) =>
+const entitiesOf = (graph: Graph) =>
   Object.fromEntries(
     graph.entities.map((e) => [e.name, e.mark ?? (e.muted ? 'muted' : 'unmarked')]),
   )
@@ -131,7 +138,80 @@ describe('compare', () => {
   it('does not remove an entity that is still named as a dependency', () => {
     const comparison = compareEntities({ a: [], b: ['a'] }, { b: ['a'] })
 
-    expect(comparison.changed).toEqual([])
+    expect(comparison.changed).toEqual([
+      { name: 'a', mark: 'altered', changes: [{ type: 'documented', documented: false }] },
+    ])
+  })
+
+  it('reports an altered description as one Change', () => {
+    const changes = (before: object, after: object) => compareProperties(before, after).changed
+
+    expect(changes({ description: 'Old' }, { description: 'New' })).toEqual([
+      {
+        name: 'a',
+        mark: 'altered',
+        changes: [{ type: 'description', before: 'Old', after: 'New' }],
+      },
+    ])
+    expect(changes({}, { description: 'New' })[0]!.changes).toEqual([
+      { type: 'description', after: 'New' },
+    ])
+    expect(changes({ description: 'Old' }, {})[0]!.changes).toEqual([
+      { type: 'description', before: 'Old' },
+    ])
+  })
+
+  it('reports all other altered properties of an entity together as one Change', () => {
+    const comparison = compareProperties(
+      { description: 'Old', owner: 'Ann', tier: 1, meta: { sla: '1h', team: 'x' }, gone: null },
+      { description: 'New', owner: 'Bob', tier: 1, meta: { sla: '2h', team: 'x' }, extra: [] },
+    )
+
+    expect(comparison.changed[0]!.changes).toEqual([
+      { type: 'description', before: 'Old', after: 'New' },
+      {
+        type: 'properties',
+        properties: [
+          { key: 'owner', before: 'Ann', after: 'Bob' },
+          { key: 'meta.sla', before: '1h', after: '2h' },
+          { key: 'extra', after: [] },
+          { key: 'gone', before: null },
+        ],
+      },
+    ])
+    expect(comparison.changeCount).toBe(2)
+  })
+
+  it('ignores the order of properties, but not of a list', () => {
+    const changed = (before: object, after: object) => compareProperties(before, after).changed
+
+    expect(changed({ x: 1, y: [{ a: 1, b: 2 }] }, { y: [{ b: 2, a: 1 }], x: 1 })).toEqual([])
+    expect(changed({ y: [1, 2] }, { y: [2, 1] })).toHaveLength(1)
+  })
+
+  it('reports becoming documented or undocumented as one Change, whatever the entry says', () => {
+    const undocumented = text({ b: ['a'] })
+    const entry = JSON.stringify({
+      entities: [
+        { name: 'b', dependencies: ['a'] },
+        { name: 'a', dependencies: [], description: 'New', owner: 'Ann' },
+      ],
+    })
+    const change = (documented: boolean) => [
+      { name: 'a', mark: 'altered', changes: [{ type: 'documented', documented }] },
+    ]
+
+    expect(compareTexts(undocumented, entry).changed).toEqual(change(true))
+    expect(compareTexts(entry, undocumented).changed).toEqual(change(false))
+  })
+
+  it('does not report the description or properties of an added or removed entity', () => {
+    const one = JSON.stringify({
+      entities: [{ name: 'a', dependencies: [], description: 'A', owner: 'Ann' }],
+    })
+
+    expect(compareTexts(text({}), one).changeCount).toBe(1)
+    expect(compareTexts(one, text({})).changeCount).toBe(1)
   })
 })
 
@@ -171,6 +251,109 @@ describe('Affected entities', () => {
     expect(
       affected({ a: [], b: ['a'], c: ['b'], d: ['a'] }, { a: ['b'], b: [], c: ['b'], d: ['a'] }),
     ).toEqual(['c', 'd'])
+  })
+})
+
+/** Compares two versions with the same Dependencies, and these other properties of the entities. */
+const compareEntries = (
+  entities: Entities,
+  before: Record<string, object>,
+  after: Record<string, object>,
+) => {
+  const version = (extra: Record<string, object>) =>
+    JSON.stringify({
+      entities: Object.entries(entities).map(([name, dependencies]) => ({
+        name,
+        dependencies,
+        ...extra[name],
+      })),
+    })
+  return compareTexts(version(before), version(after))
+}
+
+describe('what Changes to an entry affect', () => {
+  const chain = { a: [], b: ['a'], c: ['b'] }
+
+  it('is everything Downstream of altered properties', () => {
+    const comparison = compareEntries(chain, {}, { a: { owner: 'Ann' } })
+    expect(groups(comparison)).toEqual([[['a'], ['b', 'c']]])
+  })
+
+  it('is nothing for an altered description', () => {
+    const comparison = compareEntries(chain, {}, { a: { description: 'New' } })
+    expect(comparison.changeCount).toBe(1)
+    expect(comparison.affected.size).toBe(0)
+  })
+
+  it('is nothing for an entity that becomes documented or undocumented', () => {
+    const undocumented = text({ b: ['a'], c: ['b'] })
+    for (const [before, after] of [
+      [undocumented, text(chain)],
+      [text(chain), undocumented],
+    ] as const) {
+      const comparison = compareTexts(before, after)
+      expect(comparison.changeCount).toBe(1)
+      expect(comparison.affected.size).toBe(0)
+    }
+  })
+
+  it('reaches past an entity whose own Change affects nothing, which is not a cause', () => {
+    const comparison = compareEntries(
+      { a: [], b: ['a'], c: ['b'], other: ['b'], d: ['c'] },
+      {},
+      { a: { owner: 'Ann' }, c: { description: 'New' } },
+    )
+    expect(groups(comparison)).toEqual([[['a'], ['b', 'other', 'd']]])
+  })
+})
+
+describe('structureOnly', () => {
+  const entities = { up: [], a: [], b: ['a'], c: ['b'], d: ['c'] }
+  const everything = compareTexts(
+    text(entities),
+    JSON.stringify({
+      entities: [
+        { name: 'up', dependencies: [] },
+        { name: 'a', dependencies: [], owner: 'Ann', description: 'New' },
+        { name: 'b', dependencies: ['a', 'up'], owner: 'Bob', description: 'New' },
+        { name: 'd', dependencies: ['c'] },
+        { name: 'c', dependencies: ['b'], description: 'New' },
+      ],
+    }),
+  )
+
+  it('leaves out Changes to descriptions, properties and documentation, and what they affect', () => {
+    const comparison = structureOnly(everything)
+
+    expect(everything.changeCount).toBe(6)
+    expect(comparison.changeCount).toBe(1)
+    expect(comparison.changed).toEqual([
+      {
+        name: 'b',
+        mark: 'altered',
+        changes: [{ type: 'dependency', mark: 'added', upstream: 'up' }],
+      },
+    ])
+    expect(groups(comparison)).toEqual([[['b'], ['d', 'c']]])
+    expect(entitiesOf(condensedGraph(comparison))).toEqual({
+      up: 'muted',
+      b: 'altered',
+      ' Affected by ["b"]': 'unmarked',
+    })
+  })
+
+  it('leaves out an entity becoming documented or undocumented', () => {
+    const before = text({ b: ['a'], c: [] })
+    const comparison = compareTexts(before, text({ a: [], b: ['a', 'c'] }))
+
+    expect(comparison.changed.map((c) => c.name)).toEqual(['a', 'b', 'c'])
+    expect(structureOnly(comparison).changed.map((c) => c.name)).toEqual(['b'])
+  })
+
+  it('keeps every added and removed entity and Dependency', () => {
+    const comparison = compareEntities({ a: [], b: ['a'] }, { a: [], c: ['a'] })
+
+    expect(structureOnly(comparison)).toEqual(comparison)
   })
 })
 
@@ -236,7 +419,7 @@ describe('condensedGraph', () => {
     )
     const graph = condensedGraph(comparison)
 
-    expect(entities(graph)).toEqual({
+    expect(entitiesOf(graph)).toEqual({
       a: 'muted',
       b: 'muted',
       c: 'altered',
@@ -352,7 +535,7 @@ describe('condensedGraph with groups', () => {
   it('does not mute an Affected entity that a changed Dependency starts from', () => {
     const chain = { up: [], a: [], b: ['a'], c: ['b'], d: [] }
     const changed = compareEntities(chain, { ...chain, a: ['up'], d: ['b'] })
-    expect(entities(condensedGraph(changed))).toMatchObject({ up: 'muted', b: 'unmarked' })
+    expect(entitiesOf(condensedGraph(changed))).toMatchObject({ up: 'muted', b: 'unmarked' })
     expect(condensed(changed).links).toEqual(['a->[c]', 'a->b', 'b->[c]', 'b->d!', 'up->a!'])
   })
 
@@ -374,6 +557,17 @@ describe('condensedGraph with groups', () => {
     })
     const { links } = condensed(changed, ['a'])
     expect(links).toEqual(expect.arrayContaining(['x->[y,z]', '[y,z]->c', 'x->c']))
+  })
+
+  it('links a group from an altered entity on the way to it, but not from one that is not', () => {
+    const chain = { a: [], b: ['a'], other: [], c: ['b', 'other'] }
+    const changed = compareEntries(
+      chain,
+      {},
+      { a: { owner: 'Ann' }, b: { description: 'New' }, other: { description: 'New' } },
+    )
+    expect(condensed(changed).links).toEqual(['a->[c]', 'a->b', 'b->[c]'])
+    expect(condensed(changed, ['a']).links).toEqual(['a->b', 'b->c', 'other->c'])
   })
 
   it('condenses around the cycle of a reversed Dependency', () => {

@@ -46,18 +46,24 @@ export function condensedGraph(
   for (const { id, causes } of collapsed) {
     for (const cause of causes) links.add({ upstream: cause, downstream: id }, 'always')
   }
-  const upstreamOf = new Map<string, ReadonlySet<string>>()
-  const isUpstreamOf = (name: string, group: AffectedGroup) => {
-    let upstream = upstreamOf.get(name)
-    if (!upstream) upstreamOf.set(name, (upstream = trace(graph, name, 'upstream').entities))
-    return group.members.some((member) => upstream.has(member))
+  const upstreamSets = new Map<string, ReadonlySet<string>>()
+  const isDownstreamOf = (name: string, others: readonly string[]) => {
+    let upstream = upstreamSets.get(name)
+    if (!upstream) upstreamSets.set(name, (upstream = trace(graph, name, 'upstream').entities))
+    return others.some((other) => upstream.has(other))
   }
   for (const dependency of graph.dependencies) {
     const { upstream, downstream } = dependency
     const into = groupOf.get(downstream)
     if (into) {
-      // Its causes are linked already. A link back into a group that leads here would make a cycle.
-      if (drawn.has(upstream) && affected.has(upstream) && !isUpstreamOf(upstream, into)) {
+      // Its causes are linked already. Of the rest, only those on the way from a cause matter, and a
+      // link back into a group that leads here would make a cycle.
+      if (
+        drawn.has(upstream) &&
+        !into.causes.includes(upstream) &&
+        isDownstreamOf(upstream, into.causes) &&
+        !isDownstreamOf(upstream, into.members)
+      ) {
         links.add({ upstream, downstream: into.id }, 'last')
       }
     } else if (drawn.has(downstream)) {
