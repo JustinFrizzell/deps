@@ -372,6 +372,28 @@ describe('likely renames', () => {
     expect([...comparison.affected.keys()]).toEqual(['b', 'c'])
   })
 
+  it('are only the cause of a group when the entity has another Change that affects others', () => {
+    // `a` gains a Dependency, and the renamed entity is on the way from it to `end`.
+    const version = (name: string, a: string[], extra: object = {}) =>
+      JSON.stringify({
+        entities: [
+          { name: 'up', dependencies: [] },
+          { name: 'a', dependencies: a },
+          { name, dependencies: ['a'], ...extra },
+          { name: 'end', dependencies: [name] },
+        ],
+      })
+    const causes = (extra: object) => {
+      const comparison = compareTexts(version('old', []), version('new', ['up'], extra))
+      expect(renames(comparison)).toEqual(['old=>new'])
+      return affectedGroups(comparison).map(({ id }) => groupDetails(comparison, id)?.causes)
+    }
+
+    expect(causes({})).toEqual([[{ name: 'a', mark: 'altered' }]])
+    expect(causes({ description: 'New' })).toEqual([[{ name: 'a', mark: 'altered' }]])
+    expect(causes({ owner: 'Ann' })).toEqual([[{ name: 'new', mark: 'altered' }]])
+  })
+
   it('stay with Structure only, and make nothing Affected', () => {
     const shown = structureOnly(
       compareTexts(entries('old', { owner: 'Ann' }), entries('new', { owner: 'Bo' })),
