@@ -110,8 +110,13 @@ fs.writeFileSync('comparison.html', embed(withBefore, '/*DEPS_DATA*/', afterDocu
 
 While the second placeholder is untouched, the file is an ordinary viewer.
 
-A Comparison is read-only: it has no JSON editor, entity editing, Settings or File menu, and dropped
-files are ignored. It uses the new version's Settings, and neither reads nor changes Local edits.
+A Comparison is read-only: it has no JSON editor, entity editing, Settings or Open…, and dropped
+files are ignored. The rest of the File menu works: Download JSON saves the new version, Download as
+HTML viewer saves a copy with both versions that opens as the same Comparison, and Export PNG… saves
+the graph as currently drawn. Opening a Comparison file in an ordinary viewer opens only the new
+version.
+
+A Comparison uses the new version's Settings, and neither reads nor changes Local edits.
 Search, Trace modes, Focus and the theme work as usual.
 
 ## Local edits

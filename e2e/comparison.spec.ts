@@ -174,7 +174,7 @@ test('formatting, ordering and Settings are not Changes', async ({ app }, info) 
 const expectReadOnly = async (app: App, entity: string) => {
   const { page } = app
 
-  for (const name of ['Edit data', 'Settings', 'File']) {
+  for (const name of ['Edit data', 'Settings']) {
     await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
   }
 
