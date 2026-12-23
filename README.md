@@ -91,7 +91,8 @@ each set of changed entities that causes them. Click a group to expand it, or fi
 with search. Links that a longer path already implies are left out.
 
 Hover a group to see what it reaches. Its card names the changed entities that cause it, then lists the
-final entities, such as dashboards, which nothing else depends on. Those in between are folded away.
+final entities, such as dashboards, which nothing else depends on. Final entities outside the group are
+listed apart. Those in between are folded away.
 
 **Structure only** is on by default. It hides Changes to descriptions, other properties, and whether
 an entity is documented, along with anything they affect, and says how many it hides. Turn it off to
@@ -101,17 +102,18 @@ documentation Changes don't.
 An entity that is probably just renamed shows as one altered entity rather than one removed and one
 added. Its card says "Likely renamed" and gives both names, and search finds it by either. That needs
 one removed and one added entity, both documented, with exactly the same dependencies and dependents,
-and no other possible match. Entities with no links to an unchanged one, directly or through other
-renames, are never matched. A rename makes nothing Affected.
+and no other possible match. Entities with no links are never matched, and nor are two linked entities
+renamed together, as each then has a differently named dependency or dependent. A rename makes nothing
+Affected.
 
 In a Comparison, the Detail card shows an entity's old and new values together, including those that
 Structure only hides from the graph. It also lists the changed entities that the entity is Downstream
-of.
+of and says how many it affects, both as the graph currently shows them.
 
 When there is nothing to draw, a message says why: there are no Changes, or **Structure only** hides
 them all. Versions with Validation errors can't be compared. If only the old version has them, the
 file shows the full graph of the new one. If the new version has them, the file lists them and draws
-no graph.
+no graph. If a file has an old version but no new one, it says that the new one is missing.
 
 Beside the block above, a release copy contains a second one, also exactly once:
 
@@ -135,7 +137,7 @@ const withBefore = embed(html, '/*DEPS_BEFORE_DATA*/', beforeDocument)
 fs.writeFileSync('comparison.html', embed(withBefore, '/*DEPS_DATA*/', afterDocument))
 ```
 
-While the second placeholder is untouched, the file is an ordinary viewer.
+While the second placeholder is untouched, or its block is empty, the file is an ordinary viewer.
 
 A Comparison is read-only: it has no JSON editor, entity editing, Settings or Open…, and dropped
 files are ignored. The rest of the File menu works: Download JSON saves the new version, Download as

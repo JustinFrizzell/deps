@@ -58,10 +58,12 @@ function neighbours(dependencies: Dependency[], end: 'upstream' | 'downstream'):
 
 /**
  * The details of an entity in either version, or null if neither has it. Changes to an entry's
- * values are only told apart for an entity in both versions.
+ * values are only told apart for an entity in both versions. What it affects and is Downstream of
+ * goes by `shown`, the Comparison as filtered, and the rest by every Change.
  */
 export function comparedDetails(
-  { before, after, graph, changed, affected }: Comparison,
+  { before, after, graph, changed }: Comparison,
+  shown: Comparison,
   name: string,
   fileExtensions: readonly string[],
 ): ComparedDetails | null {
@@ -72,6 +74,7 @@ export function comparedDetails(
   const entry = is ?? was
   const entity = changed.find((c) => c.name === name)
   const changes = entity?.changes ?? []
+  const shownChanges = shown.changed.find((c) => c.name === name)?.changes ?? []
 
   /** Everything that the entity reaches in either version, following each on its own. */
   const reached = (mode: 'upstream' | 'downstream') => {
@@ -102,11 +105,11 @@ export function comparedDetails(
     ...(entity && { mark: entity.mark }),
     ...(renamed && { renamedFrom: renamed.from }),
     changeCount: changes.length,
-    affected: affected.has(name),
-    affects: changes.some(affectsOthers)
-      ? [...reached('downstream')].filter((other) => affected.has(other)).length
+    affected: shown.affected.has(name),
+    affects: shownChanges.some(affectsOthers)
+      ? [...reached('downstream')].filter((other) => shown.affected.has(other)).length
       : 0,
-    downstreamOf: changed
+    downstreamOf: shown.changed
       .filter((other) => upstream.has(other.name) && other.changes.some(affectsOthers))
       .map(({ name, mark }) => ({ name, mark })),
     documented: documented

@@ -1,6 +1,6 @@
-import { ExternalLink, TableProperties } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ExternalLink, GitBranch, TableProperties } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
-import { displayName, entityNames, type Json, type Mark } from '@/domain'
+import { displayName, entityNames, type Json, type MarkedName, type NameParts } from '@/domain'
 import { MarkBadge } from '@/features/comparison'
 import { useSelectAndCentre } from '@/features/selection'
 import { MARK_LABELS } from '@/lib/marks'
@@ -83,12 +83,45 @@ export function CardSection({
   )
 }
 
-export function PropertiesSection({
+/** The entity's Namespace and Display name, at the top of its card. */
+export function EntityHeading({ namespace, displayName }: NameParts) {
+  return (
+    <>
+      <div className="truncate text-xs text-muted-foreground">{namespace || '—'}</div>
+      <h2 className="text-base leading-tight font-semibold break-all">{displayName}</h2>
+    </>
+  )
+}
+
+/** The entity's full name, at the bottom of its card. */
+export function EntityNameFooter({ name }: { name: string }) {
+  return (
+    <footer className="border-t bg-muted/30 px-4 py-2">
+      <span className="font-mono text-[11px] break-all text-muted-foreground">{name}</span>
+    </footer>
+  )
+}
+
+/** In place of an Undocumented entity's description. */
+export function UndocumentedNote() {
+  return (
+    <p className="text-xs leading-relaxed text-muted-foreground italic">
+      This entity is undocumented: it is only named in other entities&apos; dependencies.
+    </p>
+  )
+}
+
+export function PropertiesSection<Value>({
   properties,
   readOnlyHint,
+  tableClassName,
+  children,
 }: {
-  properties: [key: string, value: Json][]
+  properties: readonly [key: string, value: Value][]
   readOnlyHint?: boolean
+  tableClassName?: string
+  /** Renders a property's value. */
+  children: (value: Value) => ReactNode
 }) {
   if (properties.length === 0) return null
   return (
@@ -102,7 +135,7 @@ export function PropertiesSection({
         </span>
       }
     >
-      <table className="w-full text-xs">
+      <table className={cn('w-full text-xs', tableClassName)}>
         <tbody>
           {properties.map(([key, value]) => (
             <tr key={key} className="border-t first:border-t-0">
@@ -113,9 +146,7 @@ export function PropertiesSection({
               >
                 {key}
               </th>
-              <td className="py-1.5 align-top">
-                <PropertyValue value={value} />
-              </td>
+              <td className="py-1.5 align-top">{children(value)}</td>
             </tr>
           ))}
         </tbody>
@@ -124,18 +155,51 @@ export function PropertiesSection({
   )
 }
 
-/** Direct neighbours, as an entity's card lists them, with any marks. */
-export function EntityLinks({
+/** The entity's direct dependencies and dependents, with any marks. */
+export function DependenciesSection({
+  dependsOn,
+  usedBy,
+  badge,
+  fileExtensions,
+}: {
+  dependsOn: readonly MarkedName[]
+  usedBy: readonly MarkedName[]
+  badge?: ReactNode
+  fileExtensions: readonly string[]
+}) {
+  return (
+    <CardSection
+      icon={<GitBranch aria-hidden className="size-3" />}
+      label="Dependencies"
+      badge={badge}
+    >
+      <div className="space-y-3">
+        <EntityLinks
+          icon={<ArrowUpRight aria-hidden className="size-3.5" />}
+          label="Depends on"
+          entities={dependsOn}
+          fileExtensions={fileExtensions}
+        />
+        <EntityLinks
+          icon={<ArrowDownLeft aria-hidden className="size-3.5" />}
+          label="Used by"
+          entities={usedBy}
+          fileExtensions={fileExtensions}
+        />
+      </div>
+    </CardSection>
+  )
+}
+
+function EntityLinks({
   icon,
   label,
-  names,
-  marks,
+  entities,
   fileExtensions,
 }: {
   icon: ReactNode
   label: string
-  names: string[]
-  marks?: ReadonlyMap<string, Mark>
+  entities: readonly MarkedName[]
   fileExtensions: readonly string[]
 }) {
   return (
@@ -145,10 +209,10 @@ export function EntityLinks({
         <span>{label}</span>
       </div>
       <div className="pl-4.5">
-        {names.length === 0 ? (
+        {entities.length === 0 ? (
           <p className="text-xs text-muted-foreground/70">None</p>
         ) : (
-          <EntityNames label={label} names={names} marks={marks} fileExtensions={fileExtensions} />
+          <EntityNames label={label} entities={entities} fileExtensions={fileExtensions} />
         )}
       </div>
     </div>
@@ -161,13 +225,11 @@ export function EntityLinks({
  */
 export function EntityNames({
   label,
-  names,
-  marks,
+  entities,
   fileExtensions,
 }: {
   label: string
-  names: readonly string[]
-  marks?: ReadonlyMap<string, Mark>
+  entities: readonly MarkedName[]
   fileExtensions: readonly string[]
 }) {
   const selectAndCentre = useSelectAndCentre()
@@ -175,27 +237,24 @@ export function EntityNames({
   const available = useMemo(() => new Set(entityNames(graph)), [graph])
   return (
     <ul aria-label={label} className="flex flex-wrap gap-1.5">
-      {names.map((name) => {
-        const mark = marks?.get(name)
-        return (
-          <li key={name} className="max-w-full">
-            <button
-              type="button"
-              aria-label={mark ? `${name}, ${MARK_LABELS[mark].toLowerCase()}` : name}
-              title={name}
-              disabled={!available.has(name)}
-              onClick={() => selectAndCentre(name)}
-              className={cn(
-                'max-w-full truncate rounded-md border bg-background px-2 py-0.5 text-xs transition-colors outline-none enabled:hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:border-dashed disabled:text-muted-foreground',
-                mark && 'flex items-center gap-1.5 pl-1',
-              )}
-            >
-              {mark && <MarkBadge mark={mark} />}
-              <span className="truncate">{displayName(name, fileExtensions).displayName}</span>
-            </button>
-          </li>
-        )
-      })}
+      {entities.map(({ name, mark }) => (
+        <li key={name} className="max-w-full">
+          <button
+            type="button"
+            aria-label={mark ? `${name}, ${MARK_LABELS[mark].toLowerCase()}` : name}
+            title={name}
+            disabled={!available.has(name)}
+            onClick={() => selectAndCentre(name)}
+            className={cn(
+              'max-w-full truncate rounded-md border bg-background px-2 py-0.5 text-xs transition-colors outline-none enabled:hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:border-dashed disabled:text-muted-foreground',
+              mark && 'flex items-center gap-1.5 pl-1',
+            )}
+          >
+            {mark && <MarkBadge mark={mark} />}
+            <span className="truncate">{displayName(name, fileExtensions).displayName}</span>
+          </button>
+        </li>
+      ))}
     </ul>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { comparedDetails, compare, loadDocument } from './index'
+import { comparedDetails, compare, loadDocument, structureOnly } from './index'
 
 type Entry = { dependencies?: string[]; [key: string]: unknown }
 type Entries = Record<string, Entry>
@@ -17,7 +17,9 @@ function comparing(before: Entries, after: Entries) {
       }),
     )
   const comparison = compare(load(before), load(after))
-  return (name: string) => comparedDetails(comparison, name, [])
+  const filtered = structureOnly(comparison)
+  return (name: string, { structural = false } = {}) =>
+    comparedDetails(comparison, structural ? filtered : comparison, name, [])
 }
 
 describe('comparedDetails', () => {
@@ -142,6 +144,42 @@ describe('comparedDetails', () => {
       ],
     })
     expect(details('other')).toMatchObject({ affected: false, affects: 0, downstreamOf: [] })
+  })
+
+  it('leaves what a filter hides out of what it affects, but not out of the values', () => {
+    const user = { dependencies: ['s'] }
+    const details = comparing(
+      {
+        up: {},
+        s: {},
+        x: { ...user, description: 'Old' },
+        owned: {},
+        z: { dependencies: ['owned'] },
+      },
+      {
+        up: {},
+        s: { dependencies: ['up'] },
+        x: { ...user, description: 'New' },
+        owned: { owner: 'Ann' },
+        z: { dependencies: ['owned'] },
+      },
+    )
+
+    expect(details('s')).toMatchObject({ affects: 0 })
+    expect(details('s', { structural: true })).toMatchObject({ affects: 1 })
+    expect(details('x', { structural: true })).toMatchObject({
+      mark: 'altered',
+      affected: true,
+      description: { before: 'Old', after: 'New' },
+      downstreamOf: [{ name: 's', mark: 'altered' }],
+    })
+    expect(details('owned')).toMatchObject({ affects: 1 })
+    expect(details('owned', { structural: true })).toMatchObject({
+      affects: 0,
+      properties: [['owner', { after: 'Ann' }]],
+    })
+    expect(details('z')).toMatchObject({ downstreamOf: [{ name: 'owned', mark: 'altered' }] })
+    expect(details('z', { structural: true })).toMatchObject({ affected: false, downstreamOf: [] })
   })
 
   it('follows each version on its own, so removals count but no path mixes the two', () => {

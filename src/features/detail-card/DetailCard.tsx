@@ -35,10 +35,10 @@ export function DetailCard() {
   )
   const compared = useMemo(
     () =>
-      hoveredId === null || comparison === null
+      hoveredId === null || comparison === null || shown === null
         ? null
-        : comparedDetails(comparison, hoveredId, fileExtensions),
-    [comparison, hoveredId, fileExtensions],
+        : comparedDetails(comparison, shown, hoveredId, fileExtensions),
+    [comparison, shown, hoveredId, fileExtensions],
   )
 
   // From the Comparison rather than the graph, so that the card stays once the group is expanded.

@@ -261,15 +261,27 @@ describe('likely renames', () => {
     ).toEqual(['top=>up', 'end=>stop'])
   })
 
-  it('are found for several entities at once, including ones that depend on each other', () => {
+  it('are found for several entities at once', () => {
     const comparison = compareEntities(
-      { a: [], old1: ['a'], old2: ['old1'], old3: ['old2', 'a'], z: ['old3'], x: [], w: ['x'] },
-      { a: [], new1: ['a'], new2: ['new1'], new3: ['new2', 'a'], z: ['new3'], v: [], w: ['v'] },
+      { a: [], b: [], old1: ['a'], old2: ['a', 'b'], z: ['old1', 'old2'] },
+      { a: [], b: [], new1: ['a'], new2: ['a', 'b'], z: ['new1', 'new2'] },
     )
 
-    expect(renames(comparison)).toEqual(['old1=>new1', 'old2=>new2', 'old3=>new3', 'x=>v'])
-    expect(comparison.changeCount).toBe(4)
+    expect(renames(comparison)).toEqual(['old1=>new1', 'old2=>new2'])
+    expect(comparison.changeCount).toBe(2)
     expect(comparison.affected.size).toBe(0)
+  })
+
+  it('are never found for linked entities that change names together', () => {
+    // Each one's dependencies or dependents have other names, so they aren't exactly the same.
+    expect(
+      changesOf(compareEntities({ x: [], a: ['x'], b: ['a'] }, { x: [], c: ['x'], d: ['c'] })),
+    ).toEqual({
+      c: 'added,entity,dependency',
+      d: 'added,entity,dependency',
+      a: 'removed,entity,dependency',
+      b: 'removed,entity,dependency',
+    })
   })
 
   it('are never found for entities with no links', () => {
@@ -279,30 +291,12 @@ describe('likely renames', () => {
     })
   })
 
-  it('are never found for entities that only link to each other', () => {
-    expect(
-      renames(compareEntities({ old1: [], old2: ['old1'] }, { new1: [], new2: ['new1'] })),
-    ).toEqual([])
-  })
-
   it('are never found when more than one entity could match', () => {
     const one = { a: [], p: ['a'] }
     const two = { a: [], q: ['a'], r: ['a'] }
     expect(renames(compareEntities(one, two))).toEqual([])
     expect(renames(compareEntities(two, one))).toEqual([])
     expect(renames(compareEntities({ ...two }, { a: [], s: ['a'], t: ['a'] }))).toEqual([])
-  })
-
-  it('are not found next to an entity that has no match itself', () => {
-    // `p` or `q` could be `r`, so `old` and `new` don't certainly have the same dependencies.
-    expect(
-      renames(
-        compareEntities(
-          { a: [], p: ['a'], q: ['a'], old: ['p', 'q', 'a'], end: ['old'] },
-          { a: [], r: ['a'], s: ['a'], new: ['r', 's', 'a'], end: ['new'] },
-        ),
-      ),
-    ).toEqual([])
   })
 
   it('are not found for an entity that also gained or lost a Dependency', () => {
@@ -782,6 +776,7 @@ describe('groupDetails', () => {
     expect(detailsOf(comparison, 'x', 'report', 'export')).toEqual({
       causes: [{ name: 'a', mark: 'altered' }],
       final: ['report', 'export'],
+      finalOutside: [],
       between: ['x'],
     })
   })
@@ -795,15 +790,40 @@ describe('groupDetails', () => {
       b: ['up'],
       c: ['y', 'up'],
     })
-    expect(detailsOf(comparison, 'x')).toMatchObject({ final: [], between: ['x'] })
-    expect(detailsOf(comparison, 'y')).toMatchObject({ final: [], between: ['y'] })
+    expect(detailsOf(comparison, 'x')).toMatchObject({
+      final: [],
+      finalOutside: [{ name: 'both' }],
+      between: ['x'],
+    })
+    expect(detailsOf(comparison, 'y')).toMatchObject({
+      final: [],
+      finalOutside: [{ name: 'c', mark: 'altered' }],
+      between: ['y'],
+    })
     expect(detailsOf(comparison, 'both')).toEqual({
       causes: [
         { name: 'a', mark: 'altered' },
         { name: 'b', mark: 'altered' },
       ],
       final: ['both'],
+      finalOutside: [],
       between: [],
+    })
+  })
+
+  it('follows Downstream in either version to the final entities outside the group', () => {
+    // `c` and `d` swap places, so together the versions have a cycle.
+    const base = { up: [], x: ['a'], y: ['x'] }
+    const comparison = compareEntities(
+      { ...base, a: [], c: ['y'], d: ['c'], gone: ['d'] },
+      { ...base, a: ['up'], c: ['d'], d: ['y'], fresh: ['c'] },
+    )
+    expect(detailsOf(comparison, 'x')).toMatchObject({
+      final: [],
+      finalOutside: [
+        { name: 'fresh', mark: 'added' },
+        { name: 'gone', mark: 'removed' },
+      ],
     })
   })
 

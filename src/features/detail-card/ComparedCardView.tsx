@@ -1,13 +1,4 @@
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  BookOpen,
-  FileText,
-  GitBranch,
-  PenLine,
-  TableProperties,
-  Zap,
-} from 'lucide-react'
+import { BookOpen, FileText, PenLine, Zap } from 'lucide-react'
 import type { ComponentPropsWithoutRef, ReactNode } from 'react'
 import {
   colourFor,
@@ -15,21 +6,21 @@ import {
   type ComparedDetails,
   type ComparedValue,
   type Json,
-  type MarkedName,
 } from '@/domain'
 import { MarkBadge } from '@/features/comparison'
+import { counted } from '@/lib/counted'
 import { MARK_LABELS } from '@/lib/marks'
 import { CardHeader } from './CardHeader'
-import { CardSection, EntityLinks, EntityNames, PropertyValue } from './DetailCardSections'
-
-const count = (number: number, one: string, many: string) =>
-  `${number} ${number === 1 ? one : many}`
-
-/** For the lists of entities, which take names and marks apart. */
-const namesAndMarks = (entities: readonly MarkedName[]) => ({
-  names: entities.map(({ name }) => name),
-  marks: new Map(entities.flatMap(({ name, mark }) => (mark ? [[name, mark] as const] : []))),
-})
+import {
+  CardSection,
+  DependenciesSection,
+  EntityHeading,
+  EntityNameFooter,
+  EntityNames,
+  PropertiesSection,
+  PropertyValue,
+  UndocumentedNote,
+} from './DetailCardSections'
 
 /** One version's value, on its mark's colour. The label is for screen readers. */
 function MarkedValue({
@@ -89,7 +80,7 @@ function Status({ mark, changeCount, affects, affected }: ComparedDetails) {
       <MarkBadge mark={mark} />
       <span>
         <span className="font-medium text-foreground">{MARK_LABELS[mark]}</span>
-        {` · ${count(changeCount, 'Change', 'Changes')} · affects ${count(affects, 'entity', 'entities')}`}
+        {` · ${counted(changeCount, 'Change', 'Changes')} · affects ${counted(affects, 'entity', 'entities')}`}
       </span>
     </>
   )
@@ -121,8 +112,7 @@ export function ComparedCardView({
         dragging={dragging}
         headerProps={headerProps}
       >
-        <div className="truncate text-xs text-muted-foreground">{details.namespace || '—'}</div>
-        <h2 className="text-base leading-tight font-semibold break-all">{details.displayName}</h2>
+        <EntityHeading {...details} />
         <div className="mt-1.5 flex items-start gap-1.5 text-xs text-muted-foreground">
           <Status {...details} />
         </div>
@@ -135,7 +125,7 @@ export function ComparedCardView({
             <div className="-m-1 max-h-29 overflow-y-auto p-1">
               <EntityNames
                 label="Downstream of"
-                {...namesAndMarks(downstreamOf)}
+                entities={downstreamOf}
                 fileExtensions={fileExtensions}
               />
             </div>
@@ -171,68 +161,24 @@ export function ComparedCardView({
                 </OldAndNew>
               </div>
             ) : (
-              <p className="text-xs leading-relaxed text-muted-foreground italic">
-                This entity is undocumented: it is only named in other entities&apos; dependencies.
-              </p>
+              <UndocumentedNote />
             )}
           </CardSection>
         )}
 
-        <CardSection icon={<GitBranch aria-hidden className="size-3" />} label="Dependencies">
-          <div className="space-y-3">
-            <EntityLinks
-              icon={<ArrowUpRight aria-hidden className="size-3.5" />}
-              label="Depends on"
-              {...namesAndMarks(dependsOn)}
-              fileExtensions={fileExtensions}
-            />
-            <EntityLinks
-              icon={<ArrowDownLeft aria-hidden className="size-3.5" />}
-              label="Used by"
-              {...namesAndMarks(usedBy)}
-              fileExtensions={fileExtensions}
-            />
-          </div>
-        </CardSection>
+        <DependenciesSection
+          dependsOn={dependsOn}
+          usedBy={usedBy}
+          fileExtensions={fileExtensions}
+        />
 
-        {properties.length > 0 && (
-          <CardSection
-            icon={<TableProperties aria-hidden className="size-3" />}
-            label="Properties"
-            badge={
-              <span className="text-[11px] text-muted-foreground tabular-nums">
-                {properties.length}
-              </span>
-            }
-          >
-            <table className="w-full table-fixed text-xs">
-              <tbody>
-                {properties.map(([key, value]) => (
-                  <tr key={key} className="border-t first:border-t-0">
-                    <th
-                      scope="row"
-                      title={key}
-                      className="w-[38%] py-1.5 pr-2 text-left align-top font-medium text-muted-foreground"
-                    >
-                      {key}
-                    </th>
-                    <td className="py-1.5 align-top">
-                      <OldAndNew value={value}>
-                        {(value) => <PropertyValue value={value} />}
-                      </OldAndNew>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardSection>
-        )}
+        <PropertiesSection properties={properties} tableClassName="table-fixed">
+          {(value) => (
+            <OldAndNew value={value}>{(value) => <PropertyValue value={value} />}</OldAndNew>
+          )}
+        </PropertiesSection>
 
-        <footer className="border-t bg-muted/30 px-4 py-2">
-          <span className="font-mono text-[11px] break-all text-muted-foreground">
-            {details.name}
-          </span>
-        </footer>
+        <EntityNameFooter name={details.name} />
       </div>
     </>
   )
