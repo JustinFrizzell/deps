@@ -21,11 +21,10 @@ export function readInjectedDocument(page: Document = document): string | null {
 }
 
 /**
- * Both Documents of a Comparison (ADR 0003), or null unless this file has both. The "after" one is
- * the injected Document.
+ * Both Documents of a Comparison (ADR 0003), or null unless this file has a "before" one. The "after"
+ * one is the injected Document, or null if a pipeline left it out.
  */
-export function readInjectedComparison(): { before: string; after: string } | null {
+export function readInjectedComparison(): { before: string; after: string | null } | null {
   const before = readBlock(document, 'deps-before-document', BEFORE_PLACEHOLDER)
-  const after = readInjectedDocument()
-  return before === null || after === null ? null : { before, after }
+  return before === null ? null : { before, after: readInjectedDocument() }
 }

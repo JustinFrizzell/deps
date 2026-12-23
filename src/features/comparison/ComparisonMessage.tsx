@@ -58,6 +58,7 @@ function useMessage(): Message | null {
   const graph = useAppStore((s) => s.graph)
   const fullGraph = useAppStore((s) => s.fullGraph)
   const beforeHasErrors = useAppStore((s) => s.beforeHasErrors)
+  const afterIsMissing = useAppStore((s) => s.afterIsMissing)
   const afterHasErrors = useAppStore((s) => hasErrors(s.diagnostics))
   const setFullGraph = useAppStore((s) => s.setFullGraph)
   const setStructureOnly = useAppStore((s) => s.setStructureOnly)
@@ -70,6 +71,13 @@ function useMessage(): Message | null {
         text: `The “before” version has Validation errors. ${fullGraphText(graph)}`,
         warning: true,
         besideGraph: true,
+      }
+    }
+    if (afterIsMissing) {
+      return {
+        title,
+        text: 'The “after” version is missing from this file, so there is no graph.',
+        warning: true,
       }
     }
     return {

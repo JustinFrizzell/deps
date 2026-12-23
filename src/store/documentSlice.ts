@@ -13,12 +13,7 @@ import {
   type Settings,
 } from '@/domain'
 import { localEdits, readInjectedDocument } from '@/platform'
-import {
-  comparisonGraph,
-  INITIAL_COMPARISON_VIEW,
-  injectedComparison,
-  type ComparisonSlice,
-} from './comparisonSlice'
+import { comparisonGraph, injectedComparison, type ComparisonSlice } from './comparisonSlice'
 import type { AppState } from './index'
 
 export interface DocumentSlice {
@@ -82,16 +77,16 @@ export function appliedState(text: string, loaded = loadDocument(text)) {
 }
 
 /**
- * A Comparison file always opens as injected. Otherwise, the load order is: Local edits for the Original document, then the injected document,
- * then the default.
+ * A Comparison file always opens as injected. Otherwise, the load order is: Local edits for the
+ * Original document, then the injected document, then the default.
  */
 function initialState() {
   if (injectedComparison !== null) {
-    const { afterText, after } = injectedComparison
+    const { afterText, after, initialState } = injectedComparison
     return {
       originalText: afterText,
       ...appliedState(afterText, after),
-      graph: comparisonGraph(after, INITIAL_COMPARISON_VIEW),
+      graph: comparisonGraph(initialState) ?? after.graph,
     }
   }
   const originalText = readInjectedDocument() ?? DEFAULT_DOCUMENT_TEXT
