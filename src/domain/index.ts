@@ -9,13 +9,13 @@ export { drawsSame, subgraph, visibleGraph } from './subgraph'
 export { highlightFor, type Highlight, type HighlightInput } from './highlight'
 export {
   compare,
-  condensedGraph,
   latestVersionOf,
   type Change,
   type ChangedEntity,
   type ComparedVersion,
   type Comparison,
 } from './comparison'
+export { affectedGroups, condensedGraph } from './condensedGraph'
 export { entityDetails, type EntityDetails } from './entityDetails'
 export {
   createEntityDraft,

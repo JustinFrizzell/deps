@@ -66,6 +66,16 @@ describe('drawsSame', () => {
       { ...GRAPH, entities: [{ name: 'raw.orders', muted: true }, ...GRAPH.entities.slice(1)] },
     ],
     [
+      'a group with other members',
+      {
+        ...GRAPH,
+        entities: [
+          { name: 'raw.orders', group: { id: 'raw.orders', causes: [], members: ['a'] } },
+          ...GRAPH.entities.slice(1),
+        ],
+      },
+    ],
+    [
       'a marked dependency',
       {
         ...GRAPH,

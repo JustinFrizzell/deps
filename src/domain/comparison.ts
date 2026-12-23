@@ -26,10 +26,50 @@ export interface Comparison {
   changed: ChangedEntity[]
   /** The total number of Changes, which is not the number of changed entities. */
   changeCount: number
+  /**
+   * Every Affected entity, in the order of `graph`, with its causes: the changed entities that reach
+   * it without passing through another changed entity, in the order of `changed`.
+   */
+  affected: ReadonlyMap<string, readonly string[]>
 }
 
 /** Unambiguous for any names. */
 const keyOf = ({ upstream, downstream }: Dependency) => JSON.stringify([upstream, downstream])
+
+/**
+ * Follows both versions at once. That finds the same entities as following each one separately: past
+ * the last changed entity on any path, every Dependency is unchanged, so it is in both versions.
+ */
+function affectedBy(changed: readonly ChangedEntity[], graph: Graph): Comparison['affected'] {
+  const next = new Map<string, string[]>()
+  for (const { upstream, downstream } of graph.dependencies) {
+    const list = next.get(upstream)
+    if (list) list.push(downstream)
+    else next.set(upstream, [downstream])
+  }
+  const changedNames = new Set(changed.map((c) => c.name))
+  const causes = new Map<string, string[]>()
+  for (const { name: cause } of changed) {
+    const seen = new Set<string>()
+    const queue = [cause]
+    for (let name = queue.pop(); name !== undefined; name = queue.pop()) {
+      for (const child of next.get(name) ?? []) {
+        if (changedNames.has(child) || seen.has(child)) continue
+        seen.add(child)
+        queue.push(child)
+        const list = causes.get(child)
+        if (list) list.push(cause)
+        else causes.set(child, [cause])
+      }
+    }
+  }
+  return new Map(
+    graph.entities.flatMap(({ name }) => {
+      const list = causes.get(name)
+      return list ? [[name, list] as const] : []
+    }),
+  )
+}
 
 /** Works out the Changes between two versions of a Document, neither with Validation errors. */
 export function compare(before: ComparedVersion, after: ComparedVersion): Comparison {
@@ -70,30 +110,14 @@ export function compare(before: ComparedVersion, after: ComparedVersion): Compar
     return { ...entity, mark }
   })
 
+  const graph = { entities, dependencies }
   return {
     before,
     after,
-    graph: { entities, dependencies },
+    graph,
     changed,
     changeCount: changed.reduce((total, { changes }) => total + changes.length, 0),
-  }
-}
-
-/**
- * The graph a Comparison draws: the changed entities, the unchanged ends of changed Dependencies
- * (muted), and every Dependency between those.
- */
-export function condensedGraph({ graph }: Comparison): Graph {
-  const changed = new Set(graph.entities.filter((e) => e.mark).map((e) => e.name))
-  const drawn = new Set(changed)
-  for (const { upstream, mark } of graph.dependencies) if (mark) drawn.add(upstream)
-  return {
-    entities: graph.entities
-      .filter((e) => drawn.has(e.name))
-      .map((e) => (changed.has(e.name) ? e : { ...e, muted: true as const })),
-    dependencies: graph.dependencies.filter(
-      (d) => drawn.has(d.upstream) && drawn.has(d.downstream),
-    ),
+    affected: affectedBy(changed, graph),
   }
 }
 

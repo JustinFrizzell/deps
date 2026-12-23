@@ -61,3 +61,21 @@ describe('listEntitiesByDisplayName', () => {
     ])
   })
 })
+
+describe('with a collapsed group of Affected entities', () => {
+  const group = { id: ' Affected by ["b.changed"]', causes: ['b.changed'], members: ['z.x', 'a.y'] }
+  const graph = {
+    entities: [{ name: 'b.changed' }, { name: group.id, group }],
+    dependencies: [{ upstream: 'b.changed', downstream: group.id }],
+  }
+
+  it('finds the entities inside it, and never the group itself', () => {
+    expect(matchEntities(graph, 'A')).toEqual(['b.changed', 'a.y'])
+    expect(listEntitiesByDisplayName(graph)).toEqual(['b.changed', 'z.x', 'a.y'])
+  })
+
+  it('highlights the group as a match', () => {
+    const { matched } = highlightFor(graph, { selectedId: null, traceMode: null, searchQuery: 'y' })
+    expect(matched).toEqual(new Set([group.id]))
+  })
+})

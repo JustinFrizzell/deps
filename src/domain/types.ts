@@ -18,9 +18,20 @@ export interface Document {
 /** How a Comparison marks what changed. An entity that only gained or lost something is altered. */
 export type Mark = 'added' | 'removed' | 'altered'
 
-/** An entity as drawn on the graph. */
+/** Affected entities in a Comparison that have the same causes. */
+export interface AffectedGroup {
+  /** Never the name of an entity. Depends only on the causes. */
+  id: string
+  /** The changed entities that reach the members without passing through another changed one. */
+  causes: string[]
+  members: string[]
+}
+
+/** An entity as drawn on the graph, or a collapsed group of Affected ones. */
 export interface GraphEntity {
   name: string
+  /** Set on a collapsed group, whose `name` is the group's id. */
+  group?: AffectedGroup
   description?: string
   /** Set on an Undocumented entity: named only as a dependency, with no entry in `entities`. */
   undocumented?: true
