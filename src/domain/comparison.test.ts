@@ -218,6 +218,168 @@ describe('compare', () => {
 const groups = (comparison: Comparison) =>
   affectedGroups(comparison).map(({ causes, members }) => [causes, members])
 
+describe('likely renames', () => {
+  const renamed = (name: string, from: string) => ({
+    name,
+    mark: 'altered',
+    changes: [{ type: 'renamed', from }],
+  })
+
+  it('are one Change of an entity with the same dependencies and dependents as a removed one', () => {
+    const comparison = compareEntities(
+      { a: [], b: [], old: ['a', 'b'], c: ['old', 'a'], end: ['c'] },
+      { a: [], b: [], new: ['b', 'a'], c: ['a', 'new'], end: ['c'] },
+    )
+
+    // `c` only updated the name, so it has no Change.
+    expect(comparison.changed).toEqual([renamed('new', 'old')])
+    expect(comparison.changeCount).toBe(1)
+    expect(comparison.affected.size).toBe(0)
+    expect(entitiesOf(condensedGraph(comparison))).toEqual({ new: 'altered' })
+    expect(dependencies(comparison.graph)).toMatchObject({ 'new->c': 'unmarked' })
+  })
+
+  const changesOf = ({ changed }: Comparison) =>
+    Object.fromEntries(
+      changed.map(({ name, mark, changes }) => [
+        name,
+        [mark, ...changes.map((c) => (c.type === 'renamed' ? `from ${c.from}` : c.type))].join(),
+      ]),
+    )
+  /** The new names in a Comparison, each with the old one. */
+  const renames = ({ changed }: Comparison) =>
+    changed.flatMap(({ name, changes }) =>
+      changes.flatMap((c) => (c.type === 'renamed' ? [`${c.from}=>${name}`] : [])),
+    )
+
+  it('match an entity that has only dependencies or only dependents', () => {
+    expect(
+      renames(
+        compareEntities({ top: [], a: ['top'], end: ['a'] }, { up: [], a: ['up'], stop: ['a'] }),
+      ),
+    ).toEqual(['top=>up', 'end=>stop'])
+  })
+
+  it('are found for several entities at once, including ones that depend on each other', () => {
+    const comparison = compareEntities(
+      { a: [], old1: ['a'], old2: ['old1'], old3: ['old2', 'a'], z: ['old3'], x: [], w: ['x'] },
+      { a: [], new1: ['a'], new2: ['new1'], new3: ['new2', 'a'], z: ['new3'], v: [], w: ['v'] },
+    )
+
+    expect(renames(comparison)).toEqual(['old1=>new1', 'old2=>new2', 'old3=>new3', 'x=>v'])
+    expect(comparison.changeCount).toBe(4)
+    expect(comparison.affected.size).toBe(0)
+  })
+
+  it('are never found for entities with no links', () => {
+    expect(changesOf(compareEntities({ a: [], old: [] }, { a: [], new: [] }))).toEqual({
+      new: 'added,entity',
+      old: 'removed,entity',
+    })
+  })
+
+  it('are never found for entities that only link to each other', () => {
+    expect(
+      renames(compareEntities({ old1: [], old2: ['old1'] }, { new1: [], new2: ['new1'] })),
+    ).toEqual([])
+  })
+
+  it('are never found when more than one entity could match', () => {
+    const one = { a: [], p: ['a'] }
+    const two = { a: [], q: ['a'], r: ['a'] }
+    expect(renames(compareEntities(one, two))).toEqual([])
+    expect(renames(compareEntities(two, one))).toEqual([])
+    expect(renames(compareEntities({ ...two }, { a: [], s: ['a'], t: ['a'] }))).toEqual([])
+  })
+
+  it('are not found next to an entity that has no match itself', () => {
+    // `p` or `q` could be `r`, so `old` and `new` don't certainly have the same dependencies.
+    expect(
+      renames(
+        compareEntities(
+          { a: [], p: ['a'], q: ['a'], old: ['p', 'q', 'a'], end: ['old'] },
+          { a: [], r: ['a'], s: ['a'], new: ['r', 's', 'a'], end: ['new'] },
+        ),
+      ),
+    ).toEqual([])
+  })
+
+  it('are not found for an entity that also gained or lost a Dependency', () => {
+    const base = { a: [], b: [], end: [] }
+    const one = { ...base, old: ['a'], end: ['old'] }
+    const two = { ...base, new: ['a', 'b'], end: ['new'] }
+    expect(changesOf(compareEntities(one, two))).toEqual({
+      new: 'added,entity,dependency,dependency',
+      end: 'altered,dependency,dependency',
+      old: 'removed,entity,dependency',
+    })
+    expect(renames(compareEntities(two, one))).toEqual([])
+  })
+
+  it('are not found for an entity that gained or lost a dependent', () => {
+    const base = { a: [], c: [] }
+    const one = { ...base, old: ['a'], b: ['old'] }
+    const two = { ...base, new: ['a'], b: ['new'], c: ['new'] }
+    expect(renames(compareEntities(one, two))).toEqual([])
+    expect(renames(compareEntities(two, one))).toEqual([])
+  })
+
+  it('are only found between documented entities', () => {
+    expect(renames(compareEntities({ a: ['old'] }, { new: [], a: ['new'] }))).toEqual([])
+    expect(renames(compareEntities({ old: [], a: ['old'] }, { a: ['new'] }))).toEqual([])
+    // Still named as a dependency, so it isn't removed.
+    expect(
+      renames(
+        compareEntities({ old: [], a: ['old'], b: ['old'] }, { new: [], a: ['new'], b: ['old'] }),
+      ),
+    ).toEqual([])
+  })
+
+  it('leave the other Changes of dependents', () => {
+    const comparison = compareEntities(
+      { a: [], up: [], old: ['a'], c: ['old'] },
+      { a: [], up: [], new: ['a'], c: ['new', 'up'] },
+    )
+    expect(changesOf(comparison)).toEqual({ new: 'altered,from old', c: 'altered,dependency' })
+  })
+
+  const entries = (name: string, extra: object) =>
+    JSON.stringify({
+      entities: [
+        { name, dependencies: [], ...extra },
+        { name: 'b', dependencies: [name] },
+        { name: 'c', dependencies: ['b'] },
+      ],
+    })
+
+  it('come with the altered description and properties, which still make others Affected', () => {
+    const comparison = compareTexts(
+      entries('old', { description: 'Old', owner: 'Ann', kept: 1 }),
+      entries('new', { description: 'New', owner: 'Bo', kept: 1 }),
+    )
+    expect(comparison.changed).toEqual([
+      {
+        name: 'new',
+        mark: 'altered',
+        changes: [
+          { type: 'renamed', from: 'old' },
+          { type: 'description', before: 'Old', after: 'New' },
+          { type: 'properties', properties: [{ key: 'owner', before: 'Ann', after: 'Bo' }] },
+        ],
+      },
+    ])
+    expect([...comparison.affected.keys()]).toEqual(['b', 'c'])
+  })
+
+  it('stay with Structure only, and make nothing Affected', () => {
+    const shown = structureOnly(
+      compareTexts(entries('old', { owner: 'Ann' }), entries('new', { owner: 'Bo' })),
+    )
+    expect(shown.changed).toEqual([renamed('new', 'old')])
+    expect(shown.affected.size).toBe(0)
+  })
+})
+
 describe('Affected entities', () => {
   const affected = (before: Entities, after: Entities) =>
     [...compareEntities(before, after).affected.keys()].sort()
@@ -350,7 +512,7 @@ describe('structureOnly', () => {
   })
 
   it('keeps every added and removed entity and Dependency', () => {
-    const comparison = compareEntities({ a: [], b: ['a'] }, { a: [], c: ['a'] })
+    const comparison = compareEntities({ a: [], b: ['a'] }, { a: [], c: ['a'], d: ['a'] })
 
     expect(structureOnly(comparison)).toEqual(comparison)
   })

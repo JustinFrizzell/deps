@@ -5,12 +5,15 @@ import type { Graph } from './types'
 /**
  * The names of the entities whose full name contains the query, ignoring case and surrounding
  * whitespace, in graph order (documented entities, then Undocumented ones, then those inside
- * collapsed groups). A blank query matches nothing.
+ * collapsed groups). A Likely renamed entity also matches by its old name. A blank query matches nothing.
  */
 export function matchEntities(graph: Graph, query: string): string[] {
   const needle = query.trim().toLowerCase()
   if (needle === '') return []
-  return entityNames(graph).filter((name) => name.toLowerCase().includes(needle))
+  const oldNames = new Map(graph.entities.map((e) => [e.name, e.renamedFrom]))
+  return entityNames(graph).filter((name) =>
+    [name, oldNames.get(name)].some((text) => text?.toLowerCase().includes(needle)),
+  )
 }
 
 /**

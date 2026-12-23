@@ -92,9 +92,8 @@ export function comparisonGraph(
   state: Pick<ComparisonSlice, 'structureOnly' | 'fullGraph' | 'expandedGroups'>,
 ): Graph {
   const shown = selectShownComparison(state)
-  return shown === null || state.fullGraph
-    ? after.graph
-    : condensedGraph(shown, state.expandedGroups)
+  if (shown === null) return after.graph
+  return state.fullGraph ? shown.after.graph : condensedGraph(shown, state.expandedGroups)
 }
 
 /** What a Comparison file opens with. Also used by documentSlice. */

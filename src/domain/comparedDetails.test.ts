@@ -88,7 +88,7 @@ describe('comparedDetails', () => {
         fresh: {},
         hub: { dependencies: ['kept', 'fresh'] },
         still: { dependencies: ['kept'] },
-        now: { dependencies: ['hub'] },
+        now: { dependencies: ['hub', 'old'] },
       },
     )
 
@@ -183,6 +183,26 @@ describe('comparedDetails', () => {
       usedBy: [{ name: 'b', mark: 'removed' }],
       downstreamOf: [{ name: 'b', mark: 'altered' }],
     })
+  })
+
+  it('gives a Likely renamed entity both names, and one card', () => {
+    const details = comparing(
+      { a: {}, old: { dependencies: ['a'], owner: 'Ann' }, b: { dependencies: ['old'] } },
+      { a: {}, new: { dependencies: ['a'], owner: 'Bo' }, b: { dependencies: ['new'] } },
+    )
+
+    expect(details('new')).toMatchObject({
+      mark: 'altered',
+      renamedFrom: 'old',
+      changeCount: 2,
+      affects: 1,
+      properties: [['owner', { before: 'Ann', after: 'Bo' }]],
+      dependsOn: [{ name: 'a' }],
+      usedBy: [{ name: 'b' }],
+    })
+    expect(details('b')).toMatchObject({ affected: true, dependsOn: [{ name: 'new' }] })
+    expect(details('b')).not.toHaveProperty('renamedFrom')
+    expect(details('old')).toBeNull()
   })
 
   it('is null for a name that neither version has', () => {

@@ -37,6 +37,8 @@ export interface GraphEntity {
   undocumented?: true
   /** Set on a changed entity in a Comparison. */
   mark?: Mark
+  /** Set on a Likely renamed entity in a Comparison: the name it had. */
+  renamedFrom?: string
   /** Set on an entity a Comparison draws only to show what a changed Dependency joins. */
   muted?: true
 }

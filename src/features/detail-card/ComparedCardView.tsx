@@ -4,6 +4,7 @@ import {
   BookOpen,
   FileText,
   GitBranch,
+  PenLine,
   TableProperties,
   Zap,
 } from 'lucide-react'
@@ -110,7 +111,8 @@ export function ComparedCardView({
   dragging,
   headerProps,
 }: ComparedCardViewProps) {
-  const { documented, description, properties, downstreamOf, dependsOn, usedBy } = details
+  const { renamedFrom, documented, description, properties, downstreamOf, dependsOn, usedBy } =
+    details
   const undocumented = 'value' in documented && !documented.value
   return (
     <>
@@ -136,6 +138,16 @@ export function ComparedCardView({
                 {...namesAndMarks(downstreamOf)}
                 fileExtensions={fileExtensions}
               />
+            </div>
+          </CardSection>
+        )}
+
+        {renamedFrom !== undefined && (
+          <CardSection icon={<PenLine aria-hidden className="size-3" />} label="Likely renamed">
+            <div className="text-xs">
+              <OldAndNew value={{ before: renamedFrom, after: details.name }}>
+                {(name) => name}
+              </OldAndNew>
             </div>
           </CardSection>
         )}

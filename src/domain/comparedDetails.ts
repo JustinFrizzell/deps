@@ -18,6 +18,8 @@ export interface ComparedDetails extends NameParts {
   name: string
   /** Unset when the entity has no Changes. */
   mark?: Mark
+  /** The name it had, if it is Likely renamed. */
+  renamedFrom?: string
   changeCount: number
   affected: boolean
   /** How many Affected entities are Downstream of it, if its Changes affect others at all. */
@@ -43,7 +45,7 @@ const descriptionsIn = ({ before, after }: Extract<Change, { type: 'description'
 })
 
 /** The entity's Change of this type. For the types of which it can only have one. */
-const changeOf = <T extends 'description' | 'documented' | 'properties'>(
+const changeOf = <T extends 'description' | 'documented' | 'properties' | 'renamed'>(
   changes: readonly Change[],
   type: T,
 ) => changes.find((change): change is Extract<Change, { type: T }> => change.type === type)
@@ -81,6 +83,7 @@ export function comparedDetails(
   }
   const upstream = reached('upstream')
 
+  const renamed = changeOf(changes, 'renamed')
   const documented = changeOf(changes, 'documented')
   const compared = <T extends Json>(value: T): ComparedValue<T> => {
     if (!documented) return { value }
@@ -97,6 +100,7 @@ export function comparedDetails(
     name,
     ...displayName(name, fileExtensions),
     ...(entity && { mark: entity.mark }),
+    ...(renamed && { renamedFrom: renamed.from }),
     changeCount: changes.length,
     affected: affected.has(name),
     affects: changes.some(affectsOthers)

@@ -95,6 +95,12 @@ an entity is documented, along with anything they affect, and says how many it h
 see every Change. Altered properties then make Downstream entities Affected; altered descriptions and
 documentation Changes don't.
 
+An entity that is probably just renamed shows as one altered entity rather than one removed and one
+added. Its card says "Likely renamed" and gives both names, and search finds it by either. That needs
+one removed and one added entity, both documented, with exactly the same dependencies and dependents,
+and no other possible match. Entities with no links to an unchanged one, directly or through other
+renames, are never matched. A rename makes nothing Affected.
+
 In a Comparison, the Detail card shows an entity's old and new values together, including those that
 Structure only hides from the graph. It also lists the changed entities that the entity is Downstream
 of.

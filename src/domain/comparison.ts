@@ -1,5 +1,6 @@
 import { deepEqual } from './deepEqual'
 import { extraProperties } from './entityDetails'
+import { likelyRenames, withNewNames } from './likelyRenames'
 import type { Dependency, Entity, Graph, Json, LoadResult, Mark } from './types'
 
 /** One version of the Document in a Comparison. */
@@ -20,6 +21,8 @@ export type Change =
   | { type: 'properties'; properties: PropertyChange[] }
   /** An Undocumented entity became documented, or the reverse. */
   | { type: 'documented'; documented: boolean }
+  /** The entity is Likely renamed. */
+  | { type: 'renamed'; from: string }
 
 /** An entity with at least one Change. A Dependency's Change belongs to its downstream end. */
 export interface ChangedEntity {
@@ -29,7 +32,9 @@ export interface ChangedEntity {
 }
 
 export interface Comparison {
+  /** With Likely renamed entities under their new names. */
   before: ComparedVersion
+  /** With each Likely renamed entity's old name on its graph, but no marks. */
   after: ComparedVersion
   /**
    * Both versions together, so removed items can be drawn, with every changed item marked. A
@@ -50,11 +55,12 @@ export interface Comparison {
 /** Unambiguous for any names. */
 const keyOf = ({ upstream, downstream }: Dependency) => JSON.stringify([upstream, downstream])
 
-const isStructural = ({ type }: Change) => type === 'entity' || type === 'dependency'
+const isStructural = ({ type }: Change) =>
+  type === 'entity' || type === 'dependency' || type === 'renamed'
 
 /** Whether a Change makes the entities Downstream of it Affected. */
-export const affectsOthers = (change: Change) =>
-  isStructural(change) || change.type === 'properties'
+export const affectsOthers = ({ type }: Change) =>
+  type === 'entity' || type === 'dependency' || type === 'properties'
 
 /**
  * Follows both versions at once. That finds the same entities as following each one separately: past
@@ -149,7 +155,21 @@ function comparisonOf(
 }
 
 /** Works out the Changes between two versions of a Document, neither with Validation errors. */
-export function compare(before: ComparedVersion, after: ComparedVersion): Comparison {
+export function compare(original: ComparedVersion, latest: ComparedVersion): Comparison {
+  const renames = likelyRenames(original.graph, latest.graph)
+  const before = withNewNames(original, renames)
+  const oldNames = new Map([...renames].map(([from, to]) => [to, from]))
+  const after = {
+    document: latest.document,
+    graph: {
+      ...latest.graph,
+      entities: latest.graph.entities.map((entity) => {
+        const renamedFrom = oldNames.get(entity.name)
+        return renamedFrom === undefined ? entity : { ...entity, renamedFrom }
+      }),
+    },
+  }
+
   const beforeNames = new Set(before.graph.entities.map((e) => e.name))
   const afterNames = new Set(after.graph.entities.map((e) => e.name))
   const beforeKeys = new Set(before.graph.dependencies.map(keyOf))
@@ -182,7 +202,9 @@ export function compare(before: ComparedVersion, after: ComparedVersion): Compar
     let mark: Mark = 'altered'
     if (!beforeNames.has(name)) mark = 'added'
     else if (!afterNames.has(name)) mark = 'removed'
-    const changes = [
+    const renamedFrom = oldNames.get(name)
+    const changes: Change[] = [
+      ...(renamedFrom === undefined ? [] : [{ type: 'renamed' as const, from: renamedFrom }]),
       ...(mark === 'altered'
         ? entryChanges(beforeEntries.get(name), afterEntries.get(name))
         : [{ type: 'entity' as const, mark }]),

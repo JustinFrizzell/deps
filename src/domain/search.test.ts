@@ -31,6 +31,19 @@ describe('matchEntities', () => {
     expect(matchEntities(graph, '  customers ')).toEqual(['stg.customers'])
   })
 
+  it('finds a Likely renamed entity by either name', () => {
+    const renamed: Graph = {
+      entities: [{ name: 'stg.new', renamedFrom: 'raw.old' }, { name: 'stg.other' }],
+      dependencies: [],
+    }
+    expect(matchEntities(renamed, 'RAW.old')).toEqual(['stg.new'])
+    expect(matchEntities(renamed, 'stg.new')).toEqual(['stg.new'])
+    expect(matchEntities(renamed, 'stg')).toEqual(['stg.new', 'stg.other'])
+    expect([
+      ...highlightFor(renamed, { selectedId: null, traceMode: null, searchQuery: 'old' }).matched,
+    ]).toEqual(['stg.new'])
+  })
+
   it('a blank query matches nothing', () => {
     expect(matchEntities(graph, '')).toEqual([])
     expect(matchEntities(graph, '   ')).toEqual([])
