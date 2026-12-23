@@ -1,14 +1,15 @@
 import { useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { comparedDetails, entityDetails } from '@/domain'
+import { comparedDetails, entityDetails, groupDetails } from '@/domain'
 import { cn } from '@/lib/utils'
-import { selectCanEditDocument, useAppStore } from '@/store'
+import { selectCanEditDocument, selectShownComparison, useAppStore } from '@/store'
 import { ComparedCardView } from './ComparedCardView'
 import { DetailCardEditor } from './DetailCardEditor'
 import { DetailCardView } from './DetailCardView'
+import { GroupCardView } from './GroupCardView'
 import { useDraggableCard } from './useDraggableCard'
 
-/** The floating card with the last hovered entity's details; draggable via its header. */
+/** The floating card about the last hovered entity or group; draggable via its header. */
 export function DetailCard() {
   const hoveredId = useAppStore((s) => s.hoveredId)
   const visible = useAppStore((s) => s.card.visible)
@@ -16,6 +17,7 @@ export function DetailCard() {
   const document = useAppStore((s) => s.document)
   const graph = useAppStore((s) => s.graph)
   const comparison = useAppStore((s) => s.comparison)
+  const shown = useAppStore(selectShownComparison)
   const readOnly = useAppStore((s) => s.isComparisonFile)
   const canEdit = useAppStore(selectCanEditDocument)
   const fileExtensions = useAppStore(useShallow((s) => s.settings.fileExtensions))
@@ -23,7 +25,6 @@ export function DetailCard() {
   const startEditEntity = useAppStore((s) => s.startEditEntity)
 
   const cardRef = useRef<HTMLElement | null>(null)
-  const { dragging, style, headerProps } = useDraggableCard(cardRef)
 
   const details = useMemo(
     () =>
@@ -40,7 +41,14 @@ export function DetailCard() {
     [comparison, hoveredId, fileExtensions],
   )
 
-  if (!visible || (cardEdit === null && !details && !compared)) return null
+  // From the Comparison rather than the graph, so that the card stays once the group is expanded.
+  const group = useMemo(
+    () => (shown && hoveredId !== null ? groupDetails(shown, hoveredId) : null),
+    [shown, hoveredId],
+  )
+  const { dragging, style, headerProps } = useDraggableCard(cardRef)
+
+  if (!visible || (cardEdit === null && !details && !compared && !group)) return null
 
   const editKey =
     cardEdit === null ? null : cardEdit.mode === 'create' ? '__create__' : `edit:${cardEdit.name}`
@@ -49,9 +57,9 @@ export function DetailCard() {
     <aside
       ref={cardRef}
       style={style}
-      aria-label="Entity details"
+      aria-label={group ? 'Affected entities' : 'Entity details'}
       className={cn(
-        'fixed z-20 flex w-88 flex-col overflow-hidden rounded-2xl border bg-background/95 text-sm shadow-xl backdrop-blur-md select-text',
+        'fixed z-20 flex w-88 max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border bg-background/95 text-sm shadow-xl backdrop-blur-md select-text',
         dragging && 'ring-2 ring-ring/40 select-none',
       )}
     >
@@ -64,6 +72,14 @@ export function DetailCard() {
           details={details}
           fileExtensions={fileExtensions}
           colourRules={colourRules}
+          dragging={dragging}
+          headerProps={headerProps}
+        />
+      ) : group ? (
+        <GroupCardView
+          key={hoveredId}
+          details={group}
+          fileExtensions={fileExtensions}
           dragging={dragging}
           headerProps={headerProps}
         />

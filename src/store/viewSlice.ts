@@ -12,6 +12,14 @@ export type { TraceMode }
 
 export type CardEditState = { mode: 'edit'; name: string } | { mode: 'create' } | null
 
+/** In window pixels. */
+export interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 export interface ViewSlice {
   /** The Selected entity: the one the user last clicked. Trace modes act on it. */
   selectedId: string | null
@@ -20,8 +28,13 @@ export interface ViewSlice {
   /** Entity names kept on the canvas in Focus, or null when showing the full graph. */
   focusedIds: readonly string[] | null
   searchQuery: string
-  /** The entity the detail card shows: the last one hovered while the card was unlocked. */
+  /** The entity or group the card shows: the last one hovered while the card was unlocked. */
   hoveredId: string | null
+  /**
+   * Where the group that the card shows is, for the card to keep clear of. It is only kept up to date
+   * while the pointer is on the group. Null when the card is in its usual place.
+   */
+  hoveredGroup: { box: Box; underPointer: boolean } | null
   /** Hidden until the first hover; a locked card ignores hovers. */
   card: { locked: boolean; visible: boolean }
   /** Active edit/create state inside the detail card; freezes hover while non-null. */
@@ -40,8 +53,17 @@ export interface ViewSlice {
   focus(ids: readonly string[]): void
   /** Returns to the full graph while keeping the current selection and trace mode. */
   exitFocus(): void
-  /** Shows the entity on the detail card, unless the card is locked or being edited. */
-  hover(id: string): void
+  /**
+   * Shows the entity on the detail card, unless the card is locked or being edited. A collapsed group
+   * comes with its box, so that the card doesn't cover it.
+   */
+  hover(id: string, groupBox?: Box): void
+  /** Updates the box of the group under the pointer, if the card is showing it. */
+  moveHoveredGroup(box: Box): void
+  /** The pointer has left the group. The card stays where it is, so that it can be reached. */
+  leaveGroup(): void
+  /** Returns the card to its usual place, from beside a group. */
+  releaseCard(): void
   setCardLocked(locked: boolean): void
   /** Opens the detail card on the given entity in edit mode. */
   startEditEntity(name: string): void
@@ -95,6 +117,7 @@ export const INITIAL_VIEW = {
   focusedIds: null,
   searchQuery: '',
   hoveredId: null,
+  hoveredGroup: null,
   card: { locked: false, visible: false },
   cardEdit: null,
   deleteTarget: null,
@@ -116,12 +139,25 @@ export const createViewSlice: StateCreator<AppState, [], [], ViewSlice> = (set) 
         : { focusedIds: [...ids], selectedId: null, traceMode: null }
     }),
   exitFocus: () => set({ focusedIds: null }),
-  hover: (hoveredId) =>
+  hover: (hoveredId, groupBox) =>
     set((state) =>
       state.card.locked || state.cardEdit !== null
         ? {}
-        : { hoveredId, card: { locked: false, visible: true } },
+        : {
+            hoveredId,
+            hoveredGroup: groupBox ? { box: groupBox, underPointer: true } : null,
+            card: { locked: false, visible: true },
+          },
     ),
+  moveHoveredGroup: (box) =>
+    set(({ hoveredGroup, card }) =>
+      hoveredGroup?.underPointer && !card.locked ? { hoveredGroup: { ...hoveredGroup, box } } : {},
+    ),
+  leaveGroup: () =>
+    set(({ hoveredGroup }) =>
+      hoveredGroup ? { hoveredGroup: { ...hoveredGroup, underPointer: false } } : {},
+    ),
+  releaseCard: () => set({ hoveredGroup: null }),
   setCardLocked: (locked) => set((state) => ({ card: { ...state.card, locked } })),
   startEditEntity: (name) =>
     set((state) => ({

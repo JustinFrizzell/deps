@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { shallow } from 'zustand/shallow'
 import { useShallow } from 'zustand/react/shallow'
 import { drawsSame, visibleGraph, type Graph } from '@/domain'
-import { selectResolvedTheme, useAppStore } from '@/store'
+import { selectResolvedTheme, useAppStore, type Box } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
 import { nodeAppearance, nodeCard, toElements, type NodeCard } from './elements'
@@ -47,6 +47,12 @@ function centreNode(cy: Core, id: string): boolean {
   if (node.empty()) return false
   cy.animate({ center: { eles: node }, duration: 300 })
   return true
+}
+
+/** Where the group's node is in the window, which the canvas fills. */
+function groupBox(cy: Core, id: string): Box {
+  const { x1, y1, w, h } = cy.$id(id).renderedBoundingBox()
+  return { x: x1, y: y1, width: w, height: h }
 }
 
 /** Highlights the drawn graph, from the store's current selection, trace and search. */
@@ -182,7 +188,8 @@ export function useCytoscape(
     const uninstallTestHandle = installTestHandle(cy, () =>
       isDrawn(drawnNow.current, wantedLayout()),
     )
-    const { select, clearSelection, hover, expandGroup } = useAppStore.getState()
+    const { select, clearSelection, hover, moveHoveredGroup, leaveGroup, expandGroup } =
+      useAppStore.getState()
     const isGroup = (id: string) => cy.$id(id).data('members') !== undefined
     const ifWanted = (act: (id: string) => void) => (event: { target: { id(): string } }) => {
       const id = event.target.id()
@@ -196,10 +203,17 @@ export function useCytoscape(
     cy.on(
       'mouseover',
       'node',
-      ifWanted((id) => {
-        if (!isGroup(id)) hover(id)
-      }),
+      ifWanted((id) => hover(id, isGroup(id) ? groupBox(cy, id) : undefined)),
     )
+    cy.on('mouseout', 'node', leaveGroup)
+    // Zooming, or dragging the group itself, can take it under its card.
+    const followGroup = () => {
+      const { hoveredId, hoveredGroup } = useAppStore.getState()
+      if (hoveredId === null || !hoveredGroup?.underPointer) return
+      if (cy.$id(hoveredId).nonempty()) moveHoveredGroup(groupBox(cy, hoveredId))
+    }
+    cy.on('viewport', followGroup)
+    cy.on('drag', 'node', followGroup)
     cy.on('tap', (event) => {
       if (event.target === cy) clearSelection()
     })
@@ -213,6 +227,9 @@ export function useCytoscape(
     return () => {
       cy.removeListener('tap')
       cy.removeListener('mouseover')
+      cy.removeListener('mouseout')
+      cy.removeListener('viewport', followGroup)
+      cy.removeListener('drag')
       cy.removeListener('cxttapstart')
       cy.removeListener('cxttap')
       unregisterController()
@@ -274,6 +291,8 @@ export function useCytoscape(
         // In the same batch, so each element is styled once.
         highlightDrawn(cy, next)
       })
+      // Removed nodes report no mouseout.
+      useAppStore.getState().leaveGroup()
       fitView(cy, false)
       centrePending()
       drawnNow.current = next

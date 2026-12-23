@@ -90,6 +90,9 @@ Entities Downstream of a Change are Affected. They collapse into groups such as 
 each set of changed entities that causes them. Click a group to expand it, or find an entity inside it
 with search. Links that a longer path already implies are left out.
 
+Hover a group to see what it reaches. Its card names the changed entities that cause it, then lists the
+final entities, such as dashboards, which nothing else depends on. Those in between are folded away.
+
 **Structure only** is on by default. It hides Changes to descriptions, other properties, and whether
 an entity is documented, along with anything they affect, and says how many it hides. Turn it off to
 see every Change. Altered properties then make Downstream entities Affected; altered descriptions and

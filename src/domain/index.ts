@@ -23,6 +23,7 @@ export {
   type MarkedName,
 } from './comparedDetails'
 export { affectedGroups, condensedGraph } from './condensedGraph'
+export { groupDetails, type GroupDetails } from './groupDetails'
 export { entityDetails, type EntityDetails } from './entityDetails'
 export {
   createEntityDraft,
