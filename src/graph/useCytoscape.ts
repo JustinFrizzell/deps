@@ -5,13 +5,21 @@ import { drawsSame, visibleGraph, type Graph } from '@/domain'
 import { selectResolvedTheme, useAppStore, type Box } from '@/store'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
-import { nodeAppearance, nodeCard, toElements, type NodeCard } from './elements'
+import {
+  nodeAppearance,
+  nodeCard,
+  symbolId,
+  toElements,
+  type EdgeData,
+  type NodeCard,
+} from './elements'
 import { exportGraphPng, getExportBounds } from './exportPng'
 import { applyHighlight, highlightFor } from './highlight'
 import { installTestHandle } from './installTestHandle'
 import { isLargeLayout, type Positions } from './dagreLayout'
 import { layout } from './layout'
 import { buildStylesheet } from './stylesheet'
+import { placeSymbols } from './symbols'
 import { readThemeTokens } from './themeTokens'
 
 const FIT_PADDING = 80
@@ -214,6 +222,21 @@ export function useCytoscape(
     }
     cy.on('viewport', followGroup)
     cy.on('drag', 'node', followGroup)
+    // Where a changed Dependency's symbol can be read depends on where the entities are.
+    cy.on('dragfree', 'node', () => {
+      const boxes = new Map(
+        cy.nodes().map((node) => {
+          const { id, width, height } = node.data() as NodeCard
+          return [id, { id, ...node.position(), width, height }]
+        }),
+      )
+      const edges = cy.edges('[!symbolOf]').map((edge) => edge.data() as EdgeData)
+      cy.batch(() =>
+        placeSymbols(edges, boxes).forEach((symbolOffset, id) =>
+          cy.$id(symbolId(id)).data({ symbolOffset }),
+        ),
+      )
+    })
     cy.on('tap', (event) => {
       if (event.target === cy) clearSelection()
     })
@@ -230,6 +253,7 @@ export function useCytoscape(
       cy.removeListener('mouseout')
       cy.removeListener('viewport', followGroup)
       cy.removeListener('drag')
+      cy.removeListener('dragfree')
       cy.removeListener('cxttapstart')
       cy.removeListener('cxttap')
       unregisterController()

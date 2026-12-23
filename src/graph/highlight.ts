@@ -1,6 +1,5 @@
-import type { Highlight } from '@/domain'
+import { dependencyKey, type Highlight } from '@/domain'
 import type { Core } from './cytoscape'
-import { edgeId } from './elements'
 
 export { highlightFor, type Highlight, type HighlightInput } from '@/domain'
 
@@ -10,17 +9,16 @@ export { highlightFor, type Highlight, type HighlightInput } from '@/domain'
  */
 export function applyHighlight(cy: Core, { selectedId, emphasis, traced, matched }: Highlight) {
   const elements = cy.elements()
+  // A symbol looks as its edge does.
+  const idOf = (element: { id(): string; data(name: string): unknown }) =>
+    (element.data('symbolOf') as string | undefined) ?? element.id()
   const setClass = (name: string, wanted: (id: string) => boolean) => {
-    const changed = elements.filter((element) => element.hasClass(name) !== wanted(element.id()))
+    const changed = elements.filter((element) => element.hasClass(name) !== wanted(idOf(element)))
     changed.toggleClass(name)
   }
   const kept =
-    emphasis &&
-    new Set([
-      ...emphasis.entities,
-      ...emphasis.dependencies.map((d) => edgeId(d.upstream, d.downstream)),
-    ])
-  const tracedIds = new Set(traced.map((d) => edgeId(d.upstream, d.downstream)))
+    emphasis && new Set([...emphasis.entities, ...emphasis.dependencies.map(dependencyKey)])
+  const tracedIds = new Set(traced.map(dependencyKey))
   cy.batch(() => {
     setClass('faded', (id) => kept !== null && !kept.has(id))
     setClass('traced', (id) => tracedIds.has(id))

@@ -1,9 +1,7 @@
 import type { StylesheetJson } from './cytoscape'
 import { FONT_FAMILY, NODE } from './elements'
-import { MARK_SYMBOLS } from '@/lib/marks'
+import { MARK_SYMBOLS, MARKS } from '@/lib/marks'
 import type { ThemeTokens } from './themeTokens'
-
-const MARKS = ['added', 'removed', 'altered'] as const
 
 export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
   return [
@@ -105,6 +103,16 @@ export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
           'target-arrow-color': tokens.marks[mark].line,
           // Above unchanged Dependencies that share part of its path.
           'z-index': 1,
+        },
+      },
+      {
+        // The line is that of the edge the symbol is for.
+        selector: `edge[symbol = "${mark}"]`,
+        style: {
+          events: 'no',
+          'line-opacity': 0,
+          'target-arrow-shape': 'none',
+          'z-index': 2,
           color: tokens.marks[mark].line,
           'font-family': FONT_FAMILY,
           'font-size': 20,
@@ -113,15 +121,9 @@ export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
           'text-background-opacity': 1,
           'text-background-padding': '2px',
           'text-background-shape': 'round-rectangle',
+          'source-label': MARK_SYMBOLS[mark],
+          'source-text-offset': 'data(symbolOffset)',
         },
-      },
-      {
-        selector: `edge[mark = "${mark}"][symbolEnd = "source"]`,
-        style: { 'source-label': MARK_SYMBOLS[mark], 'source-text-offset': 20 },
-      },
-      {
-        selector: `edge[mark = "${mark}"][symbolEnd = "target"]`,
-        style: { 'target-label': MARK_SYMBOLS[mark], 'target-text-offset': 20 },
       },
     ]),
     {

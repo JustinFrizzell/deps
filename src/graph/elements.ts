@@ -1,5 +1,6 @@
 import {
   colourFor,
+  dependencyKey,
   displayName,
   type ColourRule,
   type Dependency,
@@ -8,9 +9,10 @@ import {
   type Mark,
   type PaletteColour,
 } from '@/domain'
-import { arcFor, type Box } from './arcs'
+import { arcFor, type NodeBox } from './arcs'
 import type { ElementDefinition } from './cytoscape'
 import type { Positions } from './dagreLayout'
+import { placeSymbols } from './symbols'
 import type { MarkTokens, ThemeTokens } from './themeTokens'
 
 export const FONT_FAMILY = 'Geist Variable, sans-serif'
@@ -177,9 +179,17 @@ export function nodeCard(
   }
 }
 
-/** Unambiguous for any names, including ones that contain `->`. */
-export const edgeId = (upstream: string, downstream: string) =>
-  JSON.stringify([upstream, downstream])
+export interface EdgeData {
+  id: string
+  source: string
+  target: string
+  mark?: Dependency['mark']
+  /** How far the edge is bent, if it is. */
+  arc?: number
+}
+
+/** The id of the element that draws an edge's symbol. An entity's name can't start with a space. */
+export const symbolId = (edgeId: string) => ` symbol of ${edgeId}`
 
 export function toElements(
   graph: Graph,
@@ -188,24 +198,24 @@ export function toElements(
 ): ElementDefinition[] {
   const undocumented = new Set(graph.entities.filter((e) => e.undocumented).map((e) => e.name))
   const muted = new Set(graph.entities.filter((e) => e.muted).map((e) => e.name))
-  const outgoing = new Map<string, number>()
-  const incoming = new Map<string, number>()
-  for (const { upstream, downstream } of graph.dependencies) {
-    outgoing.set(upstream, (outgoing.get(upstream) ?? 0) + 1)
-    incoming.set(downstream, (incoming.get(downstream) ?? 0) + 1)
-  }
-  /**
-   * Edges share their path where they fan out or in, so a mark's symbol goes by the end that the
-   * edge is more likely to have to itself.
-   */
-  const symbolEnd = ({ upstream, downstream }: Dependency) =>
-    incoming.get(downstream)! > outgoing.get(upstream)! ? 'source' : 'target'
-  const boxes = new Map<string, Box>(
+  const boxes = new Map<string, NodeBox>(
     nodes.map((node) => [node.id, { ...node, ...positions[node.id]! }]),
   )
   const boxList = [...boxes.values()]
   // Only a condensed graph has these, so an ordinary graph is drawn as it always was.
   const mayBend = graph.entities.some((e) => e.mark || e.group)
+  const edges = graph.dependencies.map((dependency): EdgeData => {
+    const { upstream, downstream, mark } = dependency
+    const arc = mayBend ? arcFor(boxes.get(upstream)!, boxes.get(downstream)!, boxList) : null
+    return {
+      id: dependencyKey(dependency),
+      source: upstream,
+      target: downstream,
+      ...(mark && { mark }),
+      ...(arc !== null && { arc }),
+    }
+  })
+  const symbols = placeSymbols(edges, boxes)
   return [
     ...nodes.map((data) => ({
       group: 'nodes' as const,
@@ -216,19 +226,19 @@ export function toElements(
         ...(muted.has(data.id) ? ['muted'] : []),
       ],
     })),
-    ...graph.dependencies.map((dependency) => {
-      const { upstream, downstream, mark } = dependency
-      const arcBy = mayBend ? arcFor(boxes.get(upstream)!, boxes.get(downstream)!, boxList) : null
-      return {
+    ...edges.map((data) => ({ group: 'edges' as const, data })),
+    // Edges of their own, so that they are drawn over every line. A line can't cover them then.
+    ...edges
+      .filter(({ mark }) => mark)
+      .map(({ id, mark, ...edge }) => ({
         group: 'edges' as const,
         data: {
-          id: edgeId(upstream, downstream),
-          source: upstream,
-          target: downstream,
-          ...(mark && { mark, symbolEnd: arcBy === null ? symbolEnd(dependency) : 'source' }),
-          ...(arcBy !== null && { arc: arcBy }),
+          ...edge,
+          id: symbolId(id),
+          symbolOf: id,
+          symbol: mark,
+          symbolOffset: symbols.get(id)!,
         },
-      }
-    }),
+      })),
   ]
 }

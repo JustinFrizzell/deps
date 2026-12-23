@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { arcFor, type Box } from './arcs'
+import { arcFor, type NodeBox } from './arcs'
 
-const box = (id: string, x: number, y: number): Box => ({ id, x, y, width: 200, height: 50 })
+const box = (id: string, x: number, y: number): NodeBox => ({ id, x, y, width: 200, height: 50 })
 const left = box('left', 0, 0)
 const right = box('right', 600, 0)
 

@@ -1,6 +1,7 @@
 // Test-only handle for reading graph state from Playwright. Exposed as `window.__deps` only when
 // `window.__DEPS_TEST__` is set before the app loads (see e2e/support/fixtures.ts).
 // Keep this file free of runtime imports: e2e code imports its types.
+import type { Dependency, Mark } from '../domain/types'
 
 export interface Point {
   x: number
@@ -20,7 +21,7 @@ export interface NodeSnapshot {
   /** The Palette colour from the Colour rules, or null. */
   colour: string | null
   /** What a Comparison says happened to the entity, or null. */
-  mark: 'added' | 'removed' | 'altered' | null
+  mark: Mark | null
   /** Whether a Comparison draws the entity only as the unchanged end of a changed Dependency. */
   muted: boolean
   /** The entities in a collapsed group of Affected ones, or null for an entity. */
@@ -41,7 +42,7 @@ export interface EdgeSnapshot {
   target: string
   classes: string[]
   /** What a Comparison says happened to the Dependency, or null. */
-  mark: 'added' | 'removed' | null
+  mark: NonNullable<Dependency['mark']> | null
   /** The text drawn on the edge: a mark's symbol, or empty. */
   label: string
   width: number
