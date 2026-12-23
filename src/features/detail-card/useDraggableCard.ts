@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -8,11 +9,16 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react'
+import { useAppStore } from '@/store'
+import {
+  DEFAULT_BOTTOM_MARGIN,
+  DEFAULT_RIGHT,
+  DEFAULT_TOP,
+  placeClearOf,
+  VIEWPORT_MARGIN,
+  type Size,
+} from './cardPlacement'
 
-const VIEWPORT_MARGIN = 12
-const DEFAULT_TOP = 80
-const DEFAULT_RIGHT = 72
-const DEFAULT_BOTTOM_MARGIN = 24
 const MIN_CARD_HEIGHT = 180
 const FALLBACK_CARD_WIDTH = 352
 
@@ -30,14 +36,33 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
 
 /**
  * Manages dragging a floating card by its header, clamping it inside the viewport on drag and
- * resize, keeping the header anchored when content grows, and resetting on double-click.
+ * resize, keeping the header anchored when content grows, and resetting on double-click. A group's card moves out of the way of its group.
  */
 export function useDraggableCard(cardRef: RefObject<HTMLElement | null>) {
   const [position, setPosition] = useState<Position | null>(null)
   const [dragging, setDragging] = useState(false)
-  const [viewportHeight, setViewportHeight] = useState(() =>
-    typeof window === 'undefined' ? 800 : window.innerHeight,
-  )
+  /** Whether the press on the header has moved the card yet. */
+  const [moving, setMoving] = useState(false)
+  const [viewport, setViewport] = useState<Size>(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }))
+  /** The card's size without a maximum height, measured when the group it keeps clear of moves. */
+  const [cardSize, setCardSize] = useState<Size | null>(null)
+  const hoveredGroup = useAppStore((s) => s.hoveredGroup)
+  const locked = useAppStore((s) => s.card.locked)
+  const releaseCard = useAppStore((s) => s.releaseCard)
+
+  const groupBox = hoveredGroup?.box
+  useLayoutEffect(() => {
+    const card = cardRef.current
+    if (!groupBox || !card) return
+    const { maxHeight } = card.style
+    card.style.maxHeight = 'none'
+    const { width, height } = card.getBoundingClientRect()
+    card.style.maxHeight = maxHeight
+    setCardSize({ width, height })
+  }, [cardRef, groupBox])
 
   const dragOffset = useRef<{ dx: number; dy: number } | null>(null)
 
@@ -52,7 +77,7 @@ export function useDraggableCard(cardRef: RefObject<HTMLElement | null>) {
 
   useEffect(() => {
     const onResize = () => {
-      setViewportHeight(window.innerHeight)
+      setViewport({ width: window.innerWidth, height: window.innerHeight })
       setPosition((prev) => {
         if (!prev) return null
         const width = cardRef.current?.getBoundingClientRect().width || FALLBACK_CARD_WIDTH
@@ -83,6 +108,7 @@ export function useDraggableCard(cardRef: RefObject<HTMLElement | null>) {
     (event: ReactPointerEvent<HTMLElement>) => {
       if (!dragOffset.current) return
       const width = cardRef.current?.getBoundingClientRect().width || FALLBACK_CARD_WIDTH
+      setMoving(true)
       setPosition(
         clampPosition(
           event.clientX - dragOffset.current.dx,
@@ -94,31 +120,47 @@ export function useDraggableCard(cardRef: RefObject<HTMLElement | null>) {
     [cardRef, clampPosition],
   )
 
-  const endDrag = useCallback((event: ReactPointerEvent<HTMLElement>) => {
-    if (!dragOffset.current) return
-    dragOffset.current = null
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-    }
-    setDragging(false)
-  }, [])
-
-  const onDoubleClick = useCallback((event: ReactMouseEvent<HTMLElement>) => {
-    if (isInteractiveTarget(event.target)) return
-    setPosition(null)
-  }, [])
-
-  const style: CSSProperties = position
-    ? {
-        left: position.x,
-        top: position.y,
-        maxHeight: Math.max(MIN_CARD_HEIGHT, viewportHeight - position.y - VIEWPORT_MARGIN),
+  const endDrag = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      if (!dragOffset.current) return
+      dragOffset.current = null
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId)
       }
-    : {
-        top: DEFAULT_TOP,
-        right: DEFAULT_RIGHT,
-        maxHeight: Math.max(MIN_CARD_HEIGHT, viewportHeight - DEFAULT_TOP - DEFAULT_BOTTOM_MARGIN),
-      }
+      setDragging(false)
+      if (moving) releaseCard()
+      setMoving(false)
+    },
+    [moving, releaseCard],
+  )
+
+  const onDoubleClick = useCallback(
+    (event: ReactMouseEvent<HTMLElement>) => {
+      if (isInteractiveTarget(event.target)) return
+      setPosition(null)
+      releaseCard()
+    },
+    [releaseCard],
+  )
+
+  const top = position?.y ?? DEFAULT_TOP
+  const bottomMargin = position ? VIEWPORT_MARGIN : DEFAULT_BOTTOM_MARGIN
+  const maxHeight = Math.max(MIN_CARD_HEIGHT, viewport.height - top - bottomMargin)
+  // Clear of the canvas controls, unless the window is too narrow for that.
+  const right = Math.max(
+    VIEWPORT_MARGIN,
+    Math.min(DEFAULT_RIGHT, viewport.width - FALLBACK_CARD_WIDTH - VIEWPORT_MARGIN),
+  )
+  let style: CSSProperties = position
+    ? { left: position.x, top, maxHeight }
+    : { top, right, maxHeight }
+  if (hoveredGroup && cardSize && !moving) {
+    const left = position?.x ?? viewport.width - right - cardSize.width
+    const clear = placeClearOf(hoveredGroup.box, { left, top, maxHeight }, cardSize, viewport)
+    // With no room for it, clicks go through the card for as long as the pointer is on the group.
+    style =
+      clear ?? (hoveredGroup.underPointer && !locked ? { ...style, pointerEvents: 'none' } : style)
+  }
 
   return {
     dragging,

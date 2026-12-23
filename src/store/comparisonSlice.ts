@@ -36,7 +36,7 @@ export interface ComparisonSlice {
   fullGraph: boolean
   /**
    * Switches between the two, keeping the expanded groups. Exits Focus, and closes the card if its
-   * entity isn't in the graph. Going back expands the group that the Selected entity is in.
+   * entity isn't in the graph, or its group isn't in the condensed one. Going back expands the group that the Selected entity is in.
    */
   setFullGraph(fullGraph: boolean): void
   /** The ids of the groups of Affected entities that the condensed graph draws as their entities. */
@@ -125,7 +125,10 @@ export const createComparisonSlice: StateCreator<AppState, [], [], ComparisonSli
       fullGraph,
       expandedGroups,
     })
-    const keepCard = hoveredId !== null && entityNames(graph).includes(hoveredId)
+    const inComparison = !fullGraph && shown !== null ? affectedGroups(shown) : []
+    const keepCard =
+      hoveredId !== null &&
+      (entityNames(graph).includes(hoveredId) || inComparison.some(({ id }) => id === hoveredId))
     set({
       fullGraph,
       expandedGroups,
@@ -136,7 +139,7 @@ export const createComparisonSlice: StateCreator<AppState, [], [], ComparisonSli
   },
   expandGroup: (id) => {
     if (injectedComparison === null) return
-    const { graph, structureOnly, fullGraph, focusedIds } = get()
+    const { graph, structureOnly, fullGraph, focusedIds, card } = get()
     const group = graph.entities.find((entity) => entity.name === id)?.group
     if (!group) return
     const expandedGroups = new Set([...get().expandedGroups, id])
@@ -149,6 +152,8 @@ export const createComparisonSlice: StateCreator<AppState, [], [], ComparisonSli
       }),
       focusedIds:
         focusedIds && focusedIds.flatMap((name) => (name === id ? group.members : [name])),
+      // There is no group to keep clear of any more, but a pinned card doesn't move.
+      ...(card.locked ? {} : { hoveredGroup: null }),
     })
   },
   expandGroupOf: (name) => {

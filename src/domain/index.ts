@@ -18,6 +18,7 @@ export {
   type PropertyChange,
 } from './comparison'
 export { affectedGroups, condensedGraph } from './condensedGraph'
+export { groupDetails, type GroupDetails } from './groupDetails'
 export { entityDetails, type EntityDetails } from './entityDetails'
 export {
   createEntityDraft,

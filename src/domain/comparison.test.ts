@@ -3,6 +3,7 @@ import {
   affectedGroups,
   compare,
   condensedGraph,
+  groupDetails,
   latestVersionOf,
   loadDocument,
   structureOnly,
@@ -583,6 +584,49 @@ describe('condensedGraph with groups', () => {
       'b->c',
       'c->d',
     ])
+  })
+})
+
+describe('groupDetails', () => {
+  const detailsOf = (comparison: Comparison, ...members: string[]) => {
+    const group = affectedGroups(comparison).find((g) => g.members.join() === members.join())!
+    return groupDetails(comparison, group.id)
+  }
+
+  it('names the causes with their marks, and the final entities apart from those in between', () => {
+    const before = { up: [], a: [], x: ['a'], report: ['x'], export: ['x'] }
+    const comparison = compareEntities(before, { ...before, a: ['up'] })
+    expect(detailsOf(comparison, 'x', 'report', 'export')).toEqual({
+      causes: [{ name: 'a', mark: 'altered' }],
+      final: ['report', 'export'],
+      between: ['x'],
+    })
+  })
+
+  it('does not count an entity as final when one outside the group depends on it', () => {
+    // `x` leads to the other group, and `y` to a changed entity.
+    const before = { up: [], a: [], b: [], x: ['a'], both: ['x', 'b'], y: ['b'], c: ['y'] }
+    const comparison = compareEntities(before, {
+      ...before,
+      a: ['up'],
+      b: ['up'],
+      c: ['y', 'up'],
+    })
+    expect(detailsOf(comparison, 'x')).toMatchObject({ final: [], between: ['x'] })
+    expect(detailsOf(comparison, 'y')).toMatchObject({ final: [], between: ['y'] })
+    expect(detailsOf(comparison, 'both')).toEqual({
+      causes: [
+        { name: 'a', mark: 'altered' },
+        { name: 'b', mark: 'altered' },
+      ],
+      final: ['both'],
+      between: [],
+    })
+  })
+
+  it('is null for anything that is not a group', () => {
+    const comparison = compareEntities({ a: [], b: ['a'] }, { a: ['up'], b: ['a'] })
+    expect(groupDetails(comparison, 'b')).toBeNull()
   })
 })
 

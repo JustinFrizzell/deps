@@ -9,6 +9,7 @@ export function useSelectAndCentre(): (name: string) => void {
   const select = useAppStore((s) => s.select)
   const expandGroupOf = useAppStore((s) => s.expandGroupOf)
   const exitFocus = useAppStore((s) => s.exitFocus)
+  const releaseCard = useAppStore((s) => s.releaseCard)
   const graph = useGraphController()
   return (name) => {
     // First, because expanding a group in Focus brings its entities into Focus.
@@ -16,6 +17,8 @@ export function useSelectAndCentre(): (name: string) => void {
     const { focusedIds } = useAppStore.getState()
     if (focusedIds !== null && !focusedIds.includes(name)) exitFocus()
     select(name)
+    // Beside a group, it could cover the middle of the window.
+    releaseCard()
     graph.centre(name)
   }
 }

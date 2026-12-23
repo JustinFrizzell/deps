@@ -1,7 +1,10 @@
 import { ExternalLink, TableProperties } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
-import { displayName, entityNames, type Json } from '@/domain'
+import { displayName, entityNames, type Json, type Mark } from '@/domain'
+import { MarkBadge } from '@/features/comparison'
 import { useSelectAndCentre } from '@/features/selection'
+import { MARK_LABELS } from '@/lib/marks'
+import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
 
 function isHttpUrl(value: string): boolean {
@@ -121,10 +124,7 @@ export function PropertiesSection({
   )
 }
 
-/**
- * Direct neighbours as links that select and centre the entity. Those that a Comparison
- * neither draws nor has inside a collapsed group are disabled.
- */
+/** Direct neighbours, as an entity's card lists them. */
 export function EntityLinks({
   icon,
   label,
@@ -136,35 +136,64 @@ export function EntityLinks({
   names: string[]
   fileExtensions: readonly string[]
 }) {
-  const selectAndCentre = useSelectAndCentre()
-  const graph = useAppStore((s) => s.graph)
-  const available = useMemo(() => new Set(entityNames(graph)), [graph])
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
         {icon}
         <span>{label}</span>
       </div>
-      {names.length === 0 ? (
-        <p className="pl-4.5 text-xs text-muted-foreground/70">None</p>
-      ) : (
-        <ul aria-label={label} className="flex flex-wrap gap-1.5 pl-4.5">
-          {names.map((name) => (
-            <li key={name} className="max-w-full">
-              <button
-                type="button"
-                aria-label={name}
-                title={name}
-                disabled={!available.has(name)}
-                onClick={() => selectAndCentre(name)}
-                className="max-w-full truncate rounded-md border bg-background px-2 py-0.5 text-xs transition-colors outline-none enabled:hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:border-dashed disabled:text-muted-foreground"
-              >
-                {displayName(name, fileExtensions).displayName}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="pl-4.5">
+        {names.length === 0 ? (
+          <p className="text-xs text-muted-foreground/70">None</p>
+        ) : (
+          <EntityNames label={label} names={names} fileExtensions={fileExtensions} />
+        )}
+      </div>
     </div>
+  )
+}
+
+/**
+ * Entities as links that select and centre them, with any marks. Those that a Comparison
+ * neither draws nor has inside a collapsed group are disabled.
+ */
+export function EntityNames({
+  label,
+  names,
+  marks,
+  fileExtensions,
+}: {
+  label: string
+  names: readonly string[]
+  marks?: ReadonlyMap<string, Mark>
+  fileExtensions: readonly string[]
+}) {
+  const selectAndCentre = useSelectAndCentre()
+  const graph = useAppStore((s) => s.graph)
+  const available = useMemo(() => new Set(entityNames(graph)), [graph])
+  return (
+    <ul aria-label={label} className="flex flex-wrap gap-1.5">
+      {names.map((name) => {
+        const mark = marks?.get(name)
+        return (
+          <li key={name} className="max-w-full">
+            <button
+              type="button"
+              aria-label={mark ? `${name}, ${MARK_LABELS[mark].toLowerCase()}` : name}
+              title={name}
+              disabled={!available.has(name)}
+              onClick={() => selectAndCentre(name)}
+              className={cn(
+                'max-w-full truncate rounded-md border bg-background px-2 py-0.5 text-xs transition-colors outline-none enabled:hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:border-dashed disabled:text-muted-foreground',
+                mark && 'flex items-center gap-1.5 pl-1',
+              )}
+            >
+              {mark && <MarkBadge mark={mark} />}
+              <span className="truncate">{displayName(name, fileExtensions).displayName}</span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

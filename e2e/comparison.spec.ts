@@ -451,6 +451,8 @@ test('groups of Affected entities expand in place, and one button collapses them
   await expect(collapseAll(app)).toHaveCount(0)
 
   await clickEntity(app, 'src.b')
+  // Pinned, or it would show the groups as the pointer reaches them.
+  await card(app).getByRole('button', { name: 'Pin card' }).click()
   await traceToggle(app, 'Downstream').click()
   await clickEntity(app, '[stg.one,stg.two]')
   await expect
