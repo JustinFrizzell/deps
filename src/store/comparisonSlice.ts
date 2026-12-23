@@ -19,6 +19,10 @@ export interface ComparisonSlice {
   isComparisonFile: boolean
   /** Null in an ordinary file, and when either version has Validation errors. */
   comparison: Comparison | null
+  /** Whether the full "after" graph is drawn, without marks, instead of the condensed one. */
+  fullGraph: boolean
+  /** Switches between the two. Exits Focus, and closes the card if its entity isn't drawn. */
+  setFullGraph(fullGraph: boolean): void
 }
 
 interface InjectedComparison {
@@ -50,11 +54,28 @@ export const injectedComparison = loadInjectedComparison()
 export function comparisonGraph({
   comparison,
   after,
-}: Pick<InjectedComparison, 'comparison' | 'after'>): Graph {
-  return comparison === null ? after.graph : condensedGraph(comparison)
+  fullGraph,
+}: Pick<InjectedComparison, 'comparison' | 'after'> & Pick<ComparisonSlice, 'fullGraph'>): Graph {
+  return comparison === null || fullGraph ? after.graph : condensedGraph(comparison)
 }
 
-export const createComparisonSlice: StateCreator<AppState, [], [], ComparisonSlice> = () => ({
+export const createComparisonSlice: StateCreator<AppState, [], [], ComparisonSlice> = (
+  set,
+  get,
+) => ({
   isComparisonFile: injectedComparison !== null,
   comparison: injectedComparison?.comparison ?? null,
+  fullGraph: false,
+  setFullGraph: (fullGraph) => {
+    if (injectedComparison === null) return
+    const graph = comparisonGraph({ ...injectedComparison, fullGraph })
+    const { hoveredId } = get()
+    const keepCard = graph.entities.some((entity) => entity.name === hoveredId)
+    set({
+      fullGraph,
+      graph,
+      focusedIds: null,
+      ...(keepCard ? {} : { hoveredId: null, card: { locked: false, visible: false } }),
+    })
+  },
 })
