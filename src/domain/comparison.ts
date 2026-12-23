@@ -1,6 +1,8 @@
 import { deepEqual } from './deepEqual'
 import { extraProperties } from './entityDetails'
+import { dependencyKey } from './dependencyKey'
 import { likelyRenames, withNewNames } from './likelyRenames'
+import { adjacency } from './trace'
 import type { Dependency, Entity, Graph, Json, LoadResult, Mark } from './types'
 
 /** One version of the Document in a Comparison. */
@@ -52,9 +54,6 @@ export interface Comparison {
   affected: ReadonlyMap<string, readonly string[]>
 }
 
-/** Unambiguous for any names. */
-const keyOf = ({ upstream, downstream }: Dependency) => JSON.stringify([upstream, downstream])
-
 const isStructural = ({ type }: Change) =>
   type === 'entity' || type === 'dependency' || type === 'renamed'
 
@@ -68,12 +67,7 @@ export const affectsOthers = ({ type }: Change) =>
  * entity that isn't a cause is passed through.
  */
 function affectedBy(changed: readonly ChangedEntity[], graph: Graph): Comparison['affected'] {
-  const next = new Map<string, string[]>()
-  for (const { upstream, downstream } of graph.dependencies) {
-    const list = next.get(upstream)
-    if (list) list.push(downstream)
-    else next.set(upstream, [downstream])
-  }
+  const next = adjacency(graph, 'upstream', 'downstream')
   const changedNames = new Set(changed.map((c) => c.name))
   const causeNames = new Set(
     changed.filter((c) => c.changes.some(affectsOthers)).map((c) => c.name),
@@ -172,15 +166,15 @@ export function compare(original: ComparedVersion, latest: ComparedVersion): Com
 
   const beforeNames = new Set(before.graph.entities.map((e) => e.name))
   const afterNames = new Set(after.graph.entities.map((e) => e.name))
-  const beforeKeys = new Set(before.graph.dependencies.map(keyOf))
-  const afterKeys = new Set(after.graph.dependencies.map(keyOf))
+  const beforeKeys = new Set(before.graph.dependencies.map(dependencyKey))
+  const afterKeys = new Set(after.graph.dependencies.map(dependencyKey))
 
   const dependencies: Dependency[] = [
     ...after.graph.dependencies.map((d) =>
-      beforeKeys.has(keyOf(d)) ? d : { ...d, mark: 'added' as const },
+      beforeKeys.has(dependencyKey(d)) ? d : { ...d, mark: 'added' as const },
     ),
     ...before.graph.dependencies
-      .filter((d) => !afterKeys.has(keyOf(d)))
+      .filter((d) => !afterKeys.has(dependencyKey(d)))
       .map((d) => ({ ...d, mark: 'removed' as const })),
   ]
   const dependencyChanges = new Map<string, Change[]>()

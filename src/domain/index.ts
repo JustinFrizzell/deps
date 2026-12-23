@@ -7,15 +7,7 @@ export { DEFAULT_FILE_EXTENSIONS, displayName, type NameParts } from './displayN
 export { trace, type TraceMode, type TraceResult } from './trace'
 export { drawsSame, entityNames, subgraph, visibleGraph } from './subgraph'
 export { highlightFor, type Highlight, type HighlightInput } from './highlight'
-export {
-  compare,
-  structureOnly,
-  type Change,
-  type ChangedEntity,
-  type ComparedVersion,
-  type Comparison,
-  type PropertyChange,
-} from './comparison'
+export { compare, structureOnly, type Comparison } from './comparison'
 export {
   comparedDetails,
   type ComparedDetails,
@@ -23,6 +15,7 @@ export {
   type MarkedName,
 } from './comparedDetails'
 export { affectedGroups, condensedGraph } from './condensedGraph'
+export { dependencyKey } from './dependencyKey'
 export { groupDetails, type GroupDetails } from './groupDetails'
 export { entityDetails, type EntityDetails } from './entityDetails'
 export {
@@ -38,7 +31,7 @@ export {
   type EntityDraft,
   type EntityDraftValidation,
 } from './entityEdits'
-export { listEntitiesByDisplayName, matchEntities } from './search'
+export { listEntitiesByDisplayName, matchEntities, oldNames } from './search'
 export type * from './types'
 export {
   DEFAULT_SETTINGS,

@@ -2,7 +2,7 @@ import { useId, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { affectedGroups } from '@/domain'
-import { MARK_LABELS } from '@/lib/marks'
+import { MARK_LABELS, MARKS } from '@/lib/marks'
 import { selectShownComparison, useAppStore } from '@/store'
 import { FULL_GRAPH_BUTTON_ID, STRUCTURE_ONLY_SWITCH_ID } from './controlIds'
 import { MarkBadge } from './MarkBadge'
@@ -72,7 +72,7 @@ export function ComparisonStatus() {
       ) : (
         shown.changeCount > 0 && (
           <ul aria-label="Legend" className="flex flex-col gap-1.5">
-            {(['added', 'removed', 'altered'] as const).map((mark) => (
+            {MARKS.map((mark) => (
               <li key={mark} className="flex items-center gap-2">
                 <MarkBadge mark={mark} />
                 {MARK_LABELS[mark]}

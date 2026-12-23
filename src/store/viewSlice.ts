@@ -28,14 +28,14 @@ export interface ViewSlice {
   /** Entity names kept on the canvas in Focus, or null when showing the full graph. */
   focusedIds: readonly string[] | null
   searchQuery: string
-  /** The entity or group the card shows: the last one hovered while the card was unlocked. */
+  /** The entity or group the card shows: the last one hovered while the card wasn't pinned. */
   hoveredId: string | null
   /**
    * Where the group that the card shows is, for the card to keep clear of. It is only kept up to date
    * while the pointer is on the group. Null when the card is in its usual place.
    */
   hoveredGroup: { box: Box; underPointer: boolean } | null
-  /** Hidden until the first hover; a locked card ignores hovers. */
+  /** Hidden until the first hover; a pinned card ignores hovers. */
   card: { locked: boolean; visible: boolean }
   /** Active edit/create state inside the detail card; freezes hover while non-null. */
   cardEdit: CardEditState
@@ -54,7 +54,7 @@ export interface ViewSlice {
   /** Returns to the full graph while keeping the current selection and trace mode. */
   exitFocus(): void
   /**
-   * Shows the entity on the detail card, unless the card is locked or being edited. A collapsed group
+   * Shows the entity on the detail card, unless the card is pinned or being edited. A collapsed group
    * comes with its box, so that the card doesn't cover it.
    */
   hover(id: string, groupBox?: Box): void
@@ -75,7 +75,7 @@ export interface ViewSlice {
   requestDeleteEntity(name: string): void
   /** Closes the delete confirmation dialog without deleting. */
   clearDeleteEntity(): void
-  /** Hides the detail card and unlocks it until the next hover. */
+  /** Hides the detail card and unpins it until the next hover. */
   closeCard(): void
   setSearchQuery(query: string): void
 }

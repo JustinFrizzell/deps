@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { displayName } from '@/domain'
+import { displayName, oldNames } from '@/domain'
+import { counted } from '@/lib/counted'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
 
@@ -24,16 +25,13 @@ export function SearchResults({
 }) {
   const fileExtensions = useAppStore((s) => s.settings.fileExtensions)
   const graph = useAppStore((s) => s.graph)
-  const oldNames = useMemo(
-    () => new Map(graph.entities.map((e) => [e.name, e.renamedFrom])),
-    [graph],
-  )
+  const old = useMemo(() => oldNames(graph), [graph])
   const [scrollTop, setScrollTop] = useState(0)
   const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN)
   const last = Math.min(items.length, first + VISIBLE_ROWS + 2 * OVERSCAN)
   const countLabel = isBlank
-    ? `${items.length} ${items.length === 1 ? 'entity' : 'entities'}`
-    : `${items.length} ${items.length === 1 ? 'match' : 'matches'}`
+    ? counted(items.length, 'entity', 'entities')
+    : counted(items.length, 'match', 'matches')
 
   return (
     <div
@@ -58,7 +56,7 @@ export function SearchResults({
           <div className="relative" style={{ height: items.length * ROW_HEIGHT }}>
             {items.slice(first, last).map((name, index) => {
               const { displayName: display, namespace } = displayName(name, fileExtensions)
-              const oldName = oldNames.get(name)
+              const oldName = old.get(name)
               const label = oldName === undefined ? name : `${name}, likely renamed from ${oldName}`
               return (
                 <div

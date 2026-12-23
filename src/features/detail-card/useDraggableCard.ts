@@ -36,7 +36,8 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
 
 /**
  * Manages dragging a floating card by its header, clamping it inside the viewport on drag and
- * resize, keeping the header anchored when content grows, and resetting on double-click. A group's card moves out of the way of its group.
+ * resize, keeping the header anchored when content grows, and resetting on double-click. A group's
+ * card moves out of the way of its group.
  */
 export function useDraggableCard(cardRef: RefObject<HTMLElement | null>) {
   const [position, setPosition] = useState<Position | null>(null)

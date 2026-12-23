@@ -10,9 +10,12 @@ export interface TraceResult {
   dependencies: Dependency[]
 }
 
-function reach(start: string, next: Map<string, string[]>): Set<string> {
-  const seen = new Set([start])
-  const queue = [start]
+type Adjacency = ReadonlyMap<string, readonly string[]>
+
+/** The names in `starts`, and every one that `next` leads to from them. */
+export function reach(starts: readonly string[], next: Adjacency): Set<string> {
+  const seen = new Set(starts)
+  const queue = [...starts]
   for (let name = queue.pop(); name !== undefined; name = queue.pop()) {
     for (const neighbour of next.get(name) ?? []) {
       if (!seen.has(neighbour)) {
@@ -30,9 +33,11 @@ function addEdge(map: Map<string, string[]>, from: string, to: string) {
   else map.set(from, [to])
 }
 
+/** Either end of a Dependency. */
 type End = 'upstream' | 'downstream'
 
-function adjacency(graph: Graph, from: End, to: End) {
+/** The entities at the `to` end of each entity's Dependencies, by the entity at the `from` end. */
+export function adjacency(graph: Graph, from: End, to: End): Adjacency {
   const map = new Map<string, string[]>()
   for (const dependency of graph.dependencies) addEdge(map, dependency[from], dependency[to])
   return map
@@ -53,7 +58,7 @@ export function trace(graph: Graph, name: string, mode: TraceMode): TraceResult 
     return { entities: new Set(), dependencies: [] }
   }
   if (mode === 'all-connected') {
-    const entities = reach(name, undirectedAdjacency(graph))
+    const entities = reach([name], undirectedAdjacency(graph))
     return {
       entities,
       dependencies: graph.dependencies.filter(
@@ -63,9 +68,9 @@ export function trace(graph: Graph, name: string, mode: TraceMode): TraceResult 
   }
   const empty = new Set<string>()
   const upstream =
-    mode === 'downstream' ? empty : reach(name, adjacency(graph, 'downstream', 'upstream'))
+    mode === 'downstream' ? empty : reach([name], adjacency(graph, 'downstream', 'upstream'))
   const downstream =
-    mode === 'upstream' ? empty : reach(name, adjacency(graph, 'upstream', 'downstream'))
+    mode === 'upstream' ? empty : reach([name], adjacency(graph, 'upstream', 'downstream'))
   // Both ends on the same side: an edge from an upstream entity straight to a downstream one bypasses it.
   const within = (side: Set<string>, { upstream: u, downstream: d }: Dependency) =>
     side.has(u) && side.has(d)

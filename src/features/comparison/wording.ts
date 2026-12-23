@@ -1,6 +1,7 @@
 import type { Graph } from '@/domain'
+import { counted } from '@/lib/counted'
 
-export const changesText = (count: number) => `${count} ${count === 1 ? 'Change' : 'Changes'}`
+export const changesText = (count: number) => counted(count, 'Change', 'Changes')
 
 /** What the full graph of the "after" version shows. */
 export const fullGraphText = (after: Graph) =>
