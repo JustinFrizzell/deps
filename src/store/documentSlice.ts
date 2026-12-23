@@ -86,7 +86,7 @@ function initialState() {
     return {
       originalText: afterText,
       ...appliedState(afterText, after),
-      graph: comparisonGraph(injectedComparison),
+      graph: comparisonGraph({ ...injectedComparison, fullGraph: false }),
     }
   }
   const originalText = readInjectedDocument() ?? DEFAULT_DOCUMENT_TEXT

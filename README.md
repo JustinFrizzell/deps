@@ -84,7 +84,7 @@ A pipeline can embed two versions of a Document in one file, so that a pull requ
 what changed. The file opens straight into a Comparison. It draws only the changed entities and both
 ends of every changed Dependency, marked as added (green `+`), removed (red `−`) or altered (amber
 `~`). Unchanged entities among them are muted. Differences in formatting, order and Settings are
-ignored.
+ignored. A button switches to the full graph of the new version, without marks, and back.
 
 Beside the block above, a release copy contains a second one, also exactly once:
 

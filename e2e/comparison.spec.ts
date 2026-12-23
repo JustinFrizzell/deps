@@ -150,20 +150,20 @@ test('formatting, ordering and Settings are not Changes', async ({ app }, info) 
   await expect(comparisonPanel(app).getByRole('heading')).toHaveText('1 Change')
 })
 
-test('a Comparison is read-only', async ({ app }, info) => {
-  await app.open(comparisonArtifact(info, 'read-only.html', { before: BEFORE, after: AFTER }))
+/** Checks that nothing offers editing, for any `entity` drawn, and that dropped files are ignored. */
+const expectReadOnly = async (app: App, entity: string) => {
   const { page } = app
 
   for (const name of ['Edit data', 'Settings']) {
     await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
   }
 
-  await clickEntity(app, 'stg.orders')
-  await expect(card(app)).toContainText('stg.orders')
+  await clickEntity(app, entity)
+  await expect(card(app)).toContainText(entity)
   await expect(card(app).getByRole('button', { name: 'Edit entity' })).toHaveCount(0)
   await expect(card(app).getByRole('button', { name: 'Pin card' })).toBeVisible()
 
-  const { renderedPosition } = (await app.graph()).nodes.find((n) => n.id === 'stg.orders')!
+  const { renderedPosition } = (await app.graph()).nodes.find((n) => n.id === entity)!
   await page.mouse.click(renderedPosition.x, renderedPosition.y, { button: 'right' })
   await page.mouse.click(300, 600, { button: 'right' })
   await expect(page.getByRole('menu')).toHaveCount(0)
@@ -173,6 +173,11 @@ test('a Comparison is read-only', async ({ app }, info) => {
   expect(await dropFiles(page, [{ name: 'other.json', text: text({ other: [] }) }])).toBe(true)
   await expect(page.getByText('Drop a file to open it')).toHaveCount(0)
   expect(await drawnEntities(app)).toEqual(drawn)
+}
+
+test('a Comparison is read-only', async ({ app }, info) => {
+  await app.open(comparisonArtifact(info, 'read-only.html', { before: BEFORE, after: AFTER }))
+  await expectReadOnly(app, 'stg.orders')
 })
 
 test('Local edits are neither shown nor changed, but the theme is saved', async ({ app }, info) => {
@@ -263,4 +268,117 @@ test('cards show an entity as in the newest version that has it', async ({ app }
   await expect(card(app).getByRole('list', { name: 'Depends on' })).toHaveText(/orders.*returns/)
   // Not drawn, so there is nothing to centre on.
   await expect(card(app).getByRole('button', { name: 'raw.orders' })).toBeDisabled()
+})
+
+const showFullGraph = (app: App) =>
+  comparisonPanel(app).getByRole('button', { name: 'Show the full graph' })
+const backToComparison = (app: App) =>
+  comparisonPanel(app).getByRole('button', { name: 'Back to the Comparison' })
+
+/** Whether every drawn entity is inside the window. */
+const allInView = async (app: App) => {
+  const { width, height } = app.page.viewportSize()!
+  return (await app.graph()).nodes.every(({ renderedPosition: { x, y } }) => {
+    return x > 0 && x < width && y > 0 && y < height
+  })
+}
+
+test('one button switches to the full "after" graph and back', async ({ app }, info) => {
+  // What the normal viewer draws for the "after" Document.
+  await app.open(injectedArtifact(info, 'after.html', AFTER))
+  const { nodes, edges } = await app.graph()
+
+  await app.open(comparisonArtifact(info, 'full.html', { before: BEFORE, after: AFTER }))
+  const condensed = await app.graph()
+  await showFullGraph(app).click()
+  await expect.poll(async () => (await app.graph()).nodes).toEqual(nodes)
+  expect((await app.graph()).edges).toEqual(edges)
+  await expect(comparisonPanel(app).getByRole('list', { name: 'Legend' })).toHaveCount(0)
+
+  // Drags the graph out of view, so returning has to fit it again.
+  const { page } = app
+  for (let i = 0; i < 2; i++) {
+    await page.mouse.move(100, 650)
+    await page.mouse.down()
+    await page.mouse.move(1200, 650, { steps: 5 })
+    await page.mouse.up()
+  }
+  expect(await allInView(app)).toBe(false)
+
+  await backToComparison(app).click()
+  await expect.poll(() => app.graph()).toEqual(condensed)
+  expect(await allInView(app)).toBe(true)
+  await expect(comparisonPanel(app).getByRole('list', { name: 'Legend' })).toBeVisible()
+  await expect(showFullGraph(app)).toBeVisible()
+  expect(app.networkRequests).toEqual([])
+  expect(app.errors).toEqual([])
+})
+
+test('the full graph is read-only', async ({ app }, info) => {
+  const url = comparisonArtifact(info, 'full-read-only.html', { before: BEFORE, after: AFTER })
+  await app.open(url)
+  await showFullGraph(app).click()
+  await expect.poll(() => nodeIds(app)).toHaveLength(6)
+  await expectReadOnly(app, 'raw.unrelated')
+})
+
+test('Search, Trace modes, Focus and the Detail card work on the full graph', async ({
+  app,
+}, info) => {
+  await app.open(comparisonArtifact(info, 'full-explore.html', { before: BEFORE, after: AFTER }))
+  const { page } = app
+  await showFullGraph(app).click()
+  await expect.poll(() => nodeIds(app)).toHaveLength(6)
+
+  // Unchanged, so only drawn on the full graph.
+  await search(app).fill('raw.orders')
+  await search(app).press('Enter')
+  await traceToggle(app, 'Downstream').click()
+  const downstream = ['mart.sales', 'raw.orders', 'stg.orders']
+  await expect.poll(() => unfaded(app)).toEqual(downstream)
+  await controls(app).getByRole('button', { name: 'Focus' }).click()
+  await expect.poll(() => nodeIds(app)).toEqual(downstream)
+  await expect(page.getByRole('region', { name: 'Focus' })).toContainText('3 of 6')
+
+  await clickEntity(app, 'stg.orders')
+  await expect(card(app).getByRole('list', { name: 'Depends on' })).toHaveText(/orders.*returns/)
+  await card(app).getByRole('button', { name: 'raw.returns' }).click()
+  await expect.poll(() => nodeIds(app)).toHaveLength(6)
+
+  await controls(app).getByRole('button', { name: 'Focus' }).click()
+  await expect.poll(() => nodeIds(app)).toEqual(['mart.sales', 'raw.returns', 'stg.orders'])
+  await backToComparison(app).click()
+  await expect.poll(() => nodeIds(app)).toHaveLength(4)
+  await expect(page.getByRole('region', { name: 'Focus' })).toHaveCount(0)
+})
+
+test('switching keeps the selection and card only for an entity in both graphs', async ({
+  app,
+}, info) => {
+  await app.open(comparisonArtifact(info, 'full-card.html', { before: BEFORE, after: AFTER }))
+  const selected = async () =>
+    (await app.graph()).nodes.filter((n) => n.outlineWidth > 0).map((n) => n.id)
+
+  await clickEntity(app, 'stg.orders')
+  await card(app).getByRole('button', { name: 'Pin card' }).click()
+  await showFullGraph(app).click()
+  await expect.poll(() => nodeIds(app)).toHaveLength(6)
+  expect(await selected()).toEqual(['stg.orders'])
+  await expect(card(app).getByRole('heading', { level: 2 })).toHaveText('orders')
+
+  // Not in the Comparison.
+  await card(app).getByRole('button', { name: 'Pin card' }).click()
+  await clickEntity(app, 'raw.unrelated')
+  await expect(card(app).getByRole('heading', { level: 2 })).toHaveText('unrelated')
+  await backToComparison(app).click()
+  await expect.poll(() => nodeIds(app)).toHaveLength(4)
+  expect(await selected()).toEqual([])
+  await expect(card(app)).toHaveCount(0)
+
+  // Not in the "after" version.
+  await clickEntity(app, 'mart.retired')
+  await expect(card(app).getByRole('heading', { level: 2 })).toHaveText('retired')
+  await showFullGraph(app).click()
+  await expect.poll(() => nodeIds(app)).toHaveLength(6)
+  await expect(card(app)).toHaveCount(0)
 })
