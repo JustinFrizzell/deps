@@ -4,9 +4,9 @@ import { Switch } from '@/components/ui/switch'
 import { affectedGroups } from '@/domain'
 import { MARK_LABELS } from '@/lib/marks'
 import { selectShownComparison, useAppStore } from '@/store'
+import { FULL_GRAPH_BUTTON_ID, STRUCTURE_ONLY_SWITCH_ID } from './controlIds'
 import { MarkBadge } from './MarkBadge'
-
-const changesText = (count: number) => `${count} ${count === 1 ? 'Change' : 'Changes'}`
+import { changesText, fullGraphText } from './wording'
 
 /**
  * The numbers of Changes and Affected entities, the Structure only filter, the switch to the full
@@ -28,6 +28,8 @@ export function ComparisonStatus() {
   const hiddenId = useId()
   const collapseAllGroups = useAppStore((s) => s.collapseAllGroups)
   if (comparison === null || shown === null) return null
+  // Without any, there is nothing to filter. ComparisonMessage says so.
+  const hasChanges = comparison.changeCount > 0
   return (
     <section
       aria-label="Comparison"
@@ -35,50 +37,60 @@ export function ComparisonStatus() {
     >
       <div>
         <h2 className="text-sm font-semibold">{changesText(shown.changeCount)}</h2>
-        <p className="text-muted-foreground">{shown.affected.size} Affected</p>
+        {hasChanges && <p className="text-muted-foreground">{shown.affected.size} Affected</p>}
       </div>
-      <div>
-        <label className="flex cursor-pointer items-center justify-between gap-2 font-medium">
-          Structure only
-          <Switch
-            size="sm"
-            checked={structureOnly}
-            onCheckedChange={setStructureOnly}
-            aria-describedby={structureOnly ? hiddenId : undefined}
-          />
-        </label>
-        {structureOnly && (
-          <p id={hiddenId} className="text-muted-foreground">
-            {changesText(comparison.changeCount - shown.changeCount)} hidden
-          </p>
-        )}
-      </div>
+      {hasChanges && (
+        <div>
+          <label className="flex cursor-pointer items-center justify-between gap-2 font-medium">
+            Structure only
+            <Switch
+              id={STRUCTURE_ONLY_SWITCH_ID}
+              size="sm"
+              checked={structureOnly}
+              onCheckedChange={setStructureOnly}
+              aria-describedby={structureOnly ? hiddenId : undefined}
+            />
+          </label>
+          {structureOnly && (
+            <p id={hiddenId} className="text-muted-foreground">
+              {changesText(comparison.changeCount - shown.changeCount)} hidden
+            </p>
+          )}
+        </div>
+      )}
       {/* Above the legend, so that it stays put when the legend goes. */}
-      <Button variant="outline" size="xs" onClick={() => setFullGraph(!fullGraph)}>
+      <Button
+        id={FULL_GRAPH_BUTTON_ID}
+        variant="outline"
+        size="xs"
+        onClick={() => setFullGraph(!fullGraph)}
+      >
         {fullGraph ? 'Back to the Comparison' : 'Show the full graph'}
       </Button>
       {fullGraph ? (
-        <p className="text-muted-foreground">Showing all of the “after” version, without marks.</p>
+        <p className="text-muted-foreground">{fullGraphText(comparison.after.graph)}</p>
       ) : (
-        <ul aria-label="Legend" className="flex flex-col gap-1.5">
-          {(['added', 'removed', 'altered'] as const).map((mark) => (
-            <li key={mark} className="flex items-center gap-2">
-              <MarkBadge mark={mark} />
-              {MARK_LABELS[mark]}
+        shown.changeCount > 0 && (
+          <ul aria-label="Legend" className="flex flex-col gap-1.5">
+            {(['added', 'removed', 'altered'] as const).map((mark) => (
+              <li key={mark} className="flex items-center gap-2">
+                <MarkBadge mark={mark} />
+                {MARK_LABELS[mark]}
+              </li>
+            ))}
+            <li className="flex items-center gap-2 text-muted-foreground">
+              <span aria-hidden className="size-4 shrink-0 rounded-sm border bg-background" />
+              Unchanged
             </li>
-          ))}
-          <li className="flex items-center gap-2 text-muted-foreground">
-            <span aria-hidden className="size-4 shrink-0 rounded-sm border bg-background" />
-            Unchanged
-          </li>
-          <li className="flex items-center gap-2">
-            <span
-              aria-hidden
-              className="h-3 w-4 shrink-0 rounded-full border border-muted-foreground bg-border"
-            />
-            Affected group
-          </li>
-        </ul>
+            <li className="flex items-center gap-2">
+              <span
+                aria-hidden
+                className="h-3 w-4 shrink-0 rounded-full border border-muted-foreground bg-border"
+              />
+              Affected group
+            </li>
+          </ul>
+        )
       )}
       {hasExpanded && !fullGraph && (
         <Button variant="outline" size="xs" onClick={collapseAllGroups}>
