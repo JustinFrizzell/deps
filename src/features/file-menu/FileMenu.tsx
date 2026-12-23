@@ -26,7 +26,10 @@ function downloadHtmlViewer() {
   downloadFile(new Blob([viewerCopy(appliedText)], { type: 'text/html' }), downloadFilename('html'))
 }
 
-/** The top bar's File menu: every action that opens or saves a file. */
+/**
+ * The top bar's File menu: every action that opens or saves a file. A Comparison file is read-only,
+ * so there it only saves.
+ */
 export function FileMenu() {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const pickerRef = useRef<HTMLInputElement>(null)
@@ -34,6 +37,7 @@ export function FileMenu() {
   // Set when an item opens something else, which should take the focus once the menu has closed.
   const afterClose = useRef<(() => void) | null>(null)
   const invalid = useAppStore((s) => hasErrors(s.diagnostics))
+  const canOpen = useAppStore((s) => !s.isComparisonFile)
   const isEmpty = useAppStore((s) => (s.focusedIds ?? s.graph.entities).length === 0)
 
   return (
@@ -56,18 +60,20 @@ export function FileMenu() {
             </TooltipTrigger>
             <TooltipContent>File</TooltipContent>
           </Tooltip>
-          <input
-            ref={pickerRef}
-            type="file"
-            accept=".json,.html,.htm"
-            hidden
-            onChange={({ currentTarget: input }) => {
-              const file = input.files?.[0]
-              // Otherwise choosing the same file again wouldn't fire a change event.
-              input.value = ''
-              if (file) void openFile(file)
-            }}
-          />
+          {canOpen && (
+            <input
+              ref={pickerRef}
+              type="file"
+              accept=".json,.html,.htm"
+              hidden
+              onChange={({ currentTarget: input }) => {
+                const file = input.files?.[0]
+                // Otherwise choosing the same file again wouldn't fire a change event.
+                input.value = ''
+                if (file) void openFile(file)
+              }}
+            />
+          )}
           <DropdownMenuContent
             align="end"
             className="w-auto"
@@ -78,16 +84,18 @@ export function FileMenu() {
               afterClose.current = null
             }}
           >
-            <DropdownMenuItem
-              onSelect={() => {
-                if (refuseDuringEdit()) return
-                // Not once the menu has closed: browsers only show a picker on a user action.
-                pickerRef.current?.click()
-              }}
-            >
-              <FolderOpen aria-hidden className="size-3.5" />
-              Open…
-            </DropdownMenuItem>
+            {canOpen && (
+              <DropdownMenuItem
+                onSelect={() => {
+                  if (refuseDuringEdit()) return
+                  // Not once the menu has closed: browsers only show a picker on a user action.
+                  pickerRef.current?.click()
+                }}
+              >
+                <FolderOpen aria-hidden className="size-3.5" />
+                Open…
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem disabled={invalid} onSelect={downloadJson}>
               <Braces aria-hidden className="size-3.5" />
               Download JSON

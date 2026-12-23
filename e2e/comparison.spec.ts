@@ -154,7 +154,7 @@ test('a Comparison is read-only', async ({ app }, info) => {
   await app.open(comparisonArtifact(info, 'read-only.html', { before: BEFORE, after: AFTER }))
   const { page } = app
 
-  for (const name of ['Edit data', 'Settings', 'File']) {
+  for (const name of ['Edit data', 'Settings']) {
     await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
   }
 

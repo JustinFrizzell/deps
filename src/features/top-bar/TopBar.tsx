@@ -35,9 +35,9 @@ export function TopBar() {
             <>
               <EditDataButton />
               <SettingsButton />
-              <FileMenu />
             </>
           )}
+          <FileMenu />
           <ThemeToggle />
         </div>
       </header>
