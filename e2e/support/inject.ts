@@ -14,16 +14,18 @@ export function injectedArtifact(testInfo: TestInfo, fileName: string, text: str
 
 /**
  * Embeds both Documents of a Comparison in a copy of the built deps.html the way the README tells
- * pipelines to, "before" first, and returns the copy's file:// URL.
+ * pipelines to, "before" first, and returns the copy's file:// URL. The placeholder of a version
+ * that isn't given stays.
  */
 export function comparisonArtifact(
   testInfo: TestInfo,
   fileName: string,
-  { before, after }: { before: string; after: string },
+  { before, after }: { before?: string; after?: string },
 ): string {
-  const html = fs.readFileSync(ARTIFACT_PATH, 'utf8')
-  const withBefore = inject(html, '/*DEPS_BEFORE_DATA*/', before)
-  return writeCopy(testInfo, fileName, inject(withBefore, '/*DEPS_DATA*/', after))
+  let html = fs.readFileSync(ARTIFACT_PATH, 'utf8')
+  if (before !== undefined) html = inject(html, '/*DEPS_BEFORE_DATA*/', before)
+  if (after !== undefined) html = inject(html, '/*DEPS_DATA*/', after)
+  return writeCopy(testInfo, fileName, html)
 }
 
 function inject(html: string, placeholder: string, text: string): string {

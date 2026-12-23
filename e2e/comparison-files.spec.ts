@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { Page, TestInfo } from '@playwright/test'
+import { comparisonPanel, drawnEntities } from './support/comparison'
 import { dropFiles } from './support/dropFile'
 import { editor } from './support/editor'
 import { downloadFrom, fileMenu, openFile } from './support/fileMenu'
@@ -28,11 +29,6 @@ const DRAWN = {
 }
 const AFTER_NAMES = ['mart.</script>$&', 'raw.orders']
 
-const comparisonPanel = (app: App) => app.page.getByRole('region', { name: 'Comparison' })
-const drawnEntities = async (app: App) =>
-  Object.fromEntries(
-    (await app.graph()).nodes.map((n) => [n.id, n.mark ?? (n.muted ? 'muted' : 'unmarked')]),
-  )
 const download = (app: App, item: string) =>
   downloadFrom(app.page, () => fileMenu(app.page).choose(item))
 
@@ -127,19 +123,41 @@ for (const { way, open } of WAYS_TO_OPEN) {
   })
 }
 
-test('a download from a viewer with only a "before" Document is not a Comparison', async ({
+for (const [state, before] of [
+  ['untouched', undefined],
+  ['empty', ''],
+] as const) {
+  test(`with the "before" block ${state}, the file and its downloads are ordinary viewers`, async ({
+    app,
+  }, info) => {
+    await app.open(comparisonArtifact(info, 'after-only.html', { before, after: AFTER }))
+    const expectOrdinary = async () => {
+      expect(await nodeIds(app)).toEqual(AFTER_NAMES)
+      await expect(comparisonPanel(app)).toHaveCount(0)
+      await expect(app.page.getByRole('button', { name: 'Edit data' })).toBeVisible()
+    }
+    await expectOrdinary()
+
+    const { buffer } = await download(app, 'Download as HTML viewer')
+
+    await app.open(save(info, 'downloaded.html', buffer))
+    await expectOrdinary()
+    expect(app.errors).toEqual([])
+  })
+}
+
+test('opening a file with no "after" version in a normal viewer says it has no Document', async ({
   app,
 }, info) => {
-  // A pipeline that filled in only the second block: an ordinary viewer of the default Document.
-  await app.open(comparisonArtifact(info, 'before-only.html', { before: BEFORE, after: '' }))
-  await expect(comparisonPanel(app)).toHaveCount(0)
-  const names = await nodeIds(app)
+  const url = comparisonArtifact(info, 'before-only.html', { before: BEFORE })
+  await app.open()
+  const drawn = await nodeIds(app)
 
-  const { buffer } = await download(app, 'Download as HTML viewer')
+  await openFile(app.page, fileURLToPath(url))
 
-  await app.open(save(info, 'downloaded.html', buffer))
-  await expect(comparisonPanel(app)).toHaveCount(0)
-  expect(await nodeIds(app)).toEqual(names)
+  await expect(app.page.getByRole('alert')).toContainText('before-only.html')
+  expect(await nodeIds(app)).toEqual(drawn)
+  await expect(localEdits(app.page)).toHaveCount(0)
 })
 
 /** How many of the picture's pixels have exactly this rgb() colour. */

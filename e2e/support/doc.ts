@@ -10,3 +10,19 @@ export const doc = (...entities: (string | [name: string, dependencies: string[]
     null,
     2,
   )
+
+type Entry = { dependencies?: string[]; [key: string]: unknown }
+
+/** Entities by name, each as its dependencies or its whole entry. */
+export type Entities = Record<string, string[] | Entry>
+
+/** A Document's text, with any `extra` root properties. */
+export const documentText = (entities: Entities, extra: object = {}) =>
+  JSON.stringify({
+    entities: Object.entries(entities).map(([name, entry]) => ({
+      name,
+      dependencies: [],
+      ...(Array.isArray(entry) ? { dependencies: entry } : entry),
+    })),
+    ...extra,
+  })

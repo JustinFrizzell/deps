@@ -1,16 +1,18 @@
-import { dropFiles } from './support/dropFile'
+import {
+  clickEntity,
+  comparisonPanel,
+  drawnEntities,
+  entityCard,
+  expectReadOnly,
+  nameOf,
+  selected,
+} from './support/comparison'
+import { documentText } from './support/doc'
 import { expect, test, type App } from './support/fixtures'
 import { comparisonArtifact, injectedArtifact } from './support/inject'
-import type { NodeSnapshot } from '../src/graph/testHandle'
 import { localEdits, nodeIds } from './support/queries'
 
-const text = (entities: Record<string, string[]>, extra: object = {}) =>
-  JSON.stringify({
-    entities: Object.entries(entities).map(([name, dependencies]) => ({ name, dependencies })),
-    ...extra,
-  })
-
-const BEFORE = text({
+const BEFORE = documentText({
   'raw.orders': [],
   'raw.legacy': [],
   'raw.unrelated': [],
@@ -18,7 +20,7 @@ const BEFORE = text({
   'mart.sales': ['stg.orders'],
   'mart.retired': ['stg.orders'],
 })
-const AFTER = text({
+const AFTER = documentText({
   'raw.orders': [],
   'raw.legacy': [],
   'raw.unrelated': [],
@@ -27,19 +29,6 @@ const AFTER = text({
   'mart.sales': ['stg.orders'],
 })
 
-const comparisonPanel = (app: App) => app.page.getByRole('region', { name: 'Comparison' })
-
-/** An entity's name, or a collapsed group's as "[members]". */
-const nameOf = ({ id, members }: NodeSnapshot) => (members ? `[${members.join()}]` : id)
-
-/** Each drawn entity with its mark, or "muted", and each collapsed group with its label. */
-const drawnEntities = async (app: App) =>
-  Object.fromEntries(
-    (await app.graph()).nodes.map((n) => [
-      nameOf(n),
-      n.members ? n.label : (n.mark ?? (n.muted ? 'muted' : 'unmarked')),
-    ]),
-  )
 const drawnDependencies = async (app: App) => {
   const { nodes, edges } = await app.graph()
   const names = new Map(nodes.map((n) => [n.id, nameOf(n)]))
@@ -76,14 +65,9 @@ test('a file with both Documents opens into the Comparison, offline', async ({ a
   expect(app.errors).toEqual([])
 })
 
-const clickEntity = async (app: App, id: string) => {
-  const node = (await app.graph()).nodes.find((n) => nameOf(n) === id)!
-  await app.page.mouse.click(node.renderedPosition.x, node.renderedPosition.y)
-}
 const controls = (app: App) => app.page.getByRole('toolbar', { name: 'Canvas controls' })
 const traceToggle = (app: App, name: string) => controls(app).getByRole('radio', { name })
 const search = (app: App) => app.page.getByRole('searchbox', { name: 'Search entities' })
-const card = (app: App) => app.page.getByRole('complementary', { name: 'Entity details' })
 const unfaded = async (app: App) =>
   (await app.graph()).nodes
     .filter((n) => !n.classes.includes('faded'))
@@ -94,8 +78,8 @@ test('text that could break out of the script blocks survives in both Documents'
   app,
 }, info) => {
   const url = comparisonArtifact(info, 'markup.html', {
-    before: text({ '</script><b>$&': [], '/*DEPS_DATA*/': [] }),
-    after: text({ "</script>$'": [], '/*DEPS_BEFORE_DATA*/': [] }),
+    before: documentText({ '</script><b>$&': [], '/*DEPS_DATA*/': [] }),
+    after: documentText({ "</script>$'": [], '/*DEPS_BEFORE_DATA*/': [] }),
   })
   await app.open(url)
 
@@ -126,8 +110,8 @@ test('a reversed Dependency shows as one removed and one added, and can be trace
 }, info) => {
   await app.open(
     comparisonArtifact(info, 'reversed.html', {
-      before: text({ a: [], b: ['a'], c: ['b'] }),
-      after: text({ a: ['b'], b: [], c: ['b'] }),
+      before: documentText({ a: [], b: ['a'], c: ['b'] }),
+      after: documentText({ a: ['b'], b: [], c: ['b'] }),
     }),
   )
 
@@ -150,7 +134,7 @@ test('a reversed Dependency shows as one removed and one added, and can be trace
 })
 
 test('formatting, ordering and Settings are not Changes', async ({ app }, info) => {
-  const before = text({ a: [], b: [], c: ['a', 'b'] })
+  const before = documentText({ a: [], b: [], c: ['a', 'b'] })
   const after = JSON.stringify(
     {
       settings: { fileExtensions: ['.csv'] },
@@ -170,31 +154,6 @@ test('formatting, ordering and Settings are not Changes', async ({ app }, info) 
   await expect(comparisonPanel(app).getByRole('heading')).toHaveText('1 Change')
 })
 
-/** Checks that nothing offers editing, for any `entity` drawn, and that dropped files are ignored. */
-const expectReadOnly = async (app: App, entity: string) => {
-  const { page } = app
-
-  for (const name of ['Edit data', 'Settings']) {
-    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
-  }
-
-  await clickEntity(app, entity)
-  await expect(card(app)).toContainText(entity)
-  await expect(card(app).getByRole('button', { name: 'Edit entity' })).toHaveCount(0)
-  await expect(card(app).getByRole('button', { name: 'Pin card' })).toBeVisible()
-
-  const { renderedPosition } = (await app.graph()).nodes.find((n) => n.id === entity)!
-  await page.mouse.click(renderedPosition.x, renderedPosition.y, { button: 'right' })
-  await page.mouse.click(300, 600, { button: 'right' })
-  await expect(page.getByRole('menu')).toHaveCount(0)
-
-  const drawn = await drawnEntities(app)
-  // Prevented, or the browser would leave the Comparison for the file.
-  expect(await dropFiles(page, [{ name: 'other.json', text: text({ other: [] }) }])).toBe(true)
-  await expect(page.getByText('Drop a file to open it')).toHaveCount(0)
-  expect(await drawnEntities(app)).toEqual(drawn)
-}
-
 test('a Comparison is read-only', async ({ app }, info) => {
   await app.open(comparisonArtifact(info, 'read-only.html', { before: BEFORE, after: AFTER }))
   await expectReadOnly(app, 'stg.orders')
@@ -210,7 +169,7 @@ test('Local edits are neither shown nor changed, but the theme is saved', async 
     )
   // The same URL and "after" Document, so these would be this file's Local edits.
   await app.open(injectedArtifact(info, 'pull-request.html', AFTER))
-  await app.apply(text({ 'my.edit': [] }))
+  await app.apply(documentText({ 'my.edit': [] }))
   await expect(localEdits(page)).toBeVisible()
   const saved = await savedEdits()
   expect(saved).not.toEqual([])
@@ -260,8 +219,8 @@ test('the "after" Settings apply, and marks keep the Palette colour stripe', asy
   const rule = (colour: string) => ({ colourRules: [{ colour, match: 'raw.', enabled: true }] })
   await app.open(
     comparisonArtifact(info, 'settings.html', {
-      before: text({ 'raw.old': [], 'raw.kept': [] }, { settings: rule('purple') }),
-      after: text(
+      before: documentText({ 'raw.old': [], 'raw.kept': [] }, { settings: rule('purple') }),
+      after: documentText(
         { 'raw.kept': [], 'raw.new': [], 'load.csvx': ['raw.kept'] },
         { settings: { ...rule('gold'), fileExtensions: ['.csvx'] } },
       ),
@@ -283,15 +242,17 @@ test('cards show an entity as in the newest version that has it', async ({ app }
   await app.open(comparisonArtifact(info, 'cards.html', { before: BEFORE, after: AFTER }))
 
   await clickEntity(app, 'mart.retired')
-  await expect(card(app)).toContainText('retired')
-  await expect(card(app)).not.toContainText('undocumented')
-  await expect(card(app).getByRole('button', { name: 'stg.orders, removed' })).toBeEnabled()
+  await expect(entityCard(app)).toContainText('retired')
+  await expect(entityCard(app)).not.toContainText('undocumented')
+  await expect(entityCard(app).getByRole('button', { name: 'stg.orders, removed' })).toBeEnabled()
 
-  await card(app).getByRole('button', { name: 'Close card' }).click()
+  await entityCard(app).getByRole('button', { name: 'Close card' }).click()
   await clickEntity(app, 'stg.orders')
-  await expect(card(app).getByRole('list', { name: 'Depends on' })).toHaveText(/returns.*orders/)
+  await expect(entityCard(app).getByRole('list', { name: 'Depends on' })).toHaveText(
+    /returns.*orders/,
+  )
   // Not drawn, so there is nothing to centre on.
-  await expect(card(app).getByRole('button', { name: 'raw.orders' })).toBeDisabled()
+  await expect(entityCard(app).getByRole('button', { name: 'raw.orders' })).toBeDisabled()
 })
 
 const showFullGraph = (app: App) =>
@@ -365,8 +326,10 @@ test('Search, Trace modes, Focus and the Detail card work on the full graph', as
   await expect(page.getByRole('region', { name: 'Focus' })).toContainText('3 of 6')
 
   await clickEntity(app, 'stg.orders')
-  await expect(card(app).getByRole('list', { name: 'Depends on' })).toHaveText(/returns.*orders/)
-  await card(app).getByRole('button', { name: 'raw.returns, added' }).first().click()
+  await expect(entityCard(app).getByRole('list', { name: 'Depends on' })).toHaveText(
+    /returns.*orders/,
+  )
+  await entityCard(app).getByRole('button', { name: 'raw.returns, added' }).first().click()
   await expect.poll(() => nodeIds(app)).toHaveLength(6)
 
   await controls(app).getByRole('button', { name: 'Focus' }).click()
@@ -380,37 +343,33 @@ test('switching keeps the selection and card only for an entity in both graphs',
   app,
 }, info) => {
   await app.open(comparisonArtifact(info, 'full-card.html', { before: BEFORE, after: AFTER }))
-  const selected = async () =>
-    (await app.graph()).nodes.filter((n) => n.outlineWidth > 0).map((n) => n.id)
 
   await clickEntity(app, 'stg.orders')
-  await card(app).getByRole('button', { name: 'Pin card' }).click()
+  await entityCard(app).getByRole('button', { name: 'Pin card' }).click()
   await showFullGraph(app).click()
   await expect.poll(() => nodeIds(app)).toHaveLength(6)
-  expect(await selected()).toEqual(['stg.orders'])
-  await expect(card(app).getByRole('heading', { level: 2 })).toHaveText('orders')
+  expect(await selected(app)).toEqual(['stg.orders'])
+  await expect(entityCard(app).getByRole('heading', { level: 2 })).toHaveText('orders')
 
   // Not in the Comparison.
-  await card(app).getByRole('button', { name: 'Pin card' }).click()
+  await entityCard(app).getByRole('button', { name: 'Pin card' }).click()
   await clickEntity(app, 'raw.unrelated')
-  await expect(card(app).getByRole('heading', { level: 2 })).toHaveText('unrelated')
+  await expect(entityCard(app).getByRole('heading', { level: 2 })).toHaveText('unrelated')
   await backToComparison(app).click()
   await expect.poll(() => nodeIds(app)).toHaveLength(5)
-  expect(await selected()).toEqual([])
-  await expect(card(app)).toHaveCount(0)
+  expect(await selected(app)).toEqual([])
+  await expect(entityCard(app)).toHaveCount(0)
 
   // Not in the "after" version.
   await clickEntity(app, 'mart.retired')
-  await expect(card(app).getByRole('heading', { level: 2 })).toHaveText('retired')
+  await expect(entityCard(app).getByRole('heading', { level: 2 })).toHaveText('retired')
   await showFullGraph(app).click()
   await expect.poll(() => nodeIds(app)).toHaveLength(6)
-  await expect(card(app)).toHaveCount(0)
+  await expect(entityCard(app)).toHaveCount(0)
 })
 
 const collapseAll = (app: App) => comparisonPanel(app).getByRole('button', { name: 'Collapse all' })
-const selected = async (app: App) =>
-  (await app.graph()).nodes.filter((n) => n.outlineWidth > 0).map((n) => n.id)
-const cardHeading = (app: App) => card(app).getByRole('heading', { level: 2 })
+const cardHeading = (app: App) => entityCard(app).getByRole('heading', { level: 2 })
 
 /** `a` and `b` gain a Dependency on `up`. Both reach the "mart." entities; only `a` the "stg." ones. */
 const GROUPS_BEFORE = {
@@ -423,8 +382,8 @@ const GROUPS_BEFORE = {
   'mart.end': ['mart.both'],
 }
 const GROUPS = {
-  before: text(GROUPS_BEFORE),
-  after: text({ ...GROUPS_BEFORE, 'src.a': ['raw.up'], 'src.b': ['raw.up'] }),
+  before: documentText(GROUPS_BEFORE),
+  after: documentText({ ...GROUPS_BEFORE, 'src.a': ['raw.up'], 'src.b': ['raw.up'] }),
 }
 const COLLAPSED = {
   'raw.up': 'muted',
@@ -452,7 +411,7 @@ test('groups of Affected entities expand in place, and one button collapses them
 
   await clickEntity(app, 'src.b')
   // Pinned, or it would show the groups as the pointer reaches them.
-  await card(app).getByRole('button', { name: 'Pin card' }).click()
+  await entityCard(app).getByRole('button', { name: 'Pin card' }).click()
   await traceToggle(app, 'Downstream').click()
   await clickEntity(app, '[stg.one,stg.two]')
   await expect
@@ -516,7 +475,7 @@ test('search and card links reach the entities inside collapsed groups', async (
   expect(await drawnEntities(app)).toMatchObject({ '[stg.one,stg.two]': '2 Affected' })
 
   await clickEntity(app, 'mart.both')
-  await card(app).getByRole('button', { name: 'stg.two' }).click()
+  await entityCard(app).getByRole('button', { name: 'stg.two' }).click()
   await expectCentred(app, 'stg.two')
   expect(await selected(app)).toEqual(['stg.two'])
 
@@ -613,7 +572,7 @@ const structureOnly = (app: App) =>
 
 /** `owned` has an altered property, `described` a description, and `listed` becomes documented. */
 const FILTERED = {
-  before: text({
+  before: documentText({
     'raw.up': [],
     'raw.owned': [],
     'stg.used': ['raw.up', 'raw.owned'],
@@ -694,7 +653,7 @@ test('the filter keeps the selection and card only for an entity that is still i
   await structureOnly(app).click()
   await expect.poll(() => drawnEntities(app)).toEqual(STRUCTURE)
   expect(await selected(app)).toEqual([])
-  await expect(card(app)).toHaveCount(0)
+  await expect(entityCard(app)).toHaveCount(0)
 })
 
 test('groups follow the filter, and the one with the Selected entity is expanded', async ({
@@ -711,7 +670,7 @@ test('groups follow the filter, and the one with the Selected entity is expanded
       { name: 'stg.owned', dependencies: ['src.owned'] },
     ],
   })
-  const before = text({
+  const before = documentText({
     'raw.up': [],
     'src.a': [],
     'mart.mid': ['src.a'],

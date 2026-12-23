@@ -1,18 +1,14 @@
-import { dropFiles } from './support/dropFile'
+import { comparisonPanel, entityCard, expectReadOnly } from './support/comparison'
+import { documentText } from './support/doc'
+import { fileMenu } from './support/fileMenu'
 import { expect, test, type App } from './support/fixtures'
 import { comparisonArtifact } from './support/inject'
 import { nodeIds } from './support/queries'
 
 // When a file has both Documents but no Changes to draw, or can't compare them.
 
-const doc = (...entities: { name: string; dependencies: string[]; [key: string]: unknown }[]) =>
-  JSON.stringify({ entities })
-const VALID = doc(
-  { name: 'raw.orders', dependencies: [] },
-  { name: 'mart.sales', dependencies: ['raw.orders'] },
-)
+const VALID = documentText({ 'raw.orders': [], 'mart.sales': ['raw.orders'] })
 
-const comparisonPanel = (app: App) => app.page.getByRole('region', { name: 'Comparison' })
 const message = (app: App) => app.page.getByRole('status')
 
 /** Records text added inside a live region that was already in the page, as only that is announced. */
@@ -29,26 +25,6 @@ const recordAnnouncements = (app: App) =>
   })
 const announcements = (app: App) =>
   app.page.evaluate(() => (window as unknown as { announced: string[] }).announced.join(' '))
-
-/** Checks that nothing offers editing and that dropped files are ignored. */
-const expectReadOnly = async (app: App) => {
-  const { page } = app
-  for (const name of ['Edit data', 'Settings']) {
-    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
-  }
-  await page.mouse.click(300, 600, { button: 'right' })
-  await expect(page.getByRole('menu')).toHaveCount(0)
-  await page.getByRole('button', { name: 'File', exact: true }).click()
-  await expect(page.getByRole('menuitem', { name: 'Export PNG…' })).toBeVisible()
-  await expect(page.getByRole('menuitem', { name: 'Open…' })).toHaveCount(0)
-  await page.keyboard.press('Escape')
-
-  const drawn = await nodeIds(app)
-  // Prevented, or the browser would leave the Comparison for the file.
-  const other = doc({ name: 'other', dependencies: [] })
-  expect(await dropFiles(page, [{ name: 'other.json', text: other }])).toBe(true)
-  expect(await nodeIds(app)).toEqual(drawn)
-}
 
 test('with no Changes, it says so and offers the full graph', async ({ app }, info) => {
   await recordAnnouncements(app)
@@ -85,10 +61,10 @@ test('with every Change hidden by the filter, it says how many and turns the fil
   app,
 }, info) => {
   await recordAnnouncements(app)
-  const after = doc(
-    { name: 'raw.orders', dependencies: [], description: 'New', owner: 'Ann' },
-    { name: 'mart.sales', dependencies: ['raw.orders'] },
-  )
+  const after = documentText({
+    'raw.orders': { description: 'New', owner: 'Ann' },
+    'mart.sales': ['raw.orders'],
+  })
   await app.open(comparisonArtifact(info, 'hidden.html', { before: VALID, after }))
 
   await expect(message(app)).toContainText('No structural Changes')
@@ -118,7 +94,7 @@ test('a single hidden Change is not called several', async ({ app }, info) => {
 })
 
 const NOT_JSON = '{\n  "entities": [\n    { "name": "raw.orders" "dependencies": [] }\n  ]\n}'
-const CYCLE = doc({ name: 'a', dependencies: ['b'] }, { name: 'b', dependencies: ['a'] })
+const CYCLE = documentText({ a: ['b'], b: ['a'] })
 const problems = (app: App) => app.page.getByRole('list', { name: 'Problems' })
 
 for (const [name, before] of [
@@ -146,7 +122,7 @@ for (const [name, before] of [
     // The message doesn't cover the graph.
     const node = (await app.graph()).nodes.find((n) => n.id === 'mart.sales')!
     await app.page.mouse.click(node.renderedPosition.x, node.renderedPosition.y)
-    const card = app.page.getByRole('complementary', { name: 'Entity details' })
+    const card = entityCard(app)
     await expect(card).toContainText('mart.sales')
     await expect(card.getByRole('button', { name: 'Edit entity' })).toHaveCount(0)
     expect(app.errors).toEqual([])
@@ -184,6 +160,33 @@ for (const [name, after, expected] of [
   }
 }
 
+for (const [state, after] of [
+  ['untouched', undefined],
+  ['empty', ' \n '],
+] as const) {
+  test(`with the "after" block ${state}, it says that version is missing and draws nothing`, async ({
+    app,
+  }, info) => {
+    await recordAnnouncements(app)
+    await app.open(comparisonArtifact(info, 'after-missing.html', { before: VALID, after }))
+
+    await expect(message(app)).toContainText("The versions couldn't be compared")
+    await expect(message(app)).toContainText('The “after” version is missing')
+    expect(await announcements(app)).toContain('is missing')
+    // There is no text to find problems in.
+    await expect(problems(app)).toHaveCount(0)
+    expect(await nodeIds(app)).toEqual([])
+    await expectReadOnly(app)
+    const file = fileMenu(app.page)
+    await file.open()
+    for (const item of ['Download JSON', 'Download as HTML viewer', 'Export PNG…']) {
+      await expect(file.item(item)).toBeDisabled()
+    }
+    expect(app.networkRequests).toEqual([])
+    expect(app.errors).toEqual([])
+  })
+}
+
 test('many problems can all be reached in a small window', async ({ app }, info) => {
   await app.page.setViewportSize({ width: 800, height: 400 })
   const entities = Array.from({ length: 150 }, (_, i) => ({ name: `e${i}` }))
@@ -199,12 +202,16 @@ test('many problems can all be reached in a small window', async ({ app }, info)
 test('versions without entities are explained too, with no full graph to offer', async ({
   app,
 }, info) => {
-  await app.open(comparisonArtifact(info, 'empty.html', { before: doc(), after: doc() }))
+  await app.open(
+    comparisonArtifact(info, 'empty.html', { before: documentText({}), after: documentText({}) }),
+  )
   await expect(message(app)).toContainText('No Changes')
   await expect(message(app)).toContainText('Neither version has any entities.')
   const noChanges = app.page.getByRole('region', { name: 'No Changes' })
   await expect(noChanges.getByRole('button')).toHaveCount(0)
 
-  await app.open(comparisonArtifact(info, 'empty-after.html', { before: CYCLE, after: doc() }))
+  await app.open(
+    comparisonArtifact(info, 'empty-after.html', { before: CYCLE, after: documentText({}) }),
+  )
   await expect(message(app)).toContainText('The “after” version has no entities.')
 })

@@ -1,14 +1,10 @@
+import { entityCard } from './support/comparison'
+import { documentText } from './support/doc'
 import { expect, test, type App } from './support/fixtures'
 import { comparisonArtifact } from './support/inject'
+import { nodeIds } from './support/queries'
 
 type Point = { x: number; y: number }
-type Entities = Record<string, string[]>
-
-const text = (entities: Entities) =>
-  JSON.stringify({
-    entities: Object.entries(entities).map(([name, dependencies]) => ({ name, dependencies })),
-  })
-
 /** `src.a` and `src.b` are altered. Both reach the "mart." entities; only `src.a` the "stg." ones. */
 const BEFORE = {
   'raw.up': [],
@@ -27,9 +23,6 @@ const MART = ['mart.join', 'mart.clean', 'dash.sales', 'export.sales']
 const card = (app: App) => app.page.getByRole('complementary', { name: 'Affected entities' })
 const list = (app: App, name: string) => card(app).getByRole('list', { name })
 const pin = (app: App) => card(app).getByRole('button', { name: 'Pin card' })
-const entityCard = (app: App) => app.page.getByRole('complementary', { name: 'Entity details' })
-const nodeIds = async (app: App) => (await app.graph()).nodes.map((n) => n.id)
-
 const groupNode = async (app: App, members: string[]) => {
   const { nodes } = await app.graph()
   return nodes.find((n) => n.members?.join() === members.join())!
@@ -38,7 +31,12 @@ const hover = async (app: App, { renderedPosition: { x, y } }: { renderedPositio
   await app.page.mouse.move(x, y, { steps: 3 })
 }
 const openComparison = (app: App, info: Parameters<typeof comparisonArtifact>[0]) =>
-  app.open(comparisonArtifact(info, 'card.html', { before: text(BEFORE), after: text(AFTER) }))
+  app.open(
+    comparisonArtifact(info, 'card.html', {
+      before: documentText(BEFORE),
+      after: documentText(AFTER),
+    }),
+  )
 
 test("a group's card names its causes and lists the final entities before the rest", async ({
   app,
@@ -62,13 +60,16 @@ test("a group's card names its causes and lists the final entities before the re
   expect(app.errors).toEqual([])
 })
 
-test('the card leaves out the fold when there is nothing in between, and says when nothing is final', async ({
+test('the card leaves out what it has nothing for, and lists final entities outside the group', async ({
   app,
 }, info) => {
   const before = { up: [], a: [], b: [], x: ['a'], end: ['x', 'b'] }
   const after = { ...before, a: ['up'], b: ['up'] }
   await app.open(
-    comparisonArtifact(info, 'folds.html', { before: text(before), after: text(after) }),
+    comparisonArtifact(info, 'folds.html', {
+      before: documentText(before),
+      after: documentText(after),
+    }),
   )
   await hover(app, await groupNode(app, ['end']))
   await expect(card(app).getByRole('heading', { name: '1 final entity' })).toBeVisible()
@@ -76,8 +77,12 @@ test('the card leaves out the fold when there is nothing in between, and says wh
 
   await card(app).getByRole('button', { name: 'Close card' }).click()
   await hover(app, await groupNode(app, ['x']))
-  await expect(card(app).getByRole('heading', { name: '0 final entities' })).toBeVisible()
-  await expect(card(app)).toContainText('entities outside this group depend on it')
+  await expect(card(app).getByRole('heading', { name: /final/ })).toHaveText([
+    '1 final entity outside this group',
+  ])
+  await expect(list(app, 'Final entities outside this group').getByRole('button')).toHaveText([
+    'end',
+  ])
   await expect(card(app).getByText('1 in between')).toBeVisible()
 })
 
@@ -113,6 +118,30 @@ test('picking an entity on the card expands the group and centres on it', async 
   await expectPicked(app, 'mart.join')
   await card(app).getByRole('button', { name: 'src.b, altered' }).click()
   await expectPicked(app, 'src.b')
+})
+
+test('a final entity outside the group shows its mark and can be picked like any other', async ({
+  app,
+}, info) => {
+  // `m` reaches `x`, which is changed, and `y`, which is in a group with other causes.
+  const before = { up: [], a: [], b: [], m: ['a'], dash: ['m', 'b'], x: ['m'], y: ['m', 'b'] }
+  const after = { ...before, a: ['up'], b: ['up'], x: ['m', 'up'] }
+  await app.open(
+    comparisonArtifact(info, 'outside.html', {
+      before: documentText(before),
+      after: documentText(after),
+    }),
+  )
+  await hover(app, await groupNode(app, ['m']))
+  const outside = list(app, 'Final entities outside this group').getByRole('button')
+  await expect(outside).toHaveText(['dash', '~x', 'y'])
+  await expect(outside.nth(1)).toHaveAccessibleName('x, altered')
+
+  await outside.nth(0).click()
+  await expectPicked(app, 'dash')
+  expect(await nodeIds(app)).toEqual(expect.arrayContaining(['dash', 'y']))
+  await outside.nth(1).click()
+  await expectPicked(app, 'x')
 })
 
 test('the card can be pinned, dragged and closed', async ({ app }, info) => {
