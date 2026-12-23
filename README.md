@@ -86,6 +86,10 @@ ends of every changed Dependency, marked as added (green `+`), removed (red `−
 `~`). Unchanged entities among them are muted. Differences in formatting, order and Settings are
 ignored. A button switches to the full graph of the new version, without marks, and back.
 
+Entities Downstream of a Change are Affected. They collapse into groups such as "15 Affected", one for
+each set of changed entities that causes them. Click a group to expand it, or find an entity inside it
+with search. Links that a longer path already implies are left out.
+
 Beside the block above, a release copy contains a second one, also exactly once:
 
 ```html
