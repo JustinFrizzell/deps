@@ -48,9 +48,9 @@ _Avoid_: importing, loading
 
 **Selected entity**: The entity the user last clicked. Trace modes act on it.
 
-**Detail card**: The floating panel showing one **Entity**'s details: the last one hovered, unless the card is **Pinned** or being edited. It is independent of the **Selected entity**.
+**Detail card**: The floating panel showing the details of one **Entity**, or of one **Affected group** in a **Comparison**: the last one hovered, unless the card is **Pinned** or being edited. It is independent of the **Selected entity**.
 
-**Pinned**: Said of a **Detail card** that keeps showing the same entity when others are hovered.
+**Pinned**: Said of a **Detail card** that keeps showing the same entity or group when others are hovered.
 _Avoid_: locked
 
 **Trace mode**: One of **Upstream**, **Downstream**, **Both directions** or **All connected**. When on, it emphasises the **Selected entity** together with the entities matching that mode, all the way through the graph. At most one trace mode is on at a time.
@@ -67,3 +67,15 @@ _Avoid_: diff
 
 **Affected**: Said of an **Entity** in a **Comparison** that has no **Change** of its own but is **Downstream**, in either document, of one that could matter to it. Altered descriptions, likely renames, and entities becoming documented or undocumented, do not make others affected. When a dependency is added or removed, the entity that has the dependency is changed, and those downstream of it are affected.
 _Avoid_: impacted
+
+**Cause**: A changed **Entity** that makes others **Affected** and reaches them without passing through another cause.
+
+**Affected group**: The **Affected** entities that share exactly the same **Causes**. Drawn as one node with a count until it is expanded.
+_Avoid_: cluster
+
+**Final entity**: An **Entity** that nothing else depends on, in at least one of the two documents in a **Comparison**, such as a dashboard or an export. It is where the effect of a **Change** ends.
+_Avoid_: leaf, sink
+
+**Condensed graph**: What a **Comparison** draws at first: the changed entities, both ends of every changed **Dependency**, and the **Affected groups**. The full graph is the whole of the "after" document instead.
+
+**Structure only**: The setting of a **Comparison** that hides **Changes** to descriptions, other properties, and whether an entity is documented. Hidden changes make nothing **Affected**. On by default.
