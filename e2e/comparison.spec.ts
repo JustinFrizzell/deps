@@ -285,11 +285,11 @@ test('cards show an entity as in the newest version that has it', async ({ app }
   await clickEntity(app, 'mart.retired')
   await expect(card(app)).toContainText('retired')
   await expect(card(app)).not.toContainText('undocumented')
-  await expect(card(app).getByRole('button', { name: 'stg.orders' })).toBeEnabled()
+  await expect(card(app).getByRole('button', { name: 'stg.orders, removed' })).toBeEnabled()
 
   await card(app).getByRole('button', { name: 'Close card' }).click()
   await clickEntity(app, 'stg.orders')
-  await expect(card(app).getByRole('list', { name: 'Depends on' })).toHaveText(/orders.*returns/)
+  await expect(card(app).getByRole('list', { name: 'Depends on' })).toHaveText(/returns.*orders/)
   // Not drawn, so there is nothing to centre on.
   await expect(card(app).getByRole('button', { name: 'raw.orders' })).toBeDisabled()
 })
@@ -365,8 +365,8 @@ test('Search, Trace modes, Focus and the Detail card work on the full graph', as
   await expect(page.getByRole('region', { name: 'Focus' })).toContainText('3 of 6')
 
   await clickEntity(app, 'stg.orders')
-  await expect(card(app).getByRole('list', { name: 'Depends on' })).toHaveText(/orders.*returns/)
-  await card(app).getByRole('button', { name: 'raw.returns' }).click()
+  await expect(card(app).getByRole('list', { name: 'Depends on' })).toHaveText(/returns.*orders/)
+  await card(app).getByRole('button', { name: 'raw.returns, added' }).first().click()
   await expect.poll(() => nodeIds(app)).toHaveLength(6)
 
   await controls(app).getByRole('button', { name: 'Focus' }).click()
@@ -561,6 +561,14 @@ test('a group is not coloured by rules that match its causes, in either theme', 
   expect(await colours()).toMatchObject(expected)
 })
 
+/** Selects an entity whose own card opens over it, so that a click alone doesn't reach it. */
+const pickUnderCard = async (app: App, id: string) => {
+  await clickEntity(app, id)
+  await search(app).fill(id)
+  await search(app).press('Enter')
+  await search(app).blur()
+}
+
 test('the full graph and back keeps the expanded groups and the place inside one', async ({
   app,
 }, info) => {
@@ -572,7 +580,7 @@ test('the full graph and back keeps the expanded groups and the place inside one
   await expect.poll(() => nodeIds(app)).toHaveLength(7)
   await expect(collapseAll(app)).toHaveCount(0)
   // Inside the group that is still collapsed in the Comparison.
-  await clickEntity(app, 'mart.end')
+  await pickUnderCard(app, 'mart.end')
   await backToComparison(app).click()
   await expect
     .poll(() => drawnEntities(app))
@@ -593,7 +601,7 @@ test('the full graph and back keeps the expanded groups and the place inside one
   await expect.poll(() => drawnEntities(app)).toEqual(COLLAPSED)
   await showFullGraph(app).click()
   await expect.poll(() => nodeIds(app)).toHaveLength(7)
-  await clickEntity(app, 'mart.end')
+  await pickUnderCard(app, 'mart.end')
   await app.page.keyboard.press('Escape')
   await backToComparison(app).click()
   await expect.poll(() => drawnEntities(app)).toEqual(COLLAPSED)

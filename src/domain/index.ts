@@ -9,7 +9,6 @@ export { drawsSame, entityNames, subgraph, visibleGraph } from './subgraph'
 export { highlightFor, type Highlight, type HighlightInput } from './highlight'
 export {
   compare,
-  latestVersionOf,
   structureOnly,
   type Change,
   type ChangedEntity,
@@ -17,6 +16,12 @@ export {
   type Comparison,
   type PropertyChange,
 } from './comparison'
+export {
+  comparedDetails,
+  type ComparedDetails,
+  type ComparedValue,
+  type MarkedName,
+} from './comparedDetails'
 export { affectedGroups, condensedGraph } from './condensedGraph'
 export { groupDetails, type GroupDetails } from './groupDetails'
 export { entityDetails, type EntityDetails } from './entityDetails'

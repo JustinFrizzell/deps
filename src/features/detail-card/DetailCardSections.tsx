@@ -40,7 +40,7 @@ function PropertyScalar({ value }: { value: Json }) {
   return <span className="font-mono break-all">{JSON.stringify(value)}</span>
 }
 
-function PropertyValue({ value }: { value: Json }) {
+export function PropertyValue({ value }: { value: Json }) {
   if (Array.isArray(value)) {
     if (value.length === 0) {
       return <span className="font-mono text-muted-foreground">[]</span>
@@ -124,16 +124,18 @@ export function PropertiesSection({
   )
 }
 
-/** Direct neighbours, as an entity's card lists them. */
+/** Direct neighbours, as an entity's card lists them, with any marks. */
 export function EntityLinks({
   icon,
   label,
   names,
+  marks,
   fileExtensions,
 }: {
   icon: ReactNode
   label: string
   names: string[]
+  marks?: ReadonlyMap<string, Mark>
   fileExtensions: readonly string[]
 }) {
   return (
@@ -146,7 +148,7 @@ export function EntityLinks({
         {names.length === 0 ? (
           <p className="text-xs text-muted-foreground/70">None</p>
         ) : (
-          <EntityNames label={label} names={names} fileExtensions={fileExtensions} />
+          <EntityNames label={label} names={names} marks={marks} fileExtensions={fileExtensions} />
         )}
       </div>
     </div>

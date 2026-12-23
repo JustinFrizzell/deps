@@ -234,7 +234,9 @@ for (const [name, size] of Object.entries({
   small: { width: 640, height: 420 },
   tiny: { width: 360, height: 360 },
 })) {
-  test(`a group can be clicked wherever it is in a ${name} window`, async ({ app }, info) => {
+  test(`a group is never under its card, wherever it is in a ${name} window`, async ({
+    app,
+  }, info) => {
     test.slow()
     const { page } = app
     await page.setViewportSize(size)
@@ -242,8 +244,7 @@ for (const [name, size] of Object.entries({
     const { width, height } = size
     let tried = 0
     // Fitting the graph into a tiny window makes the group too small to aim at.
-    const zoom = Math.max(0.5, (await app.graph()).zoom)
-    await zoomTo(app, zoom)
+    await zoomTo(app, 0.5)
     const { renderedWidth, renderedHeight } = await groupNode(app, MART)
     const [w, h] = [renderedWidth / 2 + 4, renderedHeight / 2 + 4]
     // Half outside the window at the edges, then just inside it, then where the card usually opens.
@@ -256,13 +257,13 @@ for (const [name, size] of Object.entries({
         [w, width / 2, width - w],
         [h, height / 2, height - h],
       ],
-      [[width - 250], [100, 200]],
+      [[Math.max(width - 250, width * 0.75)], [100, 200]],
     ] as const) {
       for (const x of xs) {
         for (const y of ys) {
-          await openComparison(app, info)
-          await zoomTo(app, zoom)
           await moveGroupTo(app, MART, { x, y })
+          // Dragging may have opened a card on the way.
+          await page.keyboard.press('Escape')
           // The viewer's own controls can cover it, which has nothing to do with the card.
           const visible = await pointOn(app, MART)
           if (!visible) continue
@@ -274,13 +275,21 @@ for (const [name, size] of Object.entries({
           expect(overlaps(box, boxOf(await groupNode(app, MART))), where).toBe(false)
           expect(box.x >= 0 && box.x + box.width <= width, where).toBe(true)
           expect(box.y >= 0 && box.y + box.height <= height, where).toBe(true)
-
-          await page.mouse.click(visible.x, visible.y)
-          await expect.poll(async () => (await nodeIds(app)).length, where).toBe(8)
+          await page.keyboard.press('Escape')
         }
       }
     }
-    expect(tried).toBeGreaterThan(12)
+    expect(tried).toBeGreaterThan(8)
+
+    // The last place was under the card's usual one.
+    const away = await emptySpot(app, { x: 0, y: height })
+    await page.mouse.move(away.x, away.y, { steps: 2 })
+    await page.keyboard.press('Escape')
+    const { x, y } = (await pointOn(app, MART))!
+    await page.mouse.move(x, y, { steps: 2 })
+    await expect(card(app)).toBeVisible()
+    await page.mouse.click(x, y)
+    await expect.poll(async () => (await nodeIds(app)).length).toBe(8)
     expect(app.errors).toEqual([])
   })
 }

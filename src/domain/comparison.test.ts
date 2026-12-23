@@ -4,7 +4,6 @@ import {
   compare,
   condensedGraph,
   groupDetails,
-  latestVersionOf,
   loadDocument,
   structureOnly,
   trace,
@@ -627,14 +626,5 @@ describe('groupDetails', () => {
   it('is null for anything that is not a group', () => {
     const comparison = compareEntities({ a: [], b: ['a'] }, { a: ['up'], b: ['a'] })
     expect(groupDetails(comparison, 'b')).toBeNull()
-  })
-})
-
-describe('latestVersionOf', () => {
-  it('is the "after" version, or the "before" version for an entity that was removed', () => {
-    const comparison = compareEntities({ a: [], gone: ['a'] }, { a: [] })
-
-    expect(latestVersionOf(comparison, 'a')).toBe(comparison.after)
-    expect(latestVersionOf(comparison, 'gone')).toBe(comparison.before)
   })
 })

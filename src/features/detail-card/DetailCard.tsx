@@ -1,8 +1,9 @@
 import { useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { entityDetails, groupDetails, latestVersionOf } from '@/domain'
+import { comparedDetails, entityDetails, groupDetails } from '@/domain'
 import { cn } from '@/lib/utils'
 import { selectCanEditDocument, selectShownComparison, useAppStore } from '@/store'
+import { ComparedCardView } from './ComparedCardView'
 import { DetailCardEditor } from './DetailCardEditor'
 import { DetailCardView } from './DetailCardView'
 import { GroupCardView } from './GroupCardView'
@@ -25,12 +26,20 @@ export function DetailCard() {
 
   const cardRef = useRef<HTMLElement | null>(null)
 
-  const details = useMemo(() => {
-    if (hoveredId === null) return null
-    // A Comparison draws only part of its versions, and removed entities are only in "before".
-    const version = comparison ? latestVersionOf(comparison, hoveredId) : { document, graph }
-    return entityDetails(version.document, version.graph, hoveredId, fileExtensions)
-  }, [comparison, document, graph, hoveredId, fileExtensions])
+  const details = useMemo(
+    () =>
+      hoveredId === null || comparison !== null
+        ? null
+        : entityDetails(document, graph, hoveredId, fileExtensions),
+    [comparison, document, graph, hoveredId, fileExtensions],
+  )
+  const compared = useMemo(
+    () =>
+      hoveredId === null || comparison === null
+        ? null
+        : comparedDetails(comparison, hoveredId, fileExtensions),
+    [comparison, hoveredId, fileExtensions],
+  )
 
   // From the Comparison rather than the graph, so that the card stays once the group is expanded.
   const group = useMemo(
@@ -39,7 +48,7 @@ export function DetailCard() {
   )
   const { dragging, style, headerProps } = useDraggableCard(cardRef)
 
-  if (!visible || (cardEdit === null && !details && !group)) return null
+  if (!visible || (cardEdit === null && !details && !compared && !group)) return null
 
   const editKey =
     cardEdit === null ? null : cardEdit.mode === 'create' ? '__create__' : `edit:${cardEdit.name}`
@@ -71,6 +80,14 @@ export function DetailCard() {
           key={hoveredId}
           details={group}
           fileExtensions={fileExtensions}
+          dragging={dragging}
+          headerProps={headerProps}
+        />
+      ) : compared ? (
+        <ComparedCardView
+          details={compared}
+          fileExtensions={fileExtensions}
+          colourRules={colourRules}
           dragging={dragging}
           headerProps={headerProps}
         />
