@@ -90,6 +90,10 @@
   /* The graph's selection ring and traced edges. */
   --graph-ring: oklch(51.357% 0.00343 264.65);
   --graph-undocumented: oklch(0.967 0.001 286.375);
+  /* PROTOTYPE: Comparison marks. */
+  --comparison-added: #1a7f37;
+  --comparison-removed: #cf222e;
+  --comparison-altered: #b45309;
 }
 
 .dark {
@@ -132,6 +136,10 @@
   --palette-teal: #2cc4b5;
   --graph-ring: oklch(95.815% 0.00011 271.152);
   --graph-undocumented: oklch(0.18 0.002 286);
+  /* PROTOTYPE: Comparison marks. */
+  --comparison-added: #3fb950;
+  --comparison-removed: #f85149;
+  --comparison-altered: #f59e0b;
 }
 
 @layer base {

@@ -3,6 +3,7 @@ import { shallow } from 'zustand/shallow'
 import { useShallow } from 'zustand/react/shallow'
 import { drawsSame, visibleGraph, type Graph } from '@/domain'
 import { selectResolvedTheme, useAppStore } from '@/store'
+import { SYMBOLS, useComparisonView } from '@/prototype/comparison/viewStore'
 import { useRegisterGraphController } from './controller'
 import { cytoscape, type Core } from './cytoscape'
 import { nodeAppearance, nodeCard, toElements } from './elements'
@@ -52,7 +53,29 @@ function centreNode(cy: Core, id: string): boolean {
 /** Highlights the drawn graph, from the store's current selection, trace and search. */
 function highlightDrawn(cy: Core, drawn: LayoutKey) {
   const activeGraph = visibleGraph(drawn.graph, drawn.focusedIds)
-  applyHighlight(cy, highlightFor(activeGraph, useAppStore.getState()))
+  const highlight = highlightFor(activeGraph, useAppStore.getState())
+  // PROTOTYPE: a Comparison's own emphasis, unless a trace or search has replaced it.
+  const comparison = useComparisonView.getState().view
+  applyHighlight(cy, {
+    ...highlight,
+    emphasis: highlight.emphasis ?? comparison?.emphasis ?? null,
+  })
+}
+
+/** PROTOTYPE: marks the drawn elements that a Comparison changed or shows only for context. */
+function markComparison(cy: Core) {
+  const view = useComparisonView.getState().view
+  if (!view) return
+  cy.nodes().forEach((node) => {
+    const mark = view.entityMarks.get(node.id())
+    if (mark) node.addClass(mark)
+    else if (view.groups.has(node.id())) node.addClass('group')
+    else if (view.context.has(node.id())) node.addClass('context')
+  })
+  cy.edges().forEach((edge) => {
+    const mark = view.dependencyMarks.get(edge.id())
+    if (mark) edge.addClass(mark)
+  })
 }
 
 /** Runs `callback` once the browser has painted the next frame; returns a canceller. */
@@ -67,10 +90,13 @@ function afterNextPaint(callback: () => void): () => void {
   }
 }
 
-function fitView(cy: Core, animate: boolean) {
+function fitView(cy: Core, animate: boolean, only: ReadonlySet<string> | null = null) {
+  // PROTOTYPE: variant C resizes the canvas just before fitting.
+  if (useComparisonView.getState().view) cy.resize()
   // Edges run between ranks, inside the nodes' box. Measuring them would compute every path here
   // and again on the next frame.
-  const box = cy.nodes().boundingBox()
+  const fitted = only ? cy.nodes().filter((node) => only.has(node.id())) : cy.nodes()
+  const box = fitted.boundingBox()
   if (cy.nodes().empty() || box.w === 0) return
   const fitZoom = Math.min(
     (cy.width() - 2 * FIT_PADDING) / box.w,
@@ -111,6 +137,7 @@ export function useCytoscape(
   const traceMode = useAppStore((s) => s.traceMode)
   const focusedIds = useAppStore((s) => s.focusedIds)
   const searchQuery = useAppStore((s) => s.searchQuery)
+  const comparisonView = useComparisonView((s) => s.view)
   const registerController = useRegisterGraphController()
   const [cy, setCy] = useState<Core | null>(null)
   const fullLayoutCache = useRef<{
@@ -235,7 +262,15 @@ export function useCytoscape(
       return
     }
     const activeGraph = visibleGraph(graph, focusedIds)
-    const cards = activeGraph.entities.map((entity) => nodeCard(entity.name, fileExtensions))
+    const comparison = useComparisonView.getState().view
+    const cards = activeGraph.entities.map((entity) => {
+      const card = nodeCard(entity.name, fileExtensions)
+      // PROTOTYPE: changed entities carry a symbol as well as a colour.
+      const mark = comparison?.entityMarks.get(entity.name)
+      return mark
+        ? { ...card, label: `${SYMBOLS[mark]}  ${card.label}`, width: card.width + 16 }
+        : card
+    })
     const edges = activeGraph.dependencies.map((d) => ({
       source: d.upstream,
       target: d.downstream,
@@ -260,10 +295,11 @@ export function useCytoscape(
       cy.batch(() => {
         cy.elements().remove()
         cy.add(toElements(activeGraph, nodes, structuredClone(positions)))
+        markComparison(cy)
         // In the same batch, so each element is styled once.
         highlightDrawn(cy, next)
       })
-      fitView(cy, false)
+      fitView(cy, false, useComparisonView.getState().view?.fitTo)
       centrePending()
       drawnNow.current = next
       setDrawn(next)
@@ -296,7 +332,14 @@ export function useCytoscape(
   // Highlight: classes only, so the viewport never moves.
   useEffect(() => {
     if (cy && drawn) highlightDrawn(cy, drawn)
-  }, [cy, drawn, selectedId, traceMode])
+  }, [cy, drawn, selectedId, traceMode, comparisonView])
+
+  // PROTOTYPE: switching between variants that draw the same graph only moves the viewport.
+  useEffect(() => {
+    if (cy && comparisonView && isDrawn(drawnNow.current, wantedLayout())) {
+      fitView(cy, false, comparisonView.fitTo)
+    }
+  }, [cy, comparisonView])
 
   // A search restyles most of the graph, so show the typed letter first. Typing on before then
   // drops the outdated highlight.

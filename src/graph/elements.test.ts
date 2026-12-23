@@ -13,6 +13,11 @@ const TOKENS: ThemeTokens = {
   fadedFill: 'rgb(248, 250, 252)',
   fadedText: 'rgb(203, 213, 225)',
   fadedEdge: 'rgb(226, 232, 240)',
+  comparison: {
+    added: { line: '', fill: '' },
+    removed: { line: '', fill: '' },
+    altered: { line: '', fill: '' },
+  },
   undocumentedFill: 'rgb(248, 250, 252)',
   palette: {
     bronze: 'rgb(180, 83, 9)',

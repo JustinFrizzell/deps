@@ -18,6 +18,8 @@ export interface ThemeTokens {
   fadedFill: string
   fadedText: string
   fadedEdge: string
+  /** PROTOTYPE: Comparison marks. */
+  comparison: Record<'added' | 'removed' | 'altered', { line: string; fill: string }>
 }
 
 let context: CanvasRenderingContext2D | null = null
@@ -39,9 +41,15 @@ export function readThemeTokens(root: Element = document.documentElement): Theme
   const styles = getComputedStyle(root)
   const token = (name: string) => styles.getPropertyValue(`--${name}`).trim()
   const background = toRgb(token('background'), 'white')
+  const card = toRgb(token('card'), background)
+  const mark = (name: string) => ({
+    line: toRgb(token(`comparison-${name}`), background),
+    fill: toRgb(token(`comparison-${name}`), card, 0.22),
+  })
   return {
     background,
-    card: toRgb(token('card'), background),
+    comparison: { added: mark('added'), removed: mark('removed'), altered: mark('altered') },
+    card,
     foreground: toRgb(token('foreground'), background),
     mutedForeground: toRgb(token('muted-foreground'), background),
     border: toRgb(token('border'), background),

@@ -1,5 +1,6 @@
 import type { StylesheetJson } from './cytoscape'
 import { FONT_FAMILY, NODE } from './elements'
+import { SYMBOLS } from '@/prototype/comparison/viewStore'
 import type { ThemeTokens } from './themeTokens'
 
 export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
@@ -61,6 +62,54 @@ export function buildStylesheet(tokens: ThemeTokens): StylesheetJson {
         'font-style': 'italic',
       },
     },
+    // PROTOTYPE: Comparison marks. The symbol is part of a node's label, and is an edge's label.
+    {
+      selector: 'node.context',
+      style: {
+        'background-color': tokens.background,
+        'background-image-opacity': 0.4,
+        color: tokens.mutedForeground,
+        'font-weight': 400,
+      },
+    },
+    {
+      selector: 'node.group',
+      style: {
+        shape: 'round-rectangle',
+        'corner-radius': '23px',
+        'background-color': tokens.border,
+        'background-image-opacity': 0,
+        'border-color': tokens.mutedForeground,
+      },
+    },
+    ...(['added', 'removed', 'altered'] as const).flatMap((mark) => [
+      {
+        selector: `node.${mark}`,
+        style: {
+          'background-color': tokens.comparison[mark].fill,
+          'border-color': tokens.comparison[mark].line,
+          'border-width': 2,
+          color: tokens.foreground,
+        },
+      },
+      {
+        selector: `edge.${mark}`,
+        style: {
+          width: 3,
+          'line-color': tokens.comparison[mark].line,
+          'target-arrow-color': tokens.comparison[mark].line,
+          'z-index': 10,
+          label: SYMBOLS[mark],
+          color: tokens.comparison[mark].line,
+          'font-family': FONT_FAMILY,
+          'font-size': 18,
+          'font-weight': 700,
+          'text-background-color': tokens.background,
+          'text-background-opacity': 1,
+          'text-background-padding': '2px',
+        },
+      },
+    ]),
     {
       selector: 'node.matched',
       style: { 'border-color': tokens.ring, 'border-width': 2 },
